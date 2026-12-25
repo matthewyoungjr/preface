@@ -75,4 +75,4 @@ Put these in the macOS menu bar too, so they can be found and reassigned.
 
 ## Not designed, on purpose
 
-Accounts, comics, audiobooks, children's profiles, bilingual pages, handwriting and phone apps. Do not add them.
+Accounts, comics, audiobooks, children's profiles, bilingual pages, right-to-left page turning, handwriting and phone apps. Do not add them.

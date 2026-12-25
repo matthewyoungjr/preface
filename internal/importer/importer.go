@@ -3,6 +3,7 @@ package importer
 
 import (
 	"archive/zip"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +15,7 @@ import (
 var (
 	ErrDamaged     = errors.New("the file is damaged")
 	ErrProtected   = errors.New("the file is copy protected")
+	ErrPassword    = errors.New("the file needs a password")
 	ErrTooLarge    = errors.New("the file is over a limit")
 	ErrUnsupported = errors.New("the file type is not supported")
 )
@@ -25,7 +27,16 @@ type Limits struct {
 	UnpackedBytes int64
 	HTMLBytes     int64
 	ImageBytes    int64
+	PDFPages      int
 }
+
+// Format names the converter that reads the file.
+type Format string
+
+const (
+	EPUB Format = "epub"
+	PDF  Format = "pdf"
+)
 
 const megabyte = 1 << 20
 
@@ -35,30 +46,46 @@ var DefaultLimits = Limits{
 	UnpackedBytes: 2048 * megabyte,
 	HTMLBytes:     20 * megabyte,
 	ImageBytes:    50 * megabyte,
+	PDFPages:      20_000,
 }
 
-// Check returns an error when the file is too large or is not an EPUB.
-func Check(path string, limits Limits) error {
+// Check returns the format of the file. It returns an error when the file is too large or is not a book.
+func Check(path string, limits Limits) (Format, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("read file details: %w", err)
+		return "", fmt.Errorf("read file details: %w", err)
 	}
 	switch {
 	case !info.Mode().IsRegular():
-		return ErrUnsupported
+		return "", ErrUnsupported
 	case info.Size() > limits.SourceBytes:
-		return ErrTooLarge
+		return "", ErrTooLarge
 	}
-	return checkContent(path)
+	isPDF, err := isPDF(path)
+	switch {
+	case err != nil:
+		return "", err
+	case isPDF:
+		return PDF, nil
+	case strings.EqualFold(filepath.Ext(path), ".pdf"):
+		return "", ErrDamaged
+	}
+	return EPUB, checkEPUB(path)
 }
 
-func checkContent(path string) error {
-	isZip, err := startsWith(path, "PK\x03\x04")
+// isPDF allows other bytes before the header, as PDF readers do.
+func isPDF(path string) (bool, error) {
+	start, err := readStart(path, 1024)
+	return bytes.Contains(start, []byte("%PDF-")), err
+}
+
+func checkEPUB(path string) error {
+	start, err := readStart(path, 4)
 	if err != nil {
 		return err
 	}
 	named := strings.EqualFold(filepath.Ext(path), ".epub")
-	if !isZip {
+	if string(start) != "PK\x03\x04" {
 		return withoutEPUBContent(named)
 	}
 	archive, err := zip.OpenReader(path)
@@ -82,19 +109,16 @@ func withoutEPUBContent(named bool) error {
 	return ErrUnsupported
 }
 
-func startsWith(path, prefix string) (bool, error) {
+// readStart returns fewer bytes when the file is shorter.
+func readStart(path string, length int) ([]byte, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return false, fmt.Errorf("open file: %w", err)
+		return nil, fmt.Errorf("open file: %w", err)
 	}
 	defer file.Close()
-	start := make([]byte, len(prefix))
-	_, err = io.ReadFull(file, start)
-	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-		return false, nil
-	}
+	start, err := io.ReadAll(io.LimitReader(file, int64(length)))
 	if err != nil {
-		return false, fmt.Errorf("read file: %w", err)
+		return nil, fmt.Errorf("read file: %w", err)
 	}
-	return string(start) == prefix, nil
+	return start, nil
 }

@@ -16,6 +16,14 @@ export enum Kind {
 };
 
 /**
+ * PageSize is in points. Only the shape matters.
+ */
+export interface PageSize {
+    "width": number;
+    "height": number;
+}
+
+/**
  * Position is a place in a book that survives changes of font, window and converter.
  */
 export interface Position {

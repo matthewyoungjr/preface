@@ -39,7 +39,11 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	dataDir, err := makeDataDir()
+	dataDir, err := makeAppDir(os.UserConfigDir)
+	if err != nil {
+		return err
+	}
+	cacheDir, err := makeAppDir(os.UserCacheDir)
 	if err != nil {
 		return err
 	}
@@ -47,24 +51,24 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	lib, err := library.New(books, dataDir)
+	lib, err := library.New(books, dataDir, cacheDir)
 	if err != nil {
 		return err
 	}
 	return newApp(books, lib).Run()
 }
 
-// makeDataDir returns the app's folder in Application Support.
-func makeDataDir() (string, error) {
-	configDir, err := os.UserConfigDir()
+// makeAppDir returns the app's own folder in Application Support or Caches.
+func makeAppDir(parent func() (string, error)) (string, error) {
+	parentDir, err := parent()
 	if err != nil {
-		return "", fmt.Errorf("find Application Support: %w", err)
+		return "", fmt.Errorf("find parent folder: %w", err)
 	}
-	dataDir := filepath.Join(configDir, "Book Reader")
-	if err := os.MkdirAll(dataDir, 0o700); err != nil {
-		return "", fmt.Errorf("create data folder: %w", err)
+	dir := filepath.Join(parentDir, "Book Reader")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("create app folder: %w", err)
 	}
-	return dataDir, nil
+	return dir, nil
 }
 
 func newApp(books *store.Store, lib *library.Library) *application.App {

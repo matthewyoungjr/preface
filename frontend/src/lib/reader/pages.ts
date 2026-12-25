@@ -1,3 +1,12 @@
+/** The space between two pages, in pixels. */
+export const gap = 88;
+
+const onePageBelow = 700;
+
+export function pagesInWidth(width: number): 1 | 2 {
+  return width < onePageBelow ? 1 : 2;
+}
+
 /** A place in the current section. The offset counts code points in the text of the block. */
 export interface Place {
   block: number;

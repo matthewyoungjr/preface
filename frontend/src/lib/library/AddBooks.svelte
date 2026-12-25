@@ -7,7 +7,7 @@
 </script>
 
 <h1>Add books</h1>
-<DropArea label="Drop files here, or choose them" hint="EPUB" {onchoose} />
+<DropArea label="Drop files here, or choose them" hint="EPUB or PDF" {onchoose} />
 {#if imports.rows.length > 0}
   <ImportList rows={imports.rows} {onopen} />
 {/if}

@@ -18,6 +18,7 @@
     {:else}
       <h1 class="lead">{book.title}</h1>
       <p>{book.author}</p>
+      <p>{book.chapter}</p>
     {/if}
     <div class="action">
       <Button look="primary" onclick={onopen}>{book.started ? "Continue reading" : "Start reading"}</Button>

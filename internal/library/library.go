@@ -10,12 +10,13 @@ import (
 	"sync"
 
 	"bookreader/internal/importer"
+	"bookreader/internal/importer/pdf"
 	"bookreader/internal/store"
 )
 
 // Library keeps book files in its data folder and everything else in the store.
 //
-//	books/<id>/original.epub
+//	books/<id>/original.epub or original.pdf
 //	books/<id>/images/
 //	importing/            books that are not complete yet
 type Library struct {
@@ -25,11 +26,15 @@ type Library struct {
 	// importing lets one import run at a time, so two copies of a file cannot both be new.
 	importing sync.Mutex
 	pending   pendingPosition
+	pdf       *pdf.Engine
+	drawer    pageDrawer
 }
 
 // New prepares the data folder and removes what an interrupted import left behind.
-func New(s *store.Store, dataDir string) (*Library, error) {
-	l := &Library{store: s, dataDir: dataDir, limits: importer.DefaultLimits}
+// Everything in cacheDir can be made again.
+func New(s *store.Store, dataDir, cacheDir string) (*Library, error) {
+	engine := pdf.NewEngine(filepath.Join(cacheDir, "pdfium"))
+	l := &Library{store: s, dataDir: dataDir, limits: importer.DefaultLimits, pdf: engine, drawer: pageDrawer{engine: engine}}
 	err := errors.Join(
 		os.RemoveAll(l.importingDir()),
 		os.MkdirAll(l.importingDir(), 0o700),
@@ -68,6 +73,9 @@ func (l *Library) RemoveBook(ctx context.Context, bookID string) error {
 	}
 	if err := l.store.RemoveBook(ctx, bookID); err != nil {
 		return err
+	}
+	if err := l.drawer.release(bookID); err != nil {
+		return fmt.Errorf("close book file: %w", err)
 	}
 	if err := os.RemoveAll(filepath.Join(l.dataDir, "books", bookID)); err != nil {
 		return fmt.Errorf("delete book files: %w", err)

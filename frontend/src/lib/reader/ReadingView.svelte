@@ -6,6 +6,7 @@
   import { entryAt } from "./chapters";
   import Contents from "./Contents.svelte";
   import Footer from "./Footer.svelte";
+  import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
   import Toolbar from "./Toolbar.svelte";
 
@@ -94,6 +95,8 @@
       </button>
       {#if reading.failed}
         <p role="alert">This chapter couldn't be loaded. Go back to the library and open the book again.</p>
+      {:else if book.pages?.length}
+        <PrintedPages {reading} sizes={book.pages} />
       {:else}
         <BookText {reading} language={book.language} onlink={followLink} />
       {/if}

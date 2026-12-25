@@ -24,10 +24,10 @@ class Imports {
     void this.#run();
   }
 
-  showProgress({ path, done, total }: ImportProgress): void {
+  showProgress({ path, unit, done, total }: ImportProgress): void {
     const row = this.rows.find((row) => row.state === "converting" && row.path === path);
     if (row) {
-      row.message = `Converting, chapter ${done} of ${total}`;
+      row.message = `Converting, ${unit} ${done} of ${total}`;
     }
   }
 

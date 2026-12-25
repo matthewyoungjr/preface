@@ -10,7 +10,10 @@ import (
 	"bookreader/internal/book"
 )
 
-var ErrNoBook = errors.New("no such book")
+var (
+	ErrNoBook = errors.New("no such book")
+	ErrNoPage = errors.New("no such page")
+)
 
 // NewBook is a converted book with the details of its files. Paths are relative to the data folder.
 type NewBook struct {
@@ -51,6 +54,9 @@ func (s *Store) AddBook(ctx context.Context, b NewBook) error {
 	if err := insertSections(ctx, tx, b); err != nil {
 		return fmt.Errorf("add sections: %w", err)
 	}
+	if err := insertPages(ctx, tx, b); err != nil {
+		return fmt.Errorf("add pages: %w", err)
+	}
 	if err := insertContents(ctx, tx, b); err != nil {
 		return fmt.Errorf("add contents: %w", err)
 	}
@@ -71,8 +77,8 @@ func insertBook(ctx context.Context, tx *sql.Tx, b NewBook) error {
 
 func insertSections(ctx context.Context, tx *sql.Tx, b NewBook) error {
 	insertBlock, err := tx.PrepareContext(ctx, `
-		INSERT INTO blocks (section_id, ordinal, kind, html, text, language, note_key)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`)
+		INSERT INTO blocks (section_id, ordinal, kind, html, text, language, note_key, page)
+		VALUES (?, ?, ?, ?, ?, ?, ?, nullif(?, 0))`)
 	if err != nil {
 		return err
 	}
@@ -87,10 +93,21 @@ func insertSections(ctx context.Context, tx *sql.Tx, b NewBook) error {
 			return err
 		}
 		for j, block := range section.Blocks {
-			_, err := insertBlock.ExecContext(ctx, id, j, block.Kind, block.HTML, block.Text, block.Language, block.NoteKey)
+			_, err := insertBlock.ExecContext(ctx, id, j, block.Kind, block.HTML, block.Text, block.Language, block.NoteKey, block.Page)
 			if err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+func insertPages(ctx context.Context, tx *sql.Tx, b NewBook) error {
+	for i, page := range b.Content.Pages {
+		_, err := tx.ExecContext(ctx, "INSERT INTO pages (book_id, number, width, height) VALUES (?, ?, ?, ?)",
+			b.ID, i+1, page.Width, page.Height)
+		if err != nil {
+			return err
 		}
 	}
 	return nil
@@ -135,7 +152,7 @@ func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
 			coalesce(100 * (
 				p.char_offset
 				+ (SELECT coalesce(sum(char_count), 0) FROM sections WHERE book_id = b.id AND ordinal < s.ordinal)
-				+ (SELECT coalesce(sum(length(text)), 0) FROM blocks
+				+ (SELECT coalesce(sum(max(length(text), 1)), 0) FROM blocks
 					WHERE section_id = s.id AND ordinal < p.block_ordinal AND kind != 'note')
 			) / nullif(b.char_count, 0), 0)
 		FROM books b
@@ -170,6 +187,20 @@ func (s *Store) CoverPath(ctx context.Context, id string) (string, error) {
 	}
 	if err != nil {
 		return "", fmt.Errorf("find cover: %w", err)
+	}
+	return path, nil
+}
+
+// PageSource returns the PDF that a page image comes from, relative to the data folder.
+func (s *Store) PageSource(ctx context.Context, bookID string, page int) (string, error) {
+	var path string
+	err := s.db.QueryRowContext(ctx,
+		"SELECT b.source_path FROM books b JOIN pages p ON p.book_id = b.id WHERE b.id = ? AND p.number = ?", bookID, page).Scan(&path)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNoPage
+	}
+	if err != nil {
+		return "", fmt.Errorf("find page: %w", err)
 	}
 	return path, nil
 }

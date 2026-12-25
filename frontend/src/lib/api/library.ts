@@ -24,7 +24,7 @@ export async function chooseFiles(): Promise<string[]> {
     AllowsMultipleSelection: true,
     CanChooseFiles: true,
     ButtonText: "Add",
-    Filters: [{ DisplayName: "EPUB books", Pattern: "*.epub" }],
+    Filters: [{ DisplayName: "Books", Pattern: "*.epub;*.pdf" }],
   });
   return paths ?? [];
 }

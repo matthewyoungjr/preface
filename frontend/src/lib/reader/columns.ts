@@ -1,14 +1,11 @@
 import { toCodePoints, toIndex } from "./characters";
-import type { Pages, Place } from "./pages";
+import { gap, pagesInWidth, type Pages, type Place } from "./pages";
 import { findFirst } from "./search";
 import { sidewaysShift } from "./sideways";
 
-const gap = 88;
-const oneColumnBelow = 700;
-
 /** Lays out a section in CSS columns, one column for each page. The flow holds one element per block. */
 export function layOutColumns(flow: HTMLElement, width: number, height: number): Pages {
-  const visible = width < oneColumnBelow ? 1 : 2;
+  const visible = pagesInWidth(width);
   const lineHeight = parseFloat(getComputedStyle(flow).lineHeight);
   const pageHeight = Math.max(1, Math.floor(height / lineHeight)) * lineHeight;
   flow.style.width = `${width}px`;

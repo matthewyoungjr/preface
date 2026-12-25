@@ -6,7 +6,7 @@
 
 <div>
   <h1>Bring your first book</h1>
-  <DropArea label="Drop a file here, or choose one" hint="EPUB. Everything stays on this Mac." {onchoose} />
+  <DropArea label="Drop a file here, or choose one" hint="EPUB or PDF. Everything stays on this Mac." {onchoose} />
 </div>
 
 <style>

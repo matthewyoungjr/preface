@@ -145,7 +145,7 @@ func TestBlocks(t *testing.T) {
 func describe(blocks []book.Block) string {
 	var lines []string
 	for _, block := range blocks {
-		lines = append(lines, fmt.Sprintf("%+q", block))
+		lines = append(lines, fmt.Sprintf("%+v", block))
 	}
 	return strings.Join(lines, "\n")
 }

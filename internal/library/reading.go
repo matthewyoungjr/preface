@@ -10,7 +10,6 @@ import (
 	"regexp"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"bookreader/internal/book"
 	"bookreader/internal/store"
@@ -28,6 +27,8 @@ type OpenedBook struct {
 	Position book.Position   `json:"position"`
 	// CharCount is the length of the whole book.
 	CharCount int `json:"charCount"`
+	// Pages are the sizes of the printed pages. It is empty when the book has no page images.
+	Pages []book.PageSize `json:"pages"`
 }
 
 type OpenedSection struct {
@@ -49,6 +50,9 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 	if err := l.SavePending(ctx); err != nil {
 		return OpenedBook{}, err
 	}
+	if err := l.drawer.closeUnless(bookID); err != nil {
+		return OpenedBook{}, err
+	}
 	content, err := l.store.LoadText(ctx, bookID)
 	if err != nil {
 		return OpenedBook{}, err
@@ -67,13 +71,13 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 }
 
 func describe(content book.Book) OpenedBook {
-	opened := OpenedBook{Title: content.Title, Author: content.Author, Language: content.Language}
+	opened := OpenedBook{Title: content.Title, Author: content.Author, Language: content.Language, Pages: content.Pages}
 	starts := make([][]int, len(content.Sections))
 	for i, section := range content.Sections {
 		opened.Sections = append(opened.Sections, OpenedSection{ID: section.ID, Start: opened.CharCount})
 		for _, block := range section.Blocks {
 			starts[i] = append(starts[i], opened.CharCount)
-			opened.CharCount += flowLength(block)
+			opened.CharCount += block.Length()
 		}
 	}
 	for _, entry := range content.Contents {
@@ -88,14 +92,6 @@ func describe(content book.Book) OpenedBook {
 	return opened
 }
 
-// flowLength is zero for a note, because notes are not in the page flow.
-func flowLength(b book.Block) int {
-	if b.Kind == book.Note {
-		return 0
-	}
-	return utf8.RuneCountInString(b.Text)
-}
-
 type SectionContent struct {
 	ID     string      `json:"id"`
 	Blocks []PageBlock `json:"blocks"`
@@ -107,6 +103,8 @@ type PageBlock struct {
 	Kind   book.Kind `json:"kind"`
 	HTML   string    `json:"html"`
 	Start  int       `json:"start"`
+	// Page is the printed page, or 0.
+	Page int `json:"page"`
 }
 
 var imageSource = regexp.MustCompile(`(<img [^>]*\bsrc=")(images/)`)
@@ -124,8 +122,8 @@ func (l *Library) GetSection(ctx context.Context, sectionID string) (SectionCont
 			continue
 		}
 		html := imageSource.ReplaceAllString(block.HTML, "${1}/books/"+bookID+"/${2}")
-		content.Blocks = append(content.Blocks, PageBlock{Number: i, Kind: block.Kind, HTML: html, Start: start})
-		start += flowLength(block)
+		content.Blocks = append(content.Blocks, PageBlock{Number: i, Kind: block.Kind, HTML: html, Start: start, Page: block.Page})
+		start += block.Length()
 	}
 	return content, nil
 }

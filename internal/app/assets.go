@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"bookreader/internal/library"
 	"bookreader/internal/store"
@@ -32,7 +33,35 @@ func Assets(l *library.Library, frontend http.Handler) http.Handler {
 		// The file system refuses a path with "..", so the parts are not checked here.
 		http.ServeFileFS(w, r, images, r.PathValue("id")+"/images/"+r.PathValue("name"))
 	})
+	mux.HandleFunc("GET /books/{id}/pages/{number}", func(w http.ResponseWriter, r *http.Request) {
+		servePage(l, w, r)
+	})
 	return mux
+}
+
+// servePage sends the image of a printed page. The query "width" is in pixels.
+func servePage(l *library.Library, w http.ResponseWriter, r *http.Request) {
+	number, numberErr := strconv.Atoi(r.PathValue("number"))
+	width, widthErr := strconv.Atoi(r.URL.Query().Get("width"))
+	if numberErr != nil || widthErr != nil {
+		http.Error(w, "page and width must be numbers", http.StatusBadRequest)
+		return
+	}
+	image, err := l.PageImage(r.Context(), r.PathValue("id"), number, width)
+	switch {
+	case errors.Is(err, store.ErrNoPage):
+		http.NotFound(w, r)
+		return
+	case err != nil:
+		slog.Error("serve page", "error", err)
+		http.Error(w, "page not available", http.StatusInternalServerError)
+		return
+	}
+	protectBookFile(w)
+	w.Header().Set("Content-Type", "image/png")
+	if _, err := w.Write(image); err != nil {
+		slog.Debug("send page", "error", err)
+	}
 }
 
 // protectBookFile adds a policy, because an SVG image is a document of its own.

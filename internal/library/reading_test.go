@@ -41,10 +41,10 @@ func TestOpenBook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if opened.CharCount != 31 || opened.Sections[1] != (OpenedSection{ID: "b-1", Start: 23}) {
+	if opened.CharCount != 32 || opened.Sections[1] != (OpenedSection{ID: "b-1", Start: 24}) {
 		t.Errorf("length %d, sections %+v", opened.CharCount, opened.Sections)
 	}
-	if opened.Contents[0].Start != 3 || opened.Contents[1].Start != 23 || opened.Contents[1].Depth != 1 {
+	if opened.Contents[0].Start != 4 || opened.Contents[1].Start != 24 || opened.Contents[1].Depth != 1 {
 		t.Errorf("contents %+v", opened.Contents)
 	}
 	if want := (book.Position{SectionID: "b-0", Quote: "Één"}); opened.Position != want {
@@ -69,7 +69,7 @@ func TestGetSection(t *testing.T) {
 	if want := `<p><img alt="src=&#34;images/" src="/books/b/images/1.png"/></p>`; image.HTML != want {
 		t.Errorf("image: got %s", image.HTML)
 	}
-	if last.Number != 3 || last.Start != 3 {
+	if last.Number != 3 || last.Start != 4 {
 		t.Errorf("the note must keep its number and have no length: %+v", last)
 	}
 	if _, err := l.GetSection(t.Context(), "unknown"); !errors.Is(err, store.ErrNoSection) {
@@ -124,5 +124,84 @@ func TestImagesStayInTheBooksFolder(t *testing.T) {
 		if _, err := fs.ReadFile(images, path); err == nil || !strings.Contains(err.Error(), "invalid") {
 			t.Errorf("%s: got %v, want an invalid path", path, err)
 		}
+	}
+}
+
+// addPDF returns the id of the small PDF. It has 5 pages, and its second section holds pages 2 to 4.
+func addPDF(t *testing.T, l *Library) string {
+	t.Helper()
+	results, err := l.ImportBooks(t.Context(), []string{"../../testdata/books/small.pdf"}, ignoreProgress)
+	if err != nil || results[0].Status != Added {
+		t.Fatalf("results = %+v, error = %v", results, err)
+	}
+	return results[0].BookID
+}
+
+func TestOpenPDF(t *testing.T) {
+	l := newLibrary(t)
+	id := addPDF(t, l)
+	opened, err := l.OpenBook(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(opened.Pages) != 5 || opened.CharCount != 5 || opened.Contents[1].Start != 3 {
+		t.Errorf("opened = %+v", opened)
+	}
+	section, err := l.GetSection(t.Context(), opened.Sections[1].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := PageBlock{Number: 2, Kind: book.Image, Start: 2, Page: 4}
+	if len(section.Blocks) != 3 || section.Blocks[2] != want {
+		t.Errorf("blocks = %+v", section.Blocks)
+	}
+}
+
+func TestSavePositionInPDF(t *testing.T) {
+	l := newLibrary(t)
+	id := addPDF(t, l)
+	place := book.Position{SectionID: id + "-1", Block: 1}
+	l.SavePosition(id, place)
+	books, err := l.ListBooks(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if books[0].Percent != 40 || books[0].Chapter != "Chapter One" || !books[0].HasCover {
+		t.Errorf("book = %+v", books[0])
+	}
+	if opened, err := l.OpenBook(t.Context(), id); err != nil || opened.Position != place {
+		t.Errorf("position = %+v, error = %v", opened.Position, err)
+	}
+}
+
+func TestRemoveBookClosesItsPDF(t *testing.T) {
+	l := newLibrary(t)
+	id := addPDF(t, l)
+	if _, err := l.PageImage(t.Context(), id, 4, 100); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.RemoveBook(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	if l.drawer.file != nil {
+		t.Error("the file is still open")
+	}
+	if _, err := l.PageImage(t.Context(), id, 4, 100); !errors.Is(err, store.ErrNoPage) {
+		t.Errorf("page of a removed book: %v", err)
+	}
+}
+
+func TestDrawerKeepsFewImages(t *testing.T) {
+	l := newLibrary(t)
+	for width := range keptPageImages + 5 {
+		if _, err := l.drawer.draw("b", "../../testdata/books/small.pdf", 1, width+1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(l.drawer.images) != keptPageImages || l.drawer.images[0].width != 6 {
+		t.Errorf("%d images, the oldest has width %d", len(l.drawer.images), l.drawer.images[0].width)
+	}
+	if err := l.drawer.closeUnless("other"); err != nil || l.drawer.file != nil {
+		t.Errorf("another book opened: %v", err)
 	}
 }

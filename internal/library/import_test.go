@@ -23,7 +23,7 @@ func newLibrary(t *testing.T) *Library {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	l, err := New(s, dir)
+	l, err := New(s, dir, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestImportAddsABookOnce(t *testing.T) {
 	if id == "" || results[1].BookID != id {
 		t.Errorf("both results must name the same book: %+v", results)
 	}
-	if len(steps) != 2 || steps[1] != (ImportProgress{Path: smallBook, Done: 2, Total: 2}) {
+	if len(steps) != 2 || steps[1] != (ImportProgress{Path: smallBook, Unit: "chapter", Done: 2, Total: 2}) {
 		t.Errorf("progress = %+v", steps)
 	}
 
@@ -117,8 +117,9 @@ func TestImportAddsABookOnce(t *testing.T) {
 
 func TestBadFilesLeaveNothingBehind(t *testing.T) {
 	pdf := filepath.Join(t.TempDir(), "notes.pdf")
+	text := filepath.Join(t.TempDir(), "notes.txt")
 	damaged := filepath.Join(t.TempDir(), "damaged.epub")
-	for path, content := range map[string]string{pdf: "%PDF-1.7", damaged: "PK\x03\x04 cut off"} {
+	for path, content := range map[string]string{pdf: "%PDF-1.7", text: "hello", damaged: "PK\x03\x04 cut off"} {
 		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -132,7 +133,9 @@ func TestBadFilesLeaveNothingBehind(t *testing.T) {
 		{"damaged", damaged, Damaged},
 		{"protected", withEntry(t, "META-INF/encryption.xml", protection), Protected},
 		{"path escape", withEntry(t, "../../escape.txt", "x"), Damaged},
-		{"pdf", pdf, Unsupported},
+		{"damaged pdf", pdf, Damaged},
+		{"password", "../../testdata/books/locked.pdf", Password},
+		{"other type", text, Unsupported},
 		{"missing", filepath.Join(t.TempDir(), "missing.epub"), Failed},
 	}
 	l := newLibrary(t)
@@ -194,7 +197,7 @@ func TestNewClearsInterruptedImports(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(l.importingDir(), "half.epub"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(l.store, l.dataDir); err != nil {
+	if _, err := New(l.store, l.dataDir, t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	if left := bookFiles(t, l); len(left) != 0 {

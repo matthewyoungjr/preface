@@ -8,6 +8,9 @@
   const chapters = $derived(findChapters(book.contents ?? [], book.charCount));
   const chapter = $derived(chapterAt(chapters, reading.character));
 
+  // The time comes from the length of the text, and page images have none.
+  const minutes = $derived(chapter && !book.pages?.length ? minutesLeft(chapter, reading.character) : undefined);
+
   const pageNumbers = $derived.by(() => {
     if (!reading.pages) {
       return "";
@@ -23,7 +26,7 @@
   <div class="text">
     <p>{[book.title, book.author].filter(Boolean).join(", ")}</p>
     <p class="numbers">
-      {pageNumbers}{#if pageNumbers && chapter}, {minutesLeft(chapter, reading.character)} min left in chapter{/if}
+      {pageNumbers}{#if pageNumbers && minutes}, {minutes} min left in chapter{/if}
     </p>
   </div>
   <div class="chapters" aria-hidden="true">

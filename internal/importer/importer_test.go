@@ -39,6 +39,8 @@ func TestCheck(t *testing.T) {
 	writeZip(t, at("other.zip"), "readme.txt")
 	writeZip(t, at("hollow.epub"), "readme.txt")
 	write("notes.pdf", "%PDF-1.7")
+	write("no-extension", "\n\n%PDF-1.7")
+	write("text.pdf", "hello")
 	write("empty.epub", "")
 	write("garbage.EPUB", "this is not a zip file")
 	write("cut.epub", "PK\x03\x04 and then nothing")
@@ -54,7 +56,9 @@ func TestCheck(t *testing.T) {
 		{"good.zip", nil},
 		{"other.zip", ErrUnsupported},
 		{"hollow.epub", ErrDamaged},
-		{"notes.pdf", ErrUnsupported},
+		{"notes.pdf", nil},
+		{"no-extension", nil},
+		{"text.pdf", ErrDamaged},
 		{"empty.epub", ErrDamaged},
 		{"garbage.EPUB", ErrDamaged},
 		{"cut.epub", ErrDamaged},
@@ -62,18 +66,25 @@ func TestCheck(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.file, func(t *testing.T) {
-			if err := Check(at(test.file), DefaultLimits); !errors.Is(err, test.want) {
+			if _, err := Check(at(test.file), DefaultLimits); !errors.Is(err, test.want) {
 				t.Errorf("got %v, want %v", err, test.want)
 			}
 		})
 	}
 
+	if format, _ := Check(at("notes.pdf"), DefaultLimits); format != PDF {
+		t.Errorf("notes.pdf: got %q", format)
+	}
+	if format, _ := Check(at("good.zip"), DefaultLimits); format != EPUB {
+		t.Errorf("good.zip: got %q", format)
+	}
+
 	small := DefaultLimits
 	small.SourceBytes = 10
-	if err := Check(at("good.epub"), small); !errors.Is(err, ErrTooLarge) {
+	if _, err := Check(at("good.epub"), small); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("large file: got %v", err)
 	}
-	if err := Check(at("missing.epub"), DefaultLimits); !errors.Is(err, os.ErrNotExist) {
+	if _, err := Check(at("missing.epub"), DefaultLimits); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("missing file: got %v", err)
 	}
 }

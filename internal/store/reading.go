@@ -32,7 +32,27 @@ func (s *Store) LoadText(ctx context.Context, bookID string) (book.Book, error) 
 	if b.Contents, err = s.loadContents(ctx, bookID); err != nil {
 		return book.Book{}, fmt.Errorf("load contents: %w", err)
 	}
+	if b.Pages, err = s.loadPages(ctx, bookID); err != nil {
+		return book.Book{}, fmt.Errorf("load pages: %w", err)
+	}
 	return b, nil
+}
+
+func (s *Store) loadPages(ctx context.Context, bookID string) ([]book.PageSize, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT width, height FROM pages WHERE book_id = ? ORDER BY number", bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var pages []book.PageSize
+	for rows.Next() {
+		var page book.PageSize
+		if err := rows.Scan(&page.Width, &page.Height); err != nil {
+			return nil, err
+		}
+		pages = append(pages, page)
+	}
+	return pages, rows.Err()
 }
 
 func (s *Store) loadSections(ctx context.Context, bookID string) ([]book.Section, error) {
@@ -112,7 +132,7 @@ func (s *Store) LoadSection(ctx context.Context, id string) (bookID string, sect
 
 func (s *Store) loadBlocks(ctx context.Context, sectionID string) ([]book.Block, error) {
 	rows, err := s.db.QueryContext(ctx,
-		"SELECT kind, html, text, language, note_key FROM blocks WHERE section_id = ? ORDER BY ordinal", sectionID)
+		"SELECT kind, html, text, language, note_key, coalesce(page, 0) FROM blocks WHERE section_id = ? ORDER BY ordinal", sectionID)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +140,7 @@ func (s *Store) loadBlocks(ctx context.Context, sectionID string) ([]book.Block,
 	var blocks []book.Block
 	for rows.Next() {
 		var b book.Block
-		if err := rows.Scan(&b.Kind, &b.HTML, &b.Text, &b.Language, &b.NoteKey); err != nil {
+		if err := rows.Scan(&b.Kind, &b.HTML, &b.Text, &b.Language, &b.NoteKey, &b.Page); err != nil {
 			return nil, err
 		}
 		blocks = append(blocks, b)

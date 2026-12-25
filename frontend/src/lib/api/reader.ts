@@ -16,6 +16,11 @@ export function savePosition(bookId: string, sectionId: string, block: number, o
   return Service.SavePosition(bookId, { sectionId, block, offset, quote: "" });
 }
 
+/** The image of a printed page. Width is in pixels of the screen. */
+export function pageAddress(bookId: string, page: number, width: number): string {
+  return `/books/${encodeURIComponent(bookId)}/pages/${page}?width=${width}`;
+}
+
 export function openLink(address: string): Promise<void> {
   return Service.OpenLink(address);
 }

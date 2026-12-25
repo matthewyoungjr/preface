@@ -6,5 +6,6 @@ export {
 } from "./models.js";
 
 export type {
+    PageSize,
     Position
 } from "./models.js";

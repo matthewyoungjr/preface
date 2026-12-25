@@ -17,6 +17,7 @@ import (
 	"bookreader/internal/book"
 	"bookreader/internal/importer"
 	"bookreader/internal/importer/epub"
+	"bookreader/internal/importer/pdf"
 	"bookreader/internal/store"
 )
 
@@ -27,6 +28,7 @@ const (
 	Duplicate   ImportStatus = "duplicate"
 	Damaged     ImportStatus = "damaged"
 	Protected   ImportStatus = "protected"
+	Password    ImportStatus = "password"
 	TooLarge    ImportStatus = "too-large"
 	Unsupported ImportStatus = "unsupported"
 	Failed      ImportStatus = "failed"
@@ -37,10 +39,13 @@ var messages = map[ImportStatus]string{
 	Duplicate:   "You already have this book",
 	Damaged:     "The file is damaged and can't be opened",
 	Protected:   "Protected by the store it came from, so it can't be read here",
+	Password:    "Needs a password, so it can't be read here",
 	TooLarge:    "This file is too large to import",
 	Unsupported: "This type of file isn't supported yet",
 	Failed:      "This file couldn't be added",
 }
+
+var versions = map[importer.Format]int{importer.EPUB: epub.Version, importer.PDF: pdf.Version}
 
 // ImportResult tells what happened to one file. BookID is set when the book is in the library.
 type ImportResult struct {
@@ -50,9 +55,11 @@ type ImportResult struct {
 	BookID  string       `json:"bookId"`
 }
 
-// ImportProgress counts the chapters of the file that is being converted.
+// ImportProgress counts the parts of the file that is being converted.
 type ImportProgress struct {
-	Path  string `json:"path"`
+	Path string `json:"path"`
+	// Unit is "chapter" or "page".
+	Unit  string `json:"unit"`
 	Done  int    `json:"done"`
 	Total int    `json:"total"`
 }
@@ -94,6 +101,8 @@ func failureStatus(err error) ImportStatus {
 		return Damaged
 	case errors.Is(err, importer.ErrProtected):
 		return Protected
+	case errors.Is(err, importer.ErrPassword):
+		return Password
 	case errors.Is(err, importer.ErrTooLarge):
 		return TooLarge
 	case errors.Is(err, importer.ErrUnsupported):
@@ -104,7 +113,8 @@ func failureStatus(err error) ImportStatus {
 
 // addFile works in a temporary folder until the book is complete.
 func (l *Library) addFile(ctx context.Context, path string, report func(ImportProgress)) (id string, isNew bool, err error) {
-	if err := importer.Check(path, l.limits); err != nil {
+	format, err := importer.Check(path, l.limits)
+	if err != nil {
 		return "", false, err
 	}
 	workDir, err := os.MkdirTemp(l.importingDir(), "")
@@ -114,7 +124,7 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	// After a successful import the folder has moved, and this does nothing.
 	defer func() { err = errors.Join(err, os.RemoveAll(workDir)) }()
 
-	original := filepath.Join(workDir, "original.epub")
+	original := filepath.Join(workDir, "original."+string(format))
 	hash, err := copyAndHash(original, path, l.limits.SourceBytes)
 	if err != nil {
 		return "", false, err
@@ -123,8 +133,8 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	if err != nil || found {
 		return existing, false, err
 	}
-	content, err := convert(ctx, original, l.limits, func(done, total int) {
-		report(ImportProgress{Path: path, Done: done, Total: total})
+	content, err := l.convert(ctx, format, original, func(unit string, done, total int) {
+		report(ImportProgress{Path: path, Unit: unit, Done: done, Total: total})
 	})
 	if err != nil {
 		return "", false, err
@@ -132,20 +142,23 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	if content.Title == "" {
 		content.Title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
-	id, err = l.keep(ctx, workDir, hash, content)
+	id, err = l.keep(ctx, workDir, hash, format, content)
 	return id, err == nil, err
 }
 
-func convert(ctx context.Context, original string, limits importer.Limits, progress epub.Progress) (book.Book, error) {
+func (l *Library) convert(ctx context.Context, format importer.Format, original string, report func(unit string, done, total int)) (book.Book, error) {
 	imageDir := filepath.Join(filepath.Dir(original), "images")
 	if err := os.Mkdir(imageDir, 0o700); err != nil {
 		return book.Book{}, fmt.Errorf("create image folder: %w", err)
 	}
-	return epub.Convert(ctx, original, imageDir, limits, progress)
+	if format == importer.PDF {
+		return pdf.Convert(ctx, l.pdf, original, imageDir, l.limits, func(done, total int) { report("page", done, total) })
+	}
+	return epub.Convert(ctx, original, imageDir, l.limits, func(done, total int) { report("chapter", done, total) })
 }
 
 // keep moves the finished folder into place and stores the book. It undoes the move when the store fails.
-func (l *Library) keep(ctx context.Context, workDir, hash string, content book.Book) (string, error) {
+func (l *Library) keep(ctx context.Context, workDir, hash string, format importer.Format, content book.Book) (string, error) {
 	id := rand.Text()
 	bookPath := filepath.Join("books", id)
 	bookDir := filepath.Join(l.dataDir, bookPath)
@@ -155,9 +168,9 @@ func (l *Library) keep(ctx context.Context, workDir, hash string, content book.B
 	newBook := store.NewBook{
 		ID:           id,
 		SHA256:       hash,
-		SourceFormat: "epub",
-		SourcePath:   filepath.Join(bookPath, "original.epub"),
-		Converter:    epub.Version,
+		SourceFormat: string(format),
+		SourcePath:   filepath.Join(bookPath, "original."+string(format)),
+		Converter:    versions[format],
 		AddedAt:      time.Now(),
 		Content:      content,
 	}

@@ -12,9 +12,17 @@ type Book struct {
 	Author   string
 	Language string
 	// Cover is the name of an image file. It is empty when the book has no cover.
-	Cover    string
+	Cover string
+	// Pages are the printed pages. It is empty when the book has no page images.
+	Pages    []PageSize
 	Sections []Section
 	Contents []ContentsEntry
+}
+
+// PageSize is in points. Only the shape matters.
+type PageSize struct {
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
 }
 
 type Section struct {
@@ -45,6 +53,8 @@ type Block struct {
 	Language string
 	// NoteKey links a note to its marker in the text.
 	NoteKey string
+	// Page is the printed page that the block comes from. It is 0 when there is none.
+	Page int
 }
 
 // ContentsEntry is one line of the table of contents. Section and Block are indexes.
@@ -55,13 +65,20 @@ type ContentsEntry struct {
 	Block   int
 }
 
-// CharCount is the length of the text in the page flow, in code points.
+// Length is the space that the block takes in the page flow, in code points. A note takes none.
+// A block without text, such as an image, takes one. So a book of images also has a length.
+func (b Block) Length() int {
+	if b.Kind == Note {
+		return 0
+	}
+	return max(utf8.RuneCountInString(b.Text), 1)
+}
+
+// CharCount is the length of all blocks.
 func (s Section) CharCount() int {
 	count := 0
 	for _, block := range s.Blocks {
-		if block.Kind != Note {
-			count += utf8.RuneCountInString(block.Text)
-		}
+		count += block.Length()
 	}
 	return count
 }

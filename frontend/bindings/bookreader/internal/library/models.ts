@@ -6,10 +6,15 @@
 import * as book$0 from "../book/models.js";
 
 /**
- * ImportProgress counts the chapters of the file that is being converted.
+ * ImportProgress counts the parts of the file that is being converted.
  */
 export interface ImportProgress {
     "path": string;
+
+    /**
+     * Unit is "chapter" or "page".
+     */
+    "unit": string;
     "done": number;
     "total": number;
 }
@@ -34,6 +39,7 @@ export enum ImportStatus {
     Duplicate = "duplicate",
     Damaged = "damaged",
     Protected = "protected",
+    Password = "password",
     TooLarge = "too-large",
     Unsupported = "unsupported",
     Failed = "failed",
@@ -56,6 +62,11 @@ export interface OpenedBook {
      * CharCount is the length of the whole book.
      */
     "charCount": number;
+
+    /**
+     * Pages are the sizes of the printed pages. It is empty when the book has no page images.
+     */
+    "pages": book$0.PageSize[] | null;
 }
 
 /**
@@ -82,6 +93,11 @@ export interface PageBlock {
     "kind": book$0.Kind;
     "html": string;
     "start": number;
+
+    /**
+     * Page is the printed page, or 0.
+     */
+    "page": number;
 }
 
 export interface SectionContent {

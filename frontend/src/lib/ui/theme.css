@@ -1,0 +1,17 @@
+:root {
+  --background: #fafbfb;
+  --panel: #ffffff;
+  --ink: #1c2326;
+  --secondary-text: #5b666b;
+  --line: #dae0e2;
+  --highlight: #cfe6f2;
+  --accent: #1f5f8b;
+  --code-background: #eef2f3;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font: 14px/1.4 -apple-system, system-ui, sans-serif;
+}

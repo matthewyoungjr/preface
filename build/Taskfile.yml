@@ -1,0 +1,35 @@
+version: '3'
+
+tasks:
+  install:frontend:deps:
+    summary: Installs the frontend dependencies
+    dir: '{{.ROOT_DIR}}/frontend'
+    sources:
+      - package.json
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm install
+
+  build:frontend:
+    summary: Builds the frontend into frontend/dist
+    dir: '{{.ROOT_DIR}}/frontend'
+    deps:
+      - install:frontend:deps
+    sources:
+      - "**/*"
+      - exclude: node_modules/**/*
+      - exclude: dist/**/*
+    generates:
+      - dist/**/*
+    cmds:
+      - npm run {{if eq .DEV "true"}}build:dev{{else}}build{{end}} -q
+
+  dev:frontend:
+    summary: Runs the Vite development server
+    dir: '{{.ROOT_DIR}}/frontend'
+    deps:
+      - install:frontend:deps
+    cmds:
+      - npm run dev -- --port {{.VITE_PORT}} --strictPort

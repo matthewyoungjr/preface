@@ -1,0 +1,52 @@
+version: '3'
+
+includes:
+  common:
+    taskfile: ../Taskfile.yml
+    internal: true
+
+tasks:
+  build:
+    summary: Builds the binary
+    deps:
+      - task: common:build:frontend
+        vars:
+          DEV: '{{.DEV}}'
+    cmds:
+      - go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}"
+    vars:
+      BUILD_FLAGS: '{{if ne .DEV "true"}}-tags production -trimpath -ldflags="-w -s"{{end}}'
+    env:
+      CGO_ENABLED: 1
+      CGO_CFLAGS: -mmacosx-version-min=13.0
+      CGO_LDFLAGS: -mmacosx-version-min=13.0
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+
+  package:
+    summary: Builds the production .app bundle
+    deps:
+      - build
+    cmds:
+      - task: bundle
+        vars:
+          BUNDLE: '{{.BIN_DIR}}/{{.APP_NAME}}.app'
+          PLIST: Info.plist
+
+  run:
+    summary: Runs the development build from its own .app bundle
+    cmds:
+      - task: bundle
+        vars:
+          BUNDLE: '{{.BIN_DIR}}/{{.APP_NAME}}.dev.app'
+          PLIST: Info.dev.plist
+      - '"{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/MacOS/{{.APP_NAME}}"'
+
+  bundle:
+    internal: true
+    cmds:
+      - rm -rf "{{.BUNDLE}}"
+      - mkdir -p "{{.BUNDLE}}/Contents/MacOS" "{{.BUNDLE}}/Contents/Resources"
+      - cp build/darwin/icons.icns "{{.BUNDLE}}/Contents/Resources"
+      - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BUNDLE}}/Contents/MacOS"
+      - cp "build/darwin/{{.PLIST}}" "{{.BUNDLE}}/Contents/Info.plist"
+      - codesign --force --deep --sign - "{{.BUNDLE}}"

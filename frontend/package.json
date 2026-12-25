@@ -7,7 +7,8 @@
     "dev": "vite",
     "build:dev": "vite build --minify false --mode development",
     "build": "vite build",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@wailsio/runtime": "3.2.0"

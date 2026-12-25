@@ -5,16 +5,17 @@
 
   interface Props {
     books: BookSummary[];
+    onopen: (book: BookSummary) => void;
     onremove: (book: BookSummary) => void;
   }
 
-  let { books, onremove }: Props = $props();
+  let { books, onopen, onremove }: Props = $props();
 </script>
 
 <ul aria-label="All books">
   {#each books as book (book.id)}
     <li>
-      <BookCover {book} />
+      <button type="button" class="open" aria-label="Open {book.title}" onclick={() => onopen(book)}><BookCover {book} /></button>
       <p class="author">{book.author}</p>
       <div class="status">
         <span>{book.started ? `${book.percent}%` : "Not started"}</span>
@@ -32,6 +33,16 @@
     grid-template-columns: repeat(auto-fill, 136px);
     gap: 32px 24px;
     list-style: none;
+  }
+
+  .open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: default;
   }
 
   .author {

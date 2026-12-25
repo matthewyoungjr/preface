@@ -33,6 +33,14 @@ func (s *Service) RemoveBook(ctx context.Context, bookID string) error {
 	return s.library.RemoveBook(ctx, bookID)
 }
 
+func (s *Service) OpenBook(ctx context.Context, bookID string) (library.OpenedBook, error) {
+	return s.library.OpenBook(ctx, bookID)
+}
+
+func (s *Service) GetSection(ctx context.Context, sectionID string) (library.SectionContent, error) {
+	return s.library.GetSection(ctx, sectionID)
+}
+
 // OpenLink opens a web address from a book in the default browser.
 func (s *Service) OpenLink(_ context.Context, address string) error {
 	link, err := url.Parse(address)

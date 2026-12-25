@@ -9,5 +9,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "bindings"]
+  "include": ["src/**/*.ts", "src/**/*.svelte", "bindings"],
+  "exclude": ["src/**/*.test.ts"]
 }

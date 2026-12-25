@@ -1,0 +1,186 @@
+/* The look of every book. The HTML comes from the importer, so Svelte cannot scope these rules. */
+
+.book-text {
+  height: var(--page-height);
+  column-fill: auto;
+  font: 19px/1.62 var(--book-font);
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: anywhere;
+  orphans: 2;
+  widows: 2;
+  transition: transform 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-text {
+    transition: none;
+  }
+}
+
+.book-text p,
+.book-text ul,
+.book-text ol,
+.book-text dl,
+.book-text figure,
+.book-text blockquote,
+.book-text pre {
+  margin: 0;
+}
+
+/* A paragraph after another one starts with an indent. The first one after anything else does not. */
+.book-text [data-kind="text"]:has(> p:only-child) + [data-kind="text"] > p:only-child {
+  text-indent: 1.4em;
+}
+
+.book-text :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.4em 0 0.6em;
+  font-weight: 400;
+  line-height: 1.25;
+  hyphens: none;
+  -webkit-hyphens: none;
+  break-after: avoid;
+}
+
+.book-text h1 {
+  margin: 1em 0 1.6em;
+  font-size: 36px;
+}
+
+.book-text h2 {
+  font-size: 28px;
+}
+
+.book-text h3 {
+  font-size: 23px;
+}
+
+.book-text :is(h4, h5, h6) {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.book-text :is(ul, ol) {
+  padding: 0.3em 0 0.3em 1.6em;
+}
+
+.book-text li.continued {
+  list-style: none;
+}
+
+.book-text dd {
+  margin: 0 0 0.5em 1.6em;
+}
+
+.book-text blockquote {
+  padding: 0.6em 0 0.6em 1.4em;
+}
+
+.book-text hr {
+  width: 25%;
+  margin: 1.6em auto;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.book-text a {
+  --default-contextmenu: hide;
+  color: inherit;
+  -webkit-user-drag: none;
+}
+
+.book-text a[href] {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* A hyphen would look like a part of the address. WebKit also makes such a line too wide. */
+.book-text a[href^="http"] {
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+
+.book-text :is(sub, sup) {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.book-text img {
+  max-width: 100%;
+  /* This leaves room for a caption. */
+  max-height: calc(var(--page-height) - 80px);
+  vertical-align: middle;
+  -webkit-user-drag: none;
+}
+
+.book-text [data-kind="image"] {
+  margin: 1em 0;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.book-text figcaption,
+.book-text caption {
+  padding: 0.6em 0;
+  color: var(--secondary-text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.book-text :is(code, kbd, samp) {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--code-background);
+  font: 0.8em var(--code-font);
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+
+.book-text :is([data-kind="code"], [data-kind="table"]) {
+  overflow-x: clip;
+  margin: 1em 0;
+}
+
+.book-text [data-kind="code"] {
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--code-background);
+  /* A listing that is longer than a page still continues on the next one. */
+  break-inside: avoid;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.book-text pre {
+  position: relative;
+  font: 14px/22px var(--code-font);
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 4;
+}
+
+.book-text pre code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+
+.book-text table {
+  position: relative;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: normal;
+}
+
+.book-text :is(th, td) {
+  padding: 6px 16px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.book-text tr {
+  break-inside: avoid;
+}

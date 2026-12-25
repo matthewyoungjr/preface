@@ -9,12 +9,12 @@ const quoteLength = 80
 
 // Position is a place in a book that survives changes of font, window and converter.
 type Position struct {
-	SectionID string
-	Block     int
+	SectionID string `json:"sectionId"`
+	Block     int    `json:"block"`
 	// Offset counts Unicode code points in Block.Text.
-	Offset int
+	Offset int `json:"offset"`
 	// Quote is the text at the position. It finds the place again after a new conversion.
-	Quote string
+	Quote string `json:"quote"`
 }
 
 // NewPosition makes a position with its quote. A block or offset outside the section moves to the nearest valid one.

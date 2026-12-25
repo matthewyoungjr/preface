@@ -5,9 +5,11 @@
   import { imports } from "./lib/library/imports.svelte";
   import { library } from "./lib/library/library.svelte";
   import Shelf from "./lib/library/Shelf.svelte";
+  import Reader from "./lib/reader/Reader.svelte";
   import Button from "./lib/ui/Button.svelte";
 
-  let screen = $state<"library" | "add-books">("library");
+  let screen = $state<"library" | "add-books" | "reader">("library");
+  let openBookId = $state("");
 
   function addFiles(paths: string[]) {
     if (paths.length === 0) {
@@ -15,6 +17,16 @@
     }
     screen = "add-books";
     imports.add(paths);
+  }
+
+  function openBook(id: string) {
+    openBookId = id;
+    screen = "reader";
+  }
+
+  function closeBook() {
+    screen = "library";
+    void library.load();
   }
 
   async function choose() {
@@ -33,6 +45,14 @@
 </script>
 
 <div class="window" data-file-drop-target>
+  {#if screen === "reader"}
+    <Reader bookId={openBookId} onclose={closeBook} />
+  {:else}
+    {@render shell()}
+  {/if}
+</div>
+
+{#snippet shell()}
   <header>
     <nav>
       <button type="button" aria-current={screen === "library" ? "page" : undefined} onclick={() => (screen = "library")}>
@@ -45,16 +65,16 @@
   </header>
   <main>
     {#if screen === "add-books"}
-      <AddBooks onchoose={choose} />
+      <AddBooks onchoose={choose} onopen={openBook} />
     {:else if library.status === "failed"}
       <p role="alert">Your library couldn't be opened. Quit the app and open it again.</p>
     {:else if library.books.length > 0}
-      <Shelf books={library.books} />
+      <Shelf books={library.books} onopen={openBook} />
     {:else if library.status === "ready"}
       <FirstRun onchoose={choose} />
     {/if}
   </main>
-</div>
+{/snippet}
 
 <style>
   .window {

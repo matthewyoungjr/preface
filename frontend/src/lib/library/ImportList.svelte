@@ -2,7 +2,7 @@
   import Button from "../ui/Button.svelte";
   import { imports, type ImportRow } from "./imports.svelte";
 
-  let { rows }: { rows: ImportRow[] } = $props();
+  let { rows, onopen }: { rows: ImportRow[]; onopen: (id: string) => void } = $props();
 
   function fileName(path: string): string {
     return path.slice(path.lastIndexOf("/") + 1);
@@ -20,7 +20,9 @@
         </div>
         {#if row.state === "failed"}
           <Button aria-label="Remove {fileName(row.path)} from this list" onclick={() => imports.dismiss(row)}>Remove</Button>
-        {:else if row.state !== "added"}
+        {:else if row.state === "added"}
+          <Button aria-label="Open {fileName(row.path)}" onclick={() => onopen(row.bookId)}>Open</Button>
+        {:else}
           <Button aria-label="Stop {fileName(row.path)}" onclick={() => imports.stop(row)}>Stop</Button>
         {/if}
       </li>

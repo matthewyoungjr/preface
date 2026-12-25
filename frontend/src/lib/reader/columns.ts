@@ -1,0 +1,116 @@
+import { toCodePoints, toIndex } from "./characters";
+import type { Pages, Place } from "./pages";
+import { findFirst } from "./search";
+import { sidewaysShift } from "./sideways";
+
+const gap = 88;
+const oneColumnBelow = 700;
+
+/** Lays out a section in CSS columns, one column for each page. The flow holds one element per block. */
+export function layOutColumns(flow: HTMLElement, width: number, height: number): Pages {
+  const visible = width < oneColumnBelow ? 1 : 2;
+  const lineHeight = parseFloat(getComputedStyle(flow).lineHeight);
+  const pageHeight = Math.max(1, Math.floor(height / lineHeight)) * lineHeight;
+  flow.style.width = `${width}px`;
+  flow.style.columnCount = String(visible);
+  flow.style.columnGap = `${gap}px`;
+  flow.style.setProperty("--page-height", `${pageHeight}px`);
+
+  const step = (width + gap) / visible;
+  const blocks = [...flow.querySelectorAll<HTMLElement>(":scope > [data-block]")];
+  // One pixel absorbs rounding.
+  const columnAt = (left: number) => Math.floor((left - flow.getBoundingClientRect().left + 1) / step);
+
+  function firstColumn(block: HTMLElement): number {
+    const image = block.dataset.kind === "image" ? block.querySelector("img") : null;
+    return image ? columnAt(image.getBoundingClientRect().left) : columnOfText(block, 0);
+  }
+
+  function lastColumn(block: HTMLElement): number {
+    const parts = block.getClientRects();
+    return columnAt(parts[parts.length - 1]?.left ?? 0);
+  }
+
+  /** Returns the column of a character. Collapsed spaces have no box, so it can use a later character. */
+  function columnOfText(block: HTMLElement, index: number): number {
+    for (const box of boxesFrom(block, rowStart(block, index))) {
+      return columnAt(box.left + sidewaysShift(block));
+    }
+    return lastColumn(block);
+  }
+
+  return {
+    count: Math.max(1, Math.round((flow.scrollWidth + gap) / step)),
+    visible,
+
+    pageOf({ block: number, offset }: Place): number {
+      const block = blocks.find((block) => Number(block.dataset.block) >= number);
+      if (!block) {
+        return this.count - 1;
+      }
+      if (offset === 0 || Number(block.dataset.block) !== number) {
+        return firstColumn(block);
+      }
+      return columnOfText(block, toIndex(block.textContent, offset));
+    },
+
+    placeAt(page: number): Place {
+      const block = blocks[findFirst(blocks.length, (i) => lastColumn(blocks[i]) >= page)] ?? blocks.at(-1);
+      if (!block) {
+        return { block: 0, offset: 0 };
+      }
+      const number = Number(block.dataset.block);
+      if (firstColumn(block) >= page) {
+        return { block: number, offset: 0 };
+      }
+      const text = block.textContent;
+      const index = findFirst(text.length, (i) => columnOfText(block, i) >= page);
+      return { block: number, offset: toCodePoints(text, index) };
+    },
+
+    show(page: number, animate: boolean): void {
+      flow.style.transitionProperty = animate ? "transform" : "none";
+      flow.style.transform = `translateX(${-page * step}px)`;
+    },
+  };
+}
+
+/** A long line of code or a wide row can reach into the next column. Its start cannot. */
+function rowStart(block: HTMLElement, index: number): number {
+  if (block.dataset.kind !== "code" || index === 0) {
+    return index;
+  }
+  return block.textContent.lastIndexOf("\n", index - 1) + 1;
+}
+
+/** Yields the box of each visible character from an index on. In a table it yields the box of the row. */
+function* boxesFrom(block: HTMLElement, index: number): Generator<DOMRect> {
+  const range = document.createRange();
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let skipped = 0;
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    const row = node.parentElement?.closest("tr");
+    for (let i = Math.max(0, index - skipped); i < node.length; i++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const box = (row ?? range).getClientRects()[0];
+      if (box) {
+        yield box;
+      }
+    }
+    skipped += node.length;
+  }
+}
+
+/** Returns the place where an element of the text starts. */
+export function placeOf(element: Element): Place | undefined {
+  const block = element.closest<HTMLElement>("[data-block]");
+  if (!block) {
+    return undefined;
+  }
+  const before = document.createRange();
+  before.setStart(block, 0);
+  before.setEnd(element, 0);
+  const text = before.toString();
+  return { block: Number(block.dataset.block), offset: toCodePoints(text, text.length) };
+}

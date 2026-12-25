@@ -35,6 +35,9 @@ func TestAssets(t *testing.T) {
 		{"/books/" + results[0].BookID + "/cover", http.StatusOK},
 		{"/books/unknown/cover", http.StatusNotFound},
 		{"/books/..%2F..%2Flibrary.db/cover", http.StatusNotFound},
+		{"/books/" + results[0].BookID + "/images/0001.svg", http.StatusOK},
+		{"/books/" + results[0].BookID + "/images/none.svg", http.StatusNotFound},
+		{"/books/" + results[0].BookID + "/images/..%2Foriginal.epub", http.StatusBadRequest},
 		{"/index.html", http.StatusTeapot},
 	}
 	for _, test := range tests {

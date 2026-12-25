@@ -15,8 +15,7 @@
 <style>
   /* Covers have many shapes. Each one shows whole and stands on the same line. */
   .frame {
-    display: flex;
-    align-items: flex-end;
+    position: relative;
     width: 100%;
     aspect-ratio: 2 / 3;
   }
@@ -28,6 +27,9 @@
   }
 
   img {
+    position: absolute;
+    bottom: 0;
+    left: 0;
     max-width: 100%;
     max-height: 100%;
   }

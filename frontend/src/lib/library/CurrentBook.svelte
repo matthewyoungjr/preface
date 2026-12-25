@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { BookSummary } from "../api/library";
+  import Button from "../ui/Button.svelte";
   import BookCover from "./BookCover.svelte";
 
-  let { book }: { book: BookSummary } = $props();
+  let { book, onopen }: { book: BookSummary; onopen: () => void } = $props();
 
   const byline = $derived([book.title, book.author].filter(Boolean).join(", "));
 </script>
@@ -18,6 +19,9 @@
       <h1 class="lead">{book.title}</h1>
       <p>{book.author}</p>
     {/if}
+    <div class="action">
+      <Button look="primary" onclick={onopen}>{book.started ? "Continue reading" : "Start reading"}</Button>
+    </div>
   </div>
 </section>
 
@@ -36,6 +40,10 @@
   .details {
     max-width: 760px;
     color: var(--secondary-text);
+  }
+
+  .action {
+    margin-top: 24px;
   }
 
   .lead {

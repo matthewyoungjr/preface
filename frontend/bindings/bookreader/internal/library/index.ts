@@ -7,5 +7,10 @@ export {
 
 export type {
     ImportProgress,
-    ImportResult
+    ImportResult,
+    OpenedBook,
+    OpenedEntry,
+    OpenedSection,
+    PageBlock,
+    SectionContent
 } from "./models.js";

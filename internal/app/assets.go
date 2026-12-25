@@ -22,15 +22,21 @@ func Assets(l *library.Library, frontend http.Handler) http.Handler {
 			slog.Error("serve cover", "error", err)
 			http.Error(w, "cover not available", http.StatusInternalServerError)
 		default:
-			serveBookFile(w, r, path)
+			protectBookFile(w)
+			http.ServeFile(w, r, path)
 		}
+	})
+	images := l.Images()
+	mux.HandleFunc("GET /books/{id}/images/{name}", func(w http.ResponseWriter, r *http.Request) {
+		protectBookFile(w)
+		// The file system refuses a path with "..", so the parts are not checked here.
+		http.ServeFileFS(w, r, images, r.PathValue("id")+"/images/"+r.PathValue("name"))
 	})
 	return mux
 }
 
-// serveBookFile adds a policy, because an SVG image is a document of its own.
-func serveBookFile(w http.ResponseWriter, r *http.Request, path string) {
+// protectBookFile adds a policy, because an SVG image is a document of its own.
+func protectBookFile(w http.ResponseWriter) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	http.ServeFile(w, r, path)
 }

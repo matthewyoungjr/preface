@@ -2,7 +2,7 @@
   import type { HTMLButtonAttributes } from "svelte/elements";
 
   interface Props extends HTMLButtonAttributes {
-    look?: "text" | "danger-text" | "danger";
+    look?: "text" | "primary" | "danger-text" | "danger";
   }
 
   let { look = "text", children, ...rest }: Props = $props();
@@ -31,10 +31,15 @@
     color: var(--danger);
   }
 
+  .primary,
   .danger {
     padding: 12px 18px;
     border-radius: 11px;
-    background: var(--danger);
+    background: var(--accent);
     color: var(--on-colour);
+  }
+
+  .danger {
+    background: var(--danger);
   }
 </style>

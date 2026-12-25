@@ -17,12 +17,20 @@ import * as library$0 from "../library/models.js";
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
 
+export function GetSection(sectionID: string): $CancellablePromise<library$0.SectionContent> {
+    return $Call.ByID(1020431865, sectionID);
+}
+
 export function ImportBooks(paths: string[] | null): $CancellablePromise<library$0.ImportResult[] | null> {
     return $Call.ByID(3106700307, paths);
 }
 
 export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
     return $Call.ByID(1711666456);
+}
+
+export function OpenBook(bookID: string): $CancellablePromise<library$0.OpenedBook> {
+    return $Call.ByID(63943495, bookID);
 }
 
 /**

@@ -3,13 +3,13 @@
   import ImportList from "./ImportList.svelte";
   import { imports } from "./imports.svelte";
 
-  let { onchoose }: { onchoose: () => void } = $props();
+  let { onchoose, onopen }: { onchoose: () => void; onopen: (id: string) => void } = $props();
 </script>
 
 <h1>Add books</h1>
 <DropArea label="Drop files here, or choose them" hint="EPUB" {onchoose} />
 {#if imports.rows.length > 0}
-  <ImportList rows={imports.rows} />
+  <ImportList rows={imports.rows} {onopen} />
 {/if}
 
 <style>

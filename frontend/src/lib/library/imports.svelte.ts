@@ -6,6 +6,8 @@ export interface ImportRow {
   path: string;
   state: "waiting" | "converting" | "added" | "failed";
   message: string;
+  /** The book in the library. It is empty until the file is added. */
+  bookId: string;
 }
 
 /** Imports files one at a time, so that each file has its own result and its own Stop button. */
@@ -17,7 +19,7 @@ class Imports {
 
   add(paths: string[]): void {
     for (const path of paths) {
-      this.rows.push({ id: this.#nextId++, path, state: "waiting", message: "Waiting" });
+      this.rows.push({ id: this.#nextId++, path, state: "waiting", message: "Waiting", bookId: "" });
     }
     void this.#run();
   }
@@ -61,6 +63,7 @@ class Imports {
       const result = (await call)?.[0];
       row.state = hasBook(result?.status) ? "added" : "failed";
       row.message = result?.message ?? "";
+      row.bookId = result?.bookId ?? "";
     } catch (error) {
       // A stopped import also ends here, but its row is already gone.
       row.state = "failed";

@@ -1,0 +1,149 @@
+import { getBlocks, type OpenedBook, type PageBlock } from "../api/reader";
+import { sectionEnd, type Pages, type Place } from "./pages";
+
+/** The book that is open, and the place in it. */
+export class Reading {
+  readonly book: OpenedBook;
+  blocks = $state.raw<PageBlock[]>([]);
+  /** The layout of the current section. It is missing while a section loads. */
+  pages = $state.raw<Pages>();
+  /** The first page on screen. */
+  page = $state(0);
+  section = $state(0);
+  failed = $state(false);
+
+  // The first character on screen, or the place that the reader asked for.
+  // A new layout starts from it, so many changes of size do not move the text.
+  #place = $state.raw<Place>({ block: 0, offset: 0 });
+  #sections = new Map<number, Promise<PageBlock[]>>();
+  #loading = false;
+
+  constructor(book: OpenedBook) {
+    this.book = book;
+  }
+
+  /** The number of characters before the current place, in the whole book. */
+  get character(): number {
+    const block = this.blocks.find((block) => block.number >= this.#place.block);
+    return (this.book.sections?.[this.section]?.start ?? 0) + (block?.start ?? 0) + this.#place.offset;
+  }
+
+  open(): Promise<void> {
+    const { sectionId, block, offset } = this.book.position;
+    const section = this.#ids.indexOf(sectionId);
+    return this.#load(Math.max(section, 0), { block, offset }, 1);
+  }
+
+  /** The view calls this when it has laid out the blocks, and after each change of size. */
+  arrange(pages: Pages): void {
+    const isNew = !this.pages;
+    this.pages = pages;
+    this.#show(pages.pageOf(this.#place), false);
+    if (this.#place === sectionEnd) {
+      this.#place = pages.placeAt(this.page);
+    }
+    if (isNew) {
+      this.#loading = false;
+    }
+  }
+
+  async goTo(section: number, place: Place): Promise<void> {
+    if (section !== this.section) {
+      await this.#load(section, place, 1);
+    } else if (this.pages) {
+      this.#place = place;
+      this.#show(this.pages.pageOf(place), false);
+    }
+  }
+
+  /** Turns to a place in this section, unless it is already on screen. */
+  showPlace(place: Place): void {
+    if (!this.pages) {
+      return;
+    }
+    const page = this.pages.pageOf(place);
+    if (page < this.page || page >= this.page + this.pages.visible) {
+      this.#turnTo(page);
+    }
+  }
+
+  async next(): Promise<void> {
+    if (!this.pages || this.#loading) {
+      return;
+    }
+    const page = this.page + this.pages.visible;
+    if (page < this.pages.count) {
+      this.#turnTo(page);
+      return;
+    }
+    await this.#load(this.section + 1, { block: 0, offset: 0 }, 1);
+  }
+
+  async previous(): Promise<void> {
+    if (!this.pages || this.#loading) {
+      return;
+    }
+    if (this.page > 0) {
+      this.#turnTo(this.page - this.pages.visible);
+      return;
+    }
+    await this.#load(this.section - 1, sectionEnd, -1);
+  }
+
+  get #ids(): string[] {
+    return (this.book.sections ?? []).map((section) => section.id);
+  }
+
+  /** Loads a section. When it has nothing to show, it tries the one after it, or before it when step is -1. */
+  async #load(section: number, place: Place, step: 1 | -1): Promise<void> {
+    this.#loading = true;
+    try {
+      for (let i = section; this.#ids[i]; i += step) {
+        const blocks = await this.#blocksOf(i);
+        if (blocks.length > 0) {
+          this.section = i;
+          this.#place = place;
+          this.pages = undefined;
+          this.blocks = blocks;
+          this.#prepareNeighbours();
+          return;
+        }
+      }
+    } catch (error) {
+      console.error("load section", error);
+      this.failed = true;
+    }
+    this.#loading = false;
+  }
+
+  #blocksOf(section: number): Promise<PageBlock[]> {
+    const blocks = this.#sections.get(section) ?? getBlocks(this.#ids[section]);
+    this.#sections.set(section, blocks);
+    return blocks;
+  }
+
+  /** Keeps the sections before and after this one in memory, and no others. */
+  #prepareNeighbours(): void {
+    const near = [this.section - 1, this.section, this.section + 1].filter((i) => this.#ids[i]);
+    for (const section of this.#sections.keys()) {
+      if (!near.includes(section)) {
+        this.#sections.delete(section);
+      }
+    }
+    for (const section of near) {
+      // A failure shows when the reader gets there.
+      this.#blocksOf(section).catch(() => this.#sections.delete(section));
+    }
+  }
+
+  #turnTo(page: number): void {
+    this.#show(page, true);
+    this.#place = this.pages!.placeAt(this.page);
+  }
+
+  /** Two pages on screen always start with an even one. */
+  #show(page: number, animate: boolean): void {
+    this.page = page - (page % this.pages!.visible);
+    this.pages!.show(this.page, animate);
+  }
+}

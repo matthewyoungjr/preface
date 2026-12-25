@@ -177,7 +177,7 @@ func TestLinksAndNotes(t *testing.T) {
 		`<p>first</p><section id="deep"><p>second <a href="p1.xhtml">back</a></p></section>`,
 	))
 	blocks := result.Sections[0].Blocks
-	want := `<p><a href="#1.1">go</a> <a>lost</a> web<a data-note="n1" href="#0.1">1</a></p>`
+	want := `<p><a href="#1.1">go</a> <a>lost</a> <a href="https://example.com/">web</a><a data-note="n1" href="#0.1">1</a></p>`
 	if blocks[0].HTML != want {
 		t.Errorf("got  %s\nwant %s", blocks[0].HTML, want)
 	}
@@ -189,6 +189,31 @@ func TestLinksAndNotes(t *testing.T) {
 	}
 	if got := result.Sections[1].Blocks[1].HTML; got != `<p>second <a href="#0.0">back</a></p>` {
 		t.Errorf("back link = %s", got)
+	}
+}
+
+func TestExternalLinks(t *testing.T) {
+	tests := []struct{ href, want string }{
+		{"http://a.test/x?b=1&amp;c=2#d", `<a href="http://a.test/x?b=1&amp;c=2#d">text</a>`},
+		{" HTTPS://a.test ", `<a href="https://a.test">text</a>`},
+		{"https://a.test/a b", `<a href="https://a.test/a%20b">text</a>`},
+		{"//a.test/x", "text"},
+		{"https:a.test", "text"},
+		{"https://", "text"},
+		{"mailto:a@a.test", "text"},
+		{"ftp://a.test/x", "text"},
+		{"file:///etc/passwd", "text"},
+		{"javascript:x()", "text"},
+		{"java&#9;script:x()", "text"},
+		{"vscode://a.test/x", "text"},
+	}
+	for _, test := range tests {
+		t.Run(test.href, func(t *testing.T) {
+			result := mustConvert(t, epubFiles(`<p><a href="`+test.href+`">text</a></p>`))
+			if got := result.Sections[0].Blocks[0].HTML; got != "<p>"+test.want+"</p>" {
+				t.Errorf("got %s, want %s", got, test.want)
+			}
+		})
 	}
 }
 
@@ -298,7 +323,7 @@ func TestUnsafeSVG(t *testing.T) {
 func TestHostileMarkupIsRemoved(t *testing.T) {
 	result := mustConvert(t, epubFiles(`<p onclick="x()">a<script>x()</script></p>
 		<p><a href="javascript:x()">b</a><a href="data:text/html,x">c</a><a href="//example.com/x">d</a></p>
-		<iframe src="https://example.com"></iframe><object data="x"></object><video src="x"></video>
+		<iframe src="https://example.com"></iframe><a href="https://ok.test" onclick="x()" target="_blank" ping="https://example.com">h</a><object data="x"></object><video src="x"></video>
 		<form action="https://example.com"><input name="x"/><p>e</p></form>
 		<p style="background:url(https://example.com/x)">f</p><link rel="stylesheet" href="https://example.com"/>
 		<p>&lt;a href="#link-0"&gt;&lt;script&gt;</p><math><mi xlink:href="https://example.com">g</mi></math>

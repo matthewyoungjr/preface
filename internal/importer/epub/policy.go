@@ -20,7 +20,8 @@ func newPolicy() *bluemonday.Policy {
 		"sub", "sup", "kbd", "samp", "var", "ruby", "rt", "rp",
 	)
 	p.AllowRelativeURLs(true)
-	p.AllowAttrs("href").Matching(regexp.MustCompile(`^#link-\d+$`)).OnElements("a")
+	p.AllowURLSchemes("http", "https")
+	p.AllowAttrs("href").Matching(regexp.MustCompile(`^(#link-\d+|https?://\S+)$`)).OnElements("a")
 	p.AllowAttrs("src").Matching(regexp.MustCompile(`^images/\d+\.(png|jpg|gif|webp|svg)$`)).OnElements("img")
 	p.AllowAttrs("alt").OnElements("img")
 	p.AllowAttrs("start").Matching(number).OnElements("ol")

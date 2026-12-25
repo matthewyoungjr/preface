@@ -3,6 +3,7 @@ package epub
 import (
 	"bytes"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -107,7 +108,8 @@ func showImage(node *html.Node, name string) {
 	node.Attr = append(node.Attr, html.Attribute{Key: "src", Val: "images/" + name}, html.Attribute{Key: "alt", Val: alt})
 }
 
-// prepareLink replaces the link with a token, because its block is not known before the whole book is read.
+// prepareLink keeps web links. It replaces a link inside the book with a token,
+// because its block is not known before the whole book is read.
 func (c *converter) prepareLink(node *html.Node, base string) {
 	kept := node.Attr[:0]
 	for _, a := range node.Attr {
@@ -115,11 +117,34 @@ func (c *converter) prepareLink(node *html.Node, base string) {
 		case "id", "name":
 			kept = append(kept, a)
 		case "href":
-			if link, ok := resolve(base, a.Val); ok && strings.TrimSpace(a.Val) != "" {
-				kept = append(kept, html.Attribute{Key: "href", Val: fmt.Sprintf("#link-%d", len(c.links))})
-				c.links = append(c.links, link)
+			if href := c.keptHref(base, a.Val); href != "" {
+				kept = append(kept, html.Attribute{Key: "href", Val: href})
 			}
 		}
 	}
 	node.Attr = kept
+}
+
+// keptHref returns an empty string for a link that becomes plain text.
+func (c *converter) keptHref(base, href string) string {
+	if strings.TrimSpace(href) == "" {
+		return ""
+	}
+	if address, ok := webAddress(href); ok {
+		return address
+	}
+	link, ok := resolve(base, href)
+	if !ok {
+		return ""
+	}
+	c.links = append(c.links, link)
+	return fmt.Sprintf("#link-%d", len(c.links)-1)
+}
+
+func webAddress(href string) (string, bool) {
+	address, err := url.Parse(strings.TrimSpace(href))
+	if err != nil || address.Host == "" {
+		return "", false
+	}
+	return address.String(), address.Scheme == "http" || address.Scheme == "https"
 }

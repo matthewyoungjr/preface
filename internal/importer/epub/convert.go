@@ -15,7 +15,7 @@ import (
 )
 
 // Version changes when the output of the converter changes, so that old books can be converted again.
-const Version = 1
+const Version = 2
 
 // Progress reports how many files of the reading order are done.
 type Progress func(done, total int)
@@ -30,7 +30,7 @@ type converter struct {
 }
 
 // Convert reads the EPUB at path and stores its images in imageDir.
-// In the HTML, image sources are "images/<name>" and links are "#<section>.<block>".
+// In the HTML, image sources are "images/<name>" and links are "#<section>.<block>" or web addresses.
 func Convert(ctx context.Context, path, imageDir string, limits importer.Limits, progress Progress) (result book.Book, err error) {
 	files, err := openArchive(path, limits)
 	if err != nil {

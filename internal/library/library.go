@@ -2,6 +2,7 @@
 package library
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -41,4 +42,28 @@ func New(s *store.Store, dataDir string) (*Library, error) {
 
 func (l *Library) importingDir() string {
 	return filepath.Join(l.dataDir, "importing")
+}
+
+func (l *Library) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
+	return l.store.ListBooks(ctx)
+}
+
+// CoverFile returns the full path of the cover. It is empty for a book without a cover.
+func (l *Library) CoverFile(ctx context.Context, bookID string) (string, error) {
+	path, err := l.store.CoverPath(ctx, bookID)
+	if err != nil || path == "" {
+		return "", err
+	}
+	return filepath.Join(l.dataDir, path), nil
+}
+
+// RemoveBook deletes the app's copy only. The store refuses an unknown id, so the id is safe in a path.
+func (l *Library) RemoveBook(ctx context.Context, bookID string) error {
+	if err := l.store.RemoveBook(ctx, bookID); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(filepath.Join(l.dataDir, "books", bookID)); err != nil {
+		return fmt.Errorf("delete book files: %w", err)
+	}
+	return nil
 }

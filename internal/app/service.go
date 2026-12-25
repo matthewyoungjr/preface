@@ -5,15 +5,32 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+
+	"bookreader/internal/library"
+	"bookreader/internal/store"
 )
 
 // Service is what the frontend can call.
 type Service struct {
+	library *library.Library
 	openURL func(address string) error
+	report  func(library.ImportProgress)
 }
 
-func NewService(openURL func(address string) error) *Service {
-	return &Service{openURL: openURL}
+func NewService(l *library.Library, openURL func(address string) error, report func(library.ImportProgress)) *Service {
+	return &Service{library: l, openURL: openURL, report: report}
+}
+
+func (s *Service) ImportBooks(ctx context.Context, paths []string) ([]library.ImportResult, error) {
+	return s.library.ImportBooks(ctx, paths, s.report)
+}
+
+func (s *Service) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
+	return s.library.ListBooks(ctx)
+}
+
+func (s *Service) RemoveBook(ctx context.Context, bookID string) error {
+	return s.library.RemoveBook(ctx, bookID)
 }
 
 // OpenLink opens a web address from a book in the default browser.

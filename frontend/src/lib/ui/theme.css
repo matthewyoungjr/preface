@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Literata";
+  src: url("../../assets/fonts/Literata.ttf") format("truetype");
+  font-weight: 200 900;
+}
+
 :root {
   --background: #fafbfb;
   --panel: #ffffff;
@@ -7,6 +13,15 @@
   --highlight: #cfe6f2;
   --accent: #1f5f8b;
   --code-background: #eef2f3;
+  --danger: #a13326;
+  --on-colour: #ffffff;
+  --shadow: rgb(28 35 38 / 18%);
+  --backdrop: rgb(28 35 38 / 32%);
+  --book-font: "Literata", serif;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
@@ -14,4 +29,17 @@ body {
   background: var(--background);
   color: var(--ink);
   font: 14px/1.4 -apple-system, system-ui, sans-serif;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

@@ -67,3 +67,65 @@ func TestAddBookStoresAllOrNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestListBooks(t *testing.T) {
+	s := openTestStore(t)
+	if books, err := s.ListBooks(t.Context()); err != nil || books == nil || len(books) != 0 {
+		t.Errorf("an empty library must give an empty list: %v, %v", books, err)
+	}
+	walden := newBook()
+	walden.CoverPath = "books/b/images/0001.png"
+	newer := NewBook{ID: "c", SHA256: "other", SourceFormat: "epub", AddedAt: walden.AddedAt.Add(time.Hour), Content: book.Book{Title: "Emma"}}
+	for _, b := range []NewBook{walden, newer} {
+		if err := s.AddBook(t.Context(), b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkOrder(t, s, "c", "b")
+
+	// The position is after "Één" and one letter of "go". The note does not count.
+	statements := []string{
+		"INSERT INTO positions VALUES ('b', 'b-1', 0, 1, 'o', 'now')",
+		"UPDATE books SET opened_at = '2026-01-01T00:00:00Z' WHERE id = 'b'",
+	}
+	for _, statement := range statements {
+		if _, err := s.db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	books := checkOrder(t, s, "b", "c")
+	want := BookSummary{ID: "b", Title: "Walden", HasCover: true, Started: true, Percent: 80, Quote: "o", Chapter: "Two"}
+	if books[0] != want {
+		t.Errorf("got %+v, want %+v", books[0], want)
+	}
+	if books[1] != (BookSummary{ID: "c", Title: "Emma"}) {
+		t.Errorf("got %+v", books[1])
+	}
+}
+
+func checkOrder(t *testing.T, s *Store, first, second string) []BookSummary {
+	t.Helper()
+	books, err := s.ListBooks(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(books) != 2 || books[0].ID != first || books[1].ID != second {
+		t.Fatalf("got %+v, want %s then %s", books, first, second)
+	}
+	return books
+}
+
+func TestRemoveBookRemovesItsRows(t *testing.T) {
+	s := openTestStore(t)
+	if err := s.AddBook(t.Context(), newBook()); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveBook(t.Context(), "b"); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{"books", "sections", "blocks", "toc_entries"} {
+		if got := count(t, s, table); got != 0 {
+			t.Errorf("%s has %d rows left", table, got)
+		}
+	}
+}

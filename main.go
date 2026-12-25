@@ -9,12 +9,27 @@ import (
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"bookreader/internal/app"
+	"bookreader/internal/library"
 	"bookreader/internal/store"
 )
 
 //go:embed all:frontend/dist
-var assets embed.FS
+var frontend embed.FS
+
+const (
+	importProgress = "import-progress"
+	filesDropped   = "files-dropped"
+	addBooks       = "add-books"
+)
+
+func init() {
+	application.RegisterEvent[library.ImportProgress](importProgress)
+	application.RegisterEvent[[]string](filesDropped)
+	application.RegisterEvent[application.Void](addBooks)
+}
 
 func main() {
 	if err := run(context.Background()); err != nil {
@@ -31,7 +46,11 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return newApp(books).Run()
+	lib, err := library.New(books, dataDir)
+	if err != nil {
+		return err
+	}
+	return newApp(books, lib).Run()
 }
 
 // makeDataDir returns the app's folder in Application Support.
@@ -47,12 +66,17 @@ func makeDataDir() (string, error) {
 	return dataDir, nil
 }
 
-func newApp(books *store.Store) *application.App {
-	app := application.New(application.Options{
+func newApp(books *store.Store, lib *library.Library) *application.App {
+	service := app.NewService(lib,
+		func(address string) error { return application.Get().Browser.OpenURL(address) },
+		func(progress library.ImportProgress) { application.Get().Event.Emit(importProgress, progress) },
+	)
+	reader := application.New(application.Options{
 		Name:        "Book Reader",
 		Description: "A local-first book reader",
+		Services:    []application.Service{application.NewService(service)},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler: app.Assets(lib, application.AssetFileServerFS(frontend)),
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
@@ -64,18 +88,36 @@ func newApp(books *store.Store) *application.App {
 			}
 		},
 	})
+	reader.Menu.SetApplicationMenu(newMenu(reader))
+	openWindow(reader)
+	return reader
+}
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+func newMenu(reader *application.App) *application.Menu {
+	menu := application.NewMenu()
+	menu.AddRole(application.AppMenu)
+	file := menu.AddSubmenu("File")
+	file.Add("Add Books…").SetAccelerator("CmdOrCtrl+O").OnClick(func(*application.Context) {
+		reader.Event.Emit(addBooks)
+	})
+	file.AddSeparator()
+	file.AddRole(application.CloseWindow)
+	menu.AddRole(application.EditMenu)
+	menu.AddRole(application.WindowMenu)
+	return menu
+}
+
+func openWindow(reader *application.App) {
+	window := reader.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Book Reader",
 		Width:            1280,
 		Height:           832,
 		URL:              "/",
 		BackgroundColour: application.NewRGB(0xFA, 0xFB, 0xFB),
-		Mac: application.MacWindow{
-			TitleBar:                application.MacTitleBarHiddenInset,
-			InvisibleTitleBarHeight: 56,
-		},
+		EnableFileDrop:   true,
+		Mac:              application.MacWindow{TitleBar: application.MacTitleBarHiddenInset},
 	})
-
-	return app
+	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
+		reader.Event.Emit(filesDropped, event.Context().DroppedFiles())
+	})
 }

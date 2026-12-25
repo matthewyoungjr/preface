@@ -12,11 +12,24 @@ tasks:
     cmds:
       - npm install
 
+  generate:bindings:
+    summary: Generates the typed calls to the Go services
+    dir: '{{.ROOT_DIR}}'
+    sources:
+      - main.go
+      - internal/**/*.go
+      - go.mod
+    generates:
+      - frontend/bindings/**/*
+    cmds:
+      - wails3 generate bindings -clean=true -ts -i
+
   build:frontend:
     summary: Builds the frontend into frontend/dist
     dir: '{{.ROOT_DIR}}/frontend'
     deps:
       - install:frontend:deps
+      - generate:bindings
     sources:
       - "**/*"
       - exclude: node_modules/**/*

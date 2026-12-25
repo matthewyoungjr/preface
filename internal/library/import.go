@@ -44,17 +44,17 @@ var messages = map[ImportStatus]string{
 
 // ImportResult tells what happened to one file. BookID is set when the book is in the library.
 type ImportResult struct {
-	Path    string
-	Status  ImportStatus
-	Message string
-	BookID  string
+	Path    string       `json:"path"`
+	Status  ImportStatus `json:"status"`
+	Message string       `json:"message"`
+	BookID  string       `json:"bookId"`
 }
 
 // ImportProgress counts the chapters of the file that is being converted.
 type ImportProgress struct {
-	Path  string
-	Done  int
-	Total int
+	Path  string `json:"path"`
+	Done  int    `json:"done"`
+	Total int    `json:"total"`
 }
 
 // ImportBooks adds the files one by one. A bad file does not stop the others.

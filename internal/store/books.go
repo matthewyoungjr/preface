@@ -10,6 +10,8 @@ import (
 	"bookreader/internal/book"
 )
 
+var ErrNoBook = errors.New("no such book")
+
 // NewBook is a converted book with the details of its files. Paths are relative to the data folder.
 type NewBook struct {
 	ID           string
@@ -110,4 +112,80 @@ func insertContents(ctx context.Context, tx *sql.Tx, b NewBook) error {
 // sectionID stays the same when a book is converted again, so saved positions still find their section.
 func sectionID(bookID string, ordinal int) string {
 	return fmt.Sprintf("%s-%d", bookID, ordinal)
+}
+
+// BookSummary is one book in the library.
+type BookSummary struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	Author   string `json:"author"`
+	HasCover bool   `json:"hasCover"`
+	// Started is true when the book has a saved position. The fields below need one.
+	Started bool   `json:"started"`
+	Percent int    `json:"percent"`
+	Quote   string `json:"quote"`
+	Chapter string `json:"chapter"`
+}
+
+// ListBooks returns the last opened book first, then the newest.
+func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT b.id, b.title, b.author, b.cover_path != '',
+			p.book_id IS NOT NULL, coalesce(p.quote, ''), coalesce(s.title, ''),
+			coalesce(100 * (
+				p.char_offset
+				+ (SELECT coalesce(sum(char_count), 0) FROM sections WHERE book_id = b.id AND ordinal < s.ordinal)
+				+ (SELECT coalesce(sum(length(text)), 0) FROM blocks
+					WHERE section_id = s.id AND ordinal < p.block_ordinal AND kind != 'note')
+			) / nullif(b.char_count, 0), 0)
+		FROM books b
+		LEFT JOIN positions p ON p.book_id = b.id
+		LEFT JOIN sections s ON s.id = p.section_id
+		ORDER BY b.opened_at DESC, b.added_at DESC, b.rowid DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("list books: %w", err)
+	}
+	defer rows.Close()
+
+	books := []BookSummary{}
+	for rows.Next() {
+		var b BookSummary
+		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &b.HasCover, &b.Started, &b.Quote, &b.Chapter, &b.Percent); err != nil {
+			return nil, fmt.Errorf("read book: %w", err)
+		}
+		books = append(books, b)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list books: %w", err)
+	}
+	return books, nil
+}
+
+// CoverPath returns the cover file, relative to the data folder. It is empty for a book without a cover.
+func (s *Store) CoverPath(ctx context.Context, id string) (string, error) {
+	var path string
+	err := s.db.QueryRowContext(ctx, "SELECT cover_path FROM books WHERE id = ?", id).Scan(&path)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNoBook
+	}
+	if err != nil {
+		return "", fmt.Errorf("find cover: %w", err)
+	}
+	return path, nil
+}
+
+// RemoveBook deletes the book with its sections, contents and position.
+func (s *Store) RemoveBook(ctx context.Context, id string) error {
+	result, err := s.db.ExecContext(ctx, "DELETE FROM books WHERE id = ?", id)
+	if err != nil {
+		return fmt.Errorf("remove book: %w", err)
+	}
+	removed, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("remove book: %w", err)
+	}
+	if removed == 0 {
+		return ErrNoBook
+	}
+	return nil
 }

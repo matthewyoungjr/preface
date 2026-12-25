@@ -7,6 +7,7 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -47,6 +48,7 @@ type result struct {
 
 func convert(pages []*page, outline []outlineEntry) result {
 	markFixedFonts(pages)
+	markBrokenFonts(pages)
 	for _, p := range pages {
 		buildRows(p)
 	}
@@ -172,7 +174,7 @@ func (c *pageConverter) convertColumn(rows []row) {
 
 // next converts the block at the start of rows and returns how many rows it used.
 func (c *pageConverter) next(rows []row) int {
-	steps := []func([]row) int{c.code, c.pseudocode, c.heading, c.formula}
+	steps := []func([]row) int{c.code, c.numberedSteps, c.pseudocode, c.heading, c.formula}
 	for _, step := range steps {
 		if used := step(rows); used > 0 {
 			return used
@@ -237,15 +239,70 @@ func (c *pageConverter) pseudocode(rows []row) int {
 			cues++
 		}
 	}
-	switch {
-	case used < 3 || float64(cues) < 0.4*float64(used):
+	if used < 3 || float64(cues) < 0.4*float64(used) {
 		return 0
-	case hasBroken(steps):
-		c.addListingImage(steps)
-	default:
-		c.addListing(steps, "pseudocode")
 	}
+	c.addPseudocode(steps)
 	return used
+}
+
+var stepNumber = regexp.MustCompile(`^(\d{1,2})\s+\S`)
+
+// numberedSteps finds an algorithm with line numbers, with or without its name above.
+func (c *pageConverter) numberedSteps(rows []row) int {
+	start := 0
+	if numberOf(rows[0]) == 0 && allCaps.MatchString(rows[0].plain()) {
+		start = 1
+	}
+	used, steps := c.countNumbered(rows, start)
+	if steps < 3 {
+		return 0
+	}
+	c.addPseudocode(rows[:used])
+	return used
+}
+
+// countNumbered returns the end of the algorithm and how many numbered steps it has.
+func (c *pageConverter) countNumbered(rows []row, start int) (used, steps int) {
+	if start >= len(rows) || numberOf(rows[start]) == 0 {
+		return start, 0
+	}
+	first := numberOf(rows[start])
+	for used = start; used < len(rows); used++ {
+		if used > 0 && rows[used].baseline-rows[used-1].baseline > 1.8*c.style.lineSpacing {
+			break
+		}
+		if numberOf(rows[used]) == first+steps {
+			steps++
+		} else if !c.isInsideStep(rows[used]) {
+			break
+		}
+	}
+	return used, steps
+}
+
+func (c *pageConverter) addPseudocode(rows []row) {
+	if hasBroken(rows) {
+		c.addListingImage(rows)
+		return
+	}
+	c.addListing(rows, "pseudocode")
+}
+
+var allCaps = regexp.MustCompile(`^[A-Z][A-Z0-9-]{2,}`)
+
+func numberOf(r row) int {
+	match := stepNumber.FindStringSubmatch(r.plain())
+	if match == nil {
+		return 0
+	}
+	number, _ := strconv.Atoi(match[1])
+	return number
+}
+
+// isInsideStep is true for the second line of a long step.
+func (c *pageConverter) isInsideStep(r row) bool {
+	return numberOf(r) == 0 && r.left() > c.margins.left+1.5*c.style.bodySize
 }
 
 func (c *pageConverter) countShort(rows []row) int {

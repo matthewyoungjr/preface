@@ -50,14 +50,16 @@ type glyph struct {
 }
 
 type page struct {
-	number  int
-	box     rect
-	glyphs  []glyph
-	images  []rect
-	forms   []rect
-	paths   []rect
-	regions []rect
-	rows    []row
+	number int
+	box    rect
+	// left and top are the corner of the visible page. A cropped page does not start at zero.
+	left, top float64
+	glyphs    []glyph
+	images    []rect
+	forms     []rect
+	paths     []rect
+	regions   []rect
+	rows      []row
 	// repaired counts the symbols that repairSymbol corrected.
 	repaired int
 }
@@ -131,11 +133,17 @@ func (d *document) readPage(index int) (*page, error) {
 	defer d.pdf.FPDF_ClosePage(&requests.FPDF_ClosePage{Page: loaded.Page})
 
 	ref := requests.Page{ByReference: &loaded.Page}
-	size, err := d.pdf.GetPageSize(&requests.GetPageSize{Page: ref})
+	bounds, err := d.pdf.FPDF_GetPageBoundingBox(&requests.FPDF_GetPageBoundingBox{Page: ref})
 	if err != nil {
 		return nil, err
 	}
-	p := &page{number: index + 1, box: rect{x1: size.Width, y1: size.Height}}
+	visible := bounds.Rect
+	p := &page{
+		number: index + 1,
+		box:    rect{x1: float64(visible.Right - visible.Left), y1: float64(visible.Top - visible.Bottom)},
+		left:   float64(visible.Left),
+		top:    float64(visible.Top),
+	}
 	if err := d.readGlyphs(p, loaded.Page); err != nil {
 		return nil, err
 	}
@@ -156,7 +164,7 @@ func (d *document) readGlyphs(p *page, ref references.FPDF_PAGE) error {
 		return err
 	}
 	for i, char := range structured.Chars {
-		g, err := d.readGlyph(text.TextPage, i, char, p.box.y1)
+		g, err := d.readGlyph(text.TextPage, i, char, p)
 		if err != nil {
 			return err
 		}
@@ -170,8 +178,8 @@ func (d *document) readGlyphs(p *page, ref references.FPDF_PAGE) error {
 	return nil
 }
 
-// readGlyph changes the origin from the bottom of the page to the top.
-func (d *document) readGlyph(text references.FPDF_TEXTPAGE, index int, char *responses.GetPageTextStructuredChar, pageHeight float64) (glyph, error) {
+// readGlyph changes the origin from the bottom of the paper to the top of the visible page.
+func (d *document) readGlyph(text references.FPDF_TEXTPAGE, index int, char *responses.GetPageTextStructuredChar, p *page) (glyph, error) {
 	origin, err := d.pdf.FPDFText_GetCharOrigin(&requests.FPDFText_GetCharOrigin{TextPage: text, Index: index})
 	if err != nil {
 		return glyph{}, err
@@ -184,15 +192,15 @@ func (d *document) readGlyph(text references.FPDF_TEXTPAGE, index int, char *res
 	font, position := char.FontInformation, char.PointPosition
 	return glyph{
 		text:     ligatures.Replace(char.Text),
-		box:      rect{position.Left, pageHeight - position.Top, position.Right, pageHeight - position.Bottom},
-		x:        origin.X,
-		baseline: pageHeight - origin.Y,
+		box:      rect{position.Left - p.left, p.top - position.Top, position.Right - p.left, p.top - position.Bottom},
+		x:        origin.X - p.left,
+		baseline: p.top - origin.Y,
 		size:     font.RenderedSize,
 		font:     font.Name,
 		fixed:    font.Flags&fixedPitch != 0 || fixedName.MatchString(font.Name),
 		italic:   font.Flags&italic != 0,
 		bold:     font.Flags&forceBold != 0 || boldName.MatchString(font.Name),
-		broken:   mapError.HasUnicodeMapError || countPrivate(char.Text) > 0,
+		broken:   mapError.HasUnicodeMapError || countPrivate(char.Text) > 0 || strings.Contains(char.Text, "\uFFFD"),
 	}, nil
 }
 
@@ -224,7 +232,7 @@ func (d *document) readObjects(p *page, ref requests.Page) error {
 			// An object without bounds, such as an empty path, shows nothing.
 			continue
 		}
-		box := rect{float64(bounds.Left), p.box.y1 - float64(bounds.Top), float64(bounds.Right), p.box.y1 - float64(bounds.Bottom)}
+		box := rect{float64(bounds.Left) - p.left, p.top - float64(bounds.Top), float64(bounds.Right) - p.left, p.top - float64(bounds.Bottom)}
 		switch kind.Type {
 		case enums.FPDF_PAGEOBJ_IMAGE:
 			p.images = append(p.images, box)

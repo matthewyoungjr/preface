@@ -1,6 +1,9 @@
 package main
 
-import "regexp"
+import (
+	"regexp"
+	"unicode"
+)
 
 // TeX symbol fonts often come without a map to Unicode. PDFium then returns the raw code,
 // so "not equal" reads as "6=" and "floor of n" as "bnc". The codes of these fonts are fixed.
@@ -43,4 +46,33 @@ func joinNegations(glyphs []glyph) []glyph {
 		joined = append(joined, g)
 	}
 	return joined
+}
+
+// markBrokenFonts finds fonts with a wrong character map that the file declares as correct.
+// A sound font never returns control characters. If one does, no symbol of that font can be trusted.
+func markBrokenFonts(pages []*page) {
+	broken := map[string]bool{}
+	for _, p := range pages {
+		for _, g := range p.glyphs {
+			if !g.broken && hasControl(g.text) {
+				broken[g.font] = true
+			}
+		}
+	}
+	delete(broken, "")
+	for _, p := range pages {
+		for i := range p.glyphs {
+			p.glyphs[i].broken = p.glyphs[i].broken || broken[p.glyphs[i].font] && !isBlank(p.glyphs[i])
+		}
+	}
+}
+
+// hasControl ignores the marker that PDFium uses for a hyphen at the end of a line.
+func hasControl(text string) bool {
+	for _, r := range text {
+		if unicode.IsControl(r) && !unicode.IsSpace(r) && r != '\x02' {
+			return true
+		}
+	}
+	return false
 }

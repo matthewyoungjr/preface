@@ -4,6 +4,7 @@ import (
 	"html"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // paragraph joins rows into clean HTML and matching plain text.
@@ -82,7 +83,7 @@ func scriptOf(g glyph, r row) string {
 	return ""
 }
 
-var lastWord = regexp.MustCompile(`([\pL-]+)\x02$`)
+var lastWord = regexp.MustCompile(`([\pL-]+)[\x02‐]$`)
 
 // joinLine removes the hyphen of a split word. It keeps the hyphen when the book also writes the word with one.
 func (p *paragraph) joinLine(r row) {
@@ -100,10 +101,11 @@ func (p *paragraph) joinLine(r row) {
 	}
 	markup := p.html.String()
 	p.text.Reset()
-	p.text.WriteString(strings.TrimSuffix(text, "\x02") + hyphen)
+	p.text.WriteString(strings.TrimRight(text, "\x02‐") + hyphen)
 	p.html.Reset()
-	at := strings.LastIndex(markup, "\x02")
-	p.html.WriteString(markup[:at] + hyphen + markup[at+1:])
+	at := strings.LastIndexAny(markup, "\x02‐")
+	_, size := utf8.DecodeRuneInString(markup[at:])
+	p.html.WriteString(markup[:at] + hyphen + markup[at+size:])
 }
 
 func (s style) isOneWord(first, rest string) bool {

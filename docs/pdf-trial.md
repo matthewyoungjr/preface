@@ -106,7 +106,7 @@ Measured on the owner's Mac. Times include drawing all figures and formulas.
 
 Empty, cut-off and non-PDF files fail with a clear error. So does a PDF that needs a password.
 
-A PDF can also open without a password but forbid copying. PDFium reads it anyway. **To decide:** the app can refuse these files, or show them As printed only. None of the owner's four books has this limit.
+A PDF can also open without a password but forbid copying. PDFium reads it anyway. **Decided:** the app shows these files As printed only. None of the owner's four books has this limit.
 
 ## Licences
 
@@ -142,7 +142,7 @@ Open a PDF **As printed** when one of these is true. Otherwise open it in the Bo
 | ResNet paper | 0% | 1.2 | 0.2 | As printed |
 | The Elements of Euclid | 100% | 0 | 0 | As printed |
 
-The limits fit all eleven files. The three new books did not need a change to them.
+**Approved by the owner.** The limits fit all eleven files. The three new books did not need a change to them.
 
 ## For P1
 

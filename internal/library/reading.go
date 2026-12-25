@@ -2,14 +2,18 @@ package library
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 	"unicode/utf8"
 
 	"bookreader/internal/book"
+	"bookreader/internal/store"
 )
 
 // OpenedBook is what the reader needs before it loads the first section.
@@ -40,8 +44,16 @@ type OpenedEntry struct {
 	Start   int    `json:"start"`
 }
 
+// OpenBook returns the saved position, or the start of a book that was never read.
 func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, error) {
+	if err := l.SavePending(ctx); err != nil {
+		return OpenedBook{}, err
+	}
 	content, err := l.store.LoadText(ctx, bookID)
+	if err != nil {
+		return OpenedBook{}, err
+	}
+	saved, _, err := l.store.Position(ctx, bookID)
 	if err != nil {
 		return OpenedBook{}, err
 	}
@@ -50,7 +62,7 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 	}
 	opened := describe(content)
 	opened.ID = bookID
-	opened.Position = content.Find(book.Position{})
+	opened.Position = content.Find(saved)
 	return opened, nil
 }
 
@@ -121,4 +133,51 @@ func (l *Library) GetSection(ctx context.Context, sectionID string) (SectionCont
 // Images holds the images of all books, as "<book id>/images/<name>". Its paths cannot leave the books folder.
 func (l *Library) Images() fs.FS {
 	return os.DirFS(filepath.Join(l.dataDir, "books"))
+}
+
+const saveDelay = time.Second
+
+// pendingPosition is the last place that is not in the database yet.
+type pendingPosition struct {
+	mutex  sync.Mutex
+	timer  *time.Timer
+	bookID string
+	place  book.Position
+}
+
+// SavePosition saves one second after the last call, so quick page turns write only once.
+// It takes the quote from the stored text.
+func (l *Library) SavePosition(bookID string, place book.Position) {
+	l.pending.mutex.Lock()
+	defer l.pending.mutex.Unlock()
+	if l.pending.timer != nil {
+		l.pending.timer.Stop()
+	}
+	l.pending.bookID, l.pending.place = bookID, place
+	l.pending.timer = time.AfterFunc(saveDelay, func() {
+		if err := l.SavePending(context.Background()); err != nil {
+			slog.Error("save position", "error", err)
+		}
+	})
+}
+
+// SavePending saves a waiting position now. Call it before the store closes.
+func (l *Library) SavePending(ctx context.Context) error {
+	l.pending.mutex.Lock()
+	defer l.pending.mutex.Unlock()
+	if l.pending.bookID == "" {
+		return nil
+	}
+	l.pending.timer.Stop()
+	bookID, place := l.pending.bookID, l.pending.place
+	l.pending.bookID = ""
+
+	owner, section, err := l.store.LoadSection(ctx, place.SectionID)
+	if err != nil {
+		return err
+	}
+	if owner != bookID {
+		return fmt.Errorf("save position: %w in this book", store.ErrNoSection)
+	}
+	return l.store.SavePosition(ctx, bookID, book.NewPosition(section, place.Block, place.Offset), time.Now())
 }

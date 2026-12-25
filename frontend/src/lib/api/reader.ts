@@ -11,6 +11,11 @@ export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
   return (await Service.GetSection(sectionId)).blocks ?? [];
 }
 
+/** Go adds the quote from the stored text and saves a moment later. */
+export function savePosition(bookId: string, sectionId: string, block: number, offset: number): Promise<void> {
+  return Service.SavePosition(bookId, { sectionId, block, offset, quote: "" });
+}
+
 export function openLink(address: string): Promise<void> {
   return Service.OpenLink(address);
 }

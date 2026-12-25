@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -83,8 +84,8 @@ func newApp(books *store.Store, lib *library.Library) *application.App {
 		},
 		// On macOS, Run can end the process instead of returning.
 		OnShutdown: func() {
-			if err := books.Close(); err != nil {
-				log.Printf("close database: %v", err)
+			if err := errors.Join(lib.SavePending(context.Background()), books.Close()); err != nil {
+				log.Printf("close library: %v", err)
 			}
 		},
 	})

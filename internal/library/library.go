@@ -24,6 +24,7 @@ type Library struct {
 	limits  importer.Limits
 	// importing lets one import run at a time, so two copies of a file cannot both be new.
 	importing sync.Mutex
+	pending   pendingPosition
 }
 
 // New prepares the data folder and removes what an interrupted import left behind.
@@ -45,6 +46,9 @@ func (l *Library) importingDir() string {
 }
 
 func (l *Library) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
+	if err := l.SavePending(ctx); err != nil {
+		return nil, err
+	}
 	return l.store.ListBooks(ctx)
 }
 
@@ -59,6 +63,9 @@ func (l *Library) CoverFile(ctx context.Context, bookID string) (string, error) 
 
 // RemoveBook deletes the app's copy only. The store refuses an unknown id, so the id is safe in a path.
 func (l *Library) RemoveBook(ctx context.Context, bookID string) error {
+	if err := l.SavePending(ctx); err != nil {
+		return err
+	}
 	if err := l.store.RemoveBook(ctx, bookID); err != nil {
 		return err
 	}

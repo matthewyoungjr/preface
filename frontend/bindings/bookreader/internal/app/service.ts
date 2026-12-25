@@ -12,6 +12,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as book$0 from "../book/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as library$0 from "../library/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -42,4 +45,11 @@ export function OpenLink(address: string): $CancellablePromise<void> {
 
 export function RemoveBook(bookID: string): $CancellablePromise<void> {
     return $Call.ByID(2150482803, bookID);
+}
+
+/**
+ * SavePosition returns at once. The library saves a moment later and logs a failure.
+ */
+export function SavePosition(bookID: string, place: book$0.Position): $CancellablePromise<void> {
+    return $Call.ByID(126277620, bookID, place);
 }

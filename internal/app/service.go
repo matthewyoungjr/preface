@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 
+	"bookreader/internal/book"
 	"bookreader/internal/library"
 	"bookreader/internal/store"
 )
@@ -39,6 +40,11 @@ func (s *Service) OpenBook(ctx context.Context, bookID string) (library.OpenedBo
 
 func (s *Service) GetSection(ctx context.Context, sectionID string) (library.SectionContent, error) {
 	return s.library.GetSection(ctx, sectionID)
+}
+
+// SavePosition returns at once. The library saves a moment later and logs a failure.
+func (s *Service) SavePosition(_ context.Context, bookID string, place book.Position) {
+	s.library.SavePosition(bookID, place)
 }
 
 // OpenLink opens a web address from a book in the default browser.

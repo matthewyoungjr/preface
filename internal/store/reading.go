@@ -135,3 +135,31 @@ func (s *Store) MarkOpened(ctx context.Context, bookID string, at time.Time) err
 	}
 	return nil
 }
+
+// Position returns the saved position. A book that was never read has none.
+func (s *Store) Position(ctx context.Context, bookID string) (p book.Position, found bool, err error) {
+	err = s.db.QueryRowContext(ctx,
+		"SELECT section_id, block_ordinal, char_offset, quote FROM positions WHERE book_id = ?", bookID).
+		Scan(&p.SectionID, &p.Block, &p.Offset, &p.Quote)
+	if errors.Is(err, sql.ErrNoRows) {
+		return book.Position{}, false, nil
+	}
+	if err != nil {
+		return book.Position{}, false, fmt.Errorf("load position: %w", err)
+	}
+	return p, true, nil
+}
+
+func (s *Store) SavePosition(ctx context.Context, bookID string, p book.Position, at time.Time) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO positions (book_id, section_id, block_ordinal, char_offset, quote, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT (book_id) DO UPDATE SET
+			section_id = excluded.section_id, block_ordinal = excluded.block_ordinal,
+			char_offset = excluded.char_offset, quote = excluded.quote, updated_at = excluded.updated_at`,
+		bookID, p.SectionID, p.Block, p.Offset, p.Quote, at.UTC().Format(time.RFC3339))
+	if err != nil {
+		return fmt.Errorf("save position: %w", err)
+	}
+	return nil
+}

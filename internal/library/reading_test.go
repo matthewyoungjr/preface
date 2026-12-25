@@ -77,6 +77,47 @@ func TestGetSection(t *testing.T) {
 	}
 }
 
+func TestSavePosition(t *testing.T) {
+	l := newLibrary(t)
+	addReadingBook(t, l, "b")
+	addReadingBook(t, l, "other")
+
+	l.SavePosition("b", book.Position{SectionID: "b-1"})
+	l.SavePosition("b", book.Position{SectionID: "b-0", Block: 3, Offset: 10})
+	opened, err := l.OpenBook(t.Context(), "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (book.Position{SectionID: "b-0", Block: 3, Offset: 10, Quote: "🙂 came in."}); opened.Position != want {
+		t.Errorf("got %+v, want %+v", opened.Position, want)
+	}
+	books, err := l.ListBooks(t.Context())
+	if err != nil || !books[0].Started || books[0].ID != "b" {
+		t.Errorf("the read book must come first: %+v, %v", books, err)
+	}
+
+	l.SavePosition("b", book.Position{SectionID: "other-0"})
+	if err := l.SavePending(t.Context()); !errors.Is(err, store.ErrNoSection) {
+		t.Errorf("section of another book: %v", err)
+	}
+	if err := l.SavePending(t.Context()); err != nil {
+		t.Errorf("nothing is waiting: %v", err)
+	}
+}
+
+func TestSavePositionWritesAfterTheDelay(t *testing.T) {
+	l := newLibrary(t)
+	addReadingBook(t, l, "b")
+	l.SavePosition("b", book.Position{SectionID: "b-1", Offset: 4})
+	if _, found, err := l.store.Position(t.Context(), "b"); found || err != nil {
+		t.Errorf("saved too early: %v, %v", found, err)
+	}
+	time.Sleep(saveDelay + 300*time.Millisecond)
+	if p, found, err := l.store.Position(t.Context(), "b"); !found || err != nil || p.Quote != "end." {
+		t.Errorf("got %+v, %v, %v", p, found, err)
+	}
+}
+
 func TestImagesStayInTheBooksFolder(t *testing.T) {
 	images := newLibrary(t).Images()
 	for _, path := range []string{"../library.db", "b/images/../../../library.db", "/etc/hosts"} {

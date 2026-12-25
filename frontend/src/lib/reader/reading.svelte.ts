@@ -1,4 +1,4 @@
-import { getBlocks, type OpenedBook, type PageBlock } from "../api/reader";
+import { getBlocks, savePosition, type OpenedBook, type PageBlock } from "../api/reader";
 import { sectionEnd, type Pages, type Place } from "./pages";
 
 /** The book that is open, and the place in it. */
@@ -44,6 +44,7 @@ export class Reading {
     }
     if (isNew) {
       this.#loading = false;
+      this.#save();
     }
   }
 
@@ -53,6 +54,7 @@ export class Reading {
     } else if (this.pages) {
       this.#place = place;
       this.#show(this.pages.pageOf(place), false);
+      this.#save();
     }
   }
 
@@ -139,11 +141,17 @@ export class Reading {
   #turnTo(page: number): void {
     this.#show(page, true);
     this.#place = this.pages!.placeAt(this.page);
+    this.#save();
   }
 
   /** Two pages on screen always start with an even one. */
   #show(page: number, animate: boolean): void {
     this.page = page - (page % this.pages!.visible);
     this.pages!.show(this.page, animate);
+  }
+
+  #save(): void {
+    const { block, offset } = this.#place;
+    savePosition(this.book.id, this.#ids[this.section], block, offset).catch((error) => console.error("save position", error));
   }
 }

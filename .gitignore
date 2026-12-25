@@ -1,0 +1,60 @@
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Build output
+/bin/
+/.task/
+/frontend/dist/
+*.app
+*.dmg
+*.pkg
+
+# Frontend
+node_modules/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Go tests and profiling
+*.test
+*.out
+*.prof
+coverage.*
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Books: never commit your own books, only the small test files
+*.epub
+*.pdf
+!/testdata/books/**/*.epub
+!/testdata/books/**/*.pdf
+/trial-books/
+
+# Secrets and signing
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.cer
+*.provisionprofile
+
+# Personal files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Logs and temporary files
+*.log
+/tmp/

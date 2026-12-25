@@ -1,0 +1,90 @@
+package book
+
+import (
+	"strings"
+	"unicode/utf8"
+)
+
+const quoteLength = 80
+
+// Position is a place in a book that survives changes of font, window and converter.
+type Position struct {
+	SectionID string
+	Block     int
+	// Offset counts Unicode code points in Block.Text.
+	Offset int
+	// Quote is the text at the position. It finds the place again after a new conversion.
+	Quote string
+}
+
+// NewPosition makes a position with its quote. A block or offset outside the section moves to the nearest valid one.
+func NewPosition(section Section, block, offset int) Position {
+	if len(section.Blocks) == 0 {
+		return Position{SectionID: section.ID}
+	}
+	block = min(max(block, 0), len(section.Blocks)-1)
+	text := []rune(section.Blocks[block].Text)
+	offset = min(max(offset, 0), len(text))
+	end := min(offset+quoteLength, len(text))
+	return Position{SectionID: section.ID, Block: block, Offset: offset, Quote: string(text[offset:end])}
+}
+
+// Find returns where a saved position is now. It tries the same place, then the quote
+// in the same section, then the quote in the book, then the start of the section.
+func (b Book) Find(p Position) Position {
+	index := b.sectionIndex(p.SectionID)
+	if index >= 0 && b.Sections[index].matches(p) {
+		return p
+	}
+	if index >= 0 {
+		if found, ok := b.Sections[index].findQuote(p); ok {
+			return found
+		}
+	}
+	for _, section := range b.Sections {
+		if found, ok := section.findQuote(p); ok {
+			return found
+		}
+	}
+	return b.start(index)
+}
+
+// start returns the start of a section, or of the book when the section is gone.
+func (b Book) start(index int) Position {
+	if len(b.Sections) == 0 {
+		return Position{}
+	}
+	return NewPosition(b.Sections[max(index, 0)], 0, 0)
+}
+
+func (s Section) matches(p Position) bool {
+	if p.Block < 0 || p.Block >= len(s.Blocks) {
+		return false
+	}
+	text := []rune(s.Blocks[p.Block].Text)
+	if p.Offset < 0 || p.Offset > len(text) {
+		return false
+	}
+	return strings.HasPrefix(string(text[p.Offset:]), p.Quote)
+}
+
+// findQuote returns the match closest to the old block, because short quotes can repeat.
+func (s Section) findQuote(p Position) (Position, bool) {
+	if p.Quote == "" {
+		return Position{}, false
+	}
+	found, ok := Position{}, false
+	for i, block := range s.Blocks {
+		at := strings.Index(block.Text, p.Quote)
+		if at < 0 || ok && distance(i, p.Block) >= distance(found.Block, p.Block) {
+			continue
+		}
+		offset := utf8.RuneCountInString(block.Text[:at])
+		found, ok = Position{SectionID: s.ID, Block: i, Offset: offset, Quote: p.Quote}, true
+	}
+	return found, ok
+}
+
+func distance(a, b int) int {
+	return max(a-b, b-a)
+}

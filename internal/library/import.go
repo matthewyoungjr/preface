@@ -1,0 +1,195 @@
+package library
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"bookreader/internal/book"
+	"bookreader/internal/importer"
+	"bookreader/internal/importer/epub"
+	"bookreader/internal/store"
+)
+
+type ImportStatus string
+
+const (
+	Added       ImportStatus = "added"
+	Duplicate   ImportStatus = "duplicate"
+	Damaged     ImportStatus = "damaged"
+	Protected   ImportStatus = "protected"
+	TooLarge    ImportStatus = "too-large"
+	Unsupported ImportStatus = "unsupported"
+	Failed      ImportStatus = "failed"
+)
+
+var messages = map[ImportStatus]string{
+	Added:       "Added",
+	Duplicate:   "You already have this book",
+	Damaged:     "The file is damaged and can't be opened",
+	Protected:   "Protected by the store it came from, so it can't be read here",
+	TooLarge:    "This file is too large to import",
+	Unsupported: "This type of file isn't supported yet",
+	Failed:      "This file couldn't be added",
+}
+
+// ImportResult tells what happened to one file. BookID is set when the book is in the library.
+type ImportResult struct {
+	Path    string
+	Status  ImportStatus
+	Message string
+	BookID  string
+}
+
+// ImportProgress counts the chapters of the file that is being converted.
+type ImportProgress struct {
+	Path  string
+	Done  int
+	Total int
+}
+
+// ImportBooks adds the files one by one. A bad file does not stop the others.
+// When ctx ends, it returns the results so far and the reason.
+func (l *Library) ImportBooks(ctx context.Context, paths []string, report func(ImportProgress)) ([]ImportResult, error) {
+	l.importing.Lock()
+	defer l.importing.Unlock()
+
+	var results []ImportResult
+	for _, path := range paths {
+		id, status, err := l.importBook(ctx, path, report)
+		if ctx.Err() != nil && status != Added {
+			return results, ctx.Err()
+		}
+		if status == Failed {
+			slog.Error("import failed", "path", path, "error", err)
+		}
+		results = append(results, ImportResult{Path: path, Status: status, Message: messages[status], BookID: id})
+	}
+	return results, nil
+}
+
+func (l *Library) importBook(ctx context.Context, path string, report func(ImportProgress)) (string, ImportStatus, error) {
+	id, isNew, err := l.addFile(ctx, path, report)
+	switch {
+	case err != nil:
+		return "", failureStatus(err), err
+	case !isNew:
+		return id, Duplicate, nil
+	}
+	return id, Added, nil
+}
+
+func failureStatus(err error) ImportStatus {
+	switch {
+	case errors.Is(err, importer.ErrDamaged):
+		return Damaged
+	case errors.Is(err, importer.ErrProtected):
+		return Protected
+	case errors.Is(err, importer.ErrTooLarge):
+		return TooLarge
+	case errors.Is(err, importer.ErrUnsupported):
+		return Unsupported
+	}
+	return Failed
+}
+
+// addFile works in a temporary folder until the book is complete.
+func (l *Library) addFile(ctx context.Context, path string, report func(ImportProgress)) (id string, isNew bool, err error) {
+	if err := importer.Check(path, l.limits); err != nil {
+		return "", false, err
+	}
+	workDir, err := os.MkdirTemp(l.importingDir(), "")
+	if err != nil {
+		return "", false, fmt.Errorf("create work folder: %w", err)
+	}
+	// After a successful import the folder has moved, and this does nothing.
+	defer func() { err = errors.Join(err, os.RemoveAll(workDir)) }()
+
+	original := filepath.Join(workDir, "original.epub")
+	hash, err := copyAndHash(original, path, l.limits.SourceBytes)
+	if err != nil {
+		return "", false, err
+	}
+	existing, found, err := l.store.FindByHash(ctx, hash)
+	if err != nil || found {
+		return existing, false, err
+	}
+	content, err := convert(ctx, original, l.limits, func(done, total int) {
+		report(ImportProgress{Path: path, Done: done, Total: total})
+	})
+	if err != nil {
+		return "", false, err
+	}
+	if content.Title == "" {
+		content.Title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	}
+	id, err = l.keep(ctx, workDir, hash, content)
+	return id, err == nil, err
+}
+
+func convert(ctx context.Context, original string, limits importer.Limits, progress epub.Progress) (book.Book, error) {
+	imageDir := filepath.Join(filepath.Dir(original), "images")
+	if err := os.Mkdir(imageDir, 0o700); err != nil {
+		return book.Book{}, fmt.Errorf("create image folder: %w", err)
+	}
+	return epub.Convert(ctx, original, imageDir, limits, progress)
+}
+
+// keep moves the finished folder into place and stores the book. It undoes the move when the store fails.
+func (l *Library) keep(ctx context.Context, workDir, hash string, content book.Book) (string, error) {
+	id := rand.Text()
+	bookPath := filepath.Join("books", id)
+	bookDir := filepath.Join(l.dataDir, bookPath)
+	if err := os.Rename(workDir, bookDir); err != nil {
+		return "", fmt.Errorf("move book into place: %w", err)
+	}
+	newBook := store.NewBook{
+		ID:           id,
+		SHA256:       hash,
+		SourceFormat: "epub",
+		SourcePath:   filepath.Join(bookPath, "original.epub"),
+		Converter:    epub.Version,
+		AddedAt:      time.Now(),
+		Content:      content,
+	}
+	if content.Cover != "" {
+		newBook.CoverPath = filepath.Join(bookPath, "images", content.Cover)
+	}
+	if err := l.store.AddBook(ctx, newBook); err != nil {
+		return "", errors.Join(err, os.RemoveAll(bookDir))
+	}
+	return id, nil
+}
+
+// copyAndHash copies the file and returns its SHA-256. The copy cannot change during the conversion.
+func copyAndHash(to, from string, limit int64) (hash string, err error) {
+	source, err := os.Open(from)
+	if err != nil {
+		return "", fmt.Errorf("open book: %w", err)
+	}
+	defer source.Close()
+	target, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", fmt.Errorf("create copy: %w", err)
+	}
+	defer func() { err = errors.Join(err, target.Close()) }()
+
+	digest := sha256.New()
+	written, err := io.Copy(io.MultiWriter(target, digest), io.LimitReader(source, limit+1))
+	if err != nil {
+		return "", fmt.Errorf("copy book: %w", err)
+	}
+	if written > limit {
+		return "", importer.ErrTooLarge
+	}
+	return hex.EncodeToString(digest.Sum(nil)), nil
+}

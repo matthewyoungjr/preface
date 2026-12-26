@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { getNote, Layout, openLink, saveLayout, type Highlight, type OpenedBook, type PageBlock } from "../api/reader";
+  import { getNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
   import Icon from "../ui/Icon.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt } from "./chapters";
@@ -16,6 +16,8 @@
   import type { Panel } from "./panel";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
+  import { Search } from "./search.svelte";
+  import SearchPanel from "./SearchPanel.svelte";
   import SidePanel from "./SidePanel.svelte";
   import TextSettings from "./TextSettings.svelte";
   import Toolbar from "./Toolbar.svelte";
@@ -24,6 +26,7 @@
 
   const reading = new Reading(untrack(() => book));
   const marks = new Marks(untrack(() => book));
+  const search = new Search(untrack(() => book.id));
   const entries = $derived(book.contents ?? []);
 
   // Only one panel is open at a time.
@@ -43,6 +46,7 @@
   let toolbar: Toolbar;
 
   const highlights = $derived(marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
+  const found = $derived(search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
@@ -57,7 +61,19 @@
 
   function closePanel() {
     toolbar.focusButton(panel!);
-    panel = undefined;
+    togglePanel(panel!);
+  }
+
+  function togglePanel(button: Panel) {
+    if (panel === "search") {
+      search.clear();
+    }
+    panel = panel === button ? undefined : button;
+  }
+
+  function goToMatch(match: Match) {
+    search.current = match;
+    goTo(match.sectionId, match.startBlock, match.startOffset);
   }
 
   async function openNote(key: string, mark: HTMLElement) {
@@ -209,9 +225,10 @@
     bind:this={toolbar}
     faded={toolbarFaded && panel !== "settings"}
     open={panel}
+    canSearch={book.canCopy}
     bookmarked={bookmarksOnScreen.length > 0}
     onfocus={() => (toolbarFaded = false)}
-    ontoggle={(button) => (panel = panel === button ? undefined : button)}
+    ontoggle={togglePanel}
     onbookmark={toggleBookmark}
     {onclose}
   />
@@ -232,6 +249,8 @@
           <Notes {book} {marks} ongo={goTo} onedit={editHighlight} onremove={tryToSave} />
         {/snippet}
       </SidePanel>
+    {:else if panel === "search"}
+      <SearchPanel {book} {search} ongo={goToMatch} />
     {/if}
     <main>
       <button type="button" class="previous" aria-label="Previous page" onclick={() => turn(-1)}>
@@ -240,7 +259,15 @@
       {#if reading.failed}
         <p role="alert">This chapter couldn't be loaded. Go back to the library and open the book again.</p>
       {:else}
-        <MarkedText {highlights} picked={picked?.span} wanted={wantedHere} version={[reading.blocks, reading.pages, pageTexts]} onpick={openHighlight}>
+        <MarkedText
+          {highlights}
+          {found}
+          currentMatch={search.current}
+          picked={picked?.span}
+          wanted={wantedHere}
+          version={[reading.blocks, reading.pages, pageTexts]}
+          onpick={openHighlight}
+        >
           {#if layout === Layout.PrintedLayout}
             <PrintedPages {reading} sizes={book.pages ?? []} ontext={() => pageTexts++} />
           {:else}

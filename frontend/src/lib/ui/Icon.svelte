@@ -3,6 +3,7 @@
     back: "M10 3 5 8l5 5",
     forward: "m6 3 5 5-5 5",
     contents: "M2 4h12M2 8h12M2 12h8",
+    search: "M11.1 7.1a4 4 0 1 1-8 0a4 4 0 0 1 8 0M10 10l3.4 3.4",
     bookmark: "M4.4 2.4h7.2v11.2L8 10.9l-3.6 2.7z",
   };
 

@@ -65,6 +65,9 @@ func insertContent(ctx context.Context, tx *sql.Tx, bookID string, b book.Book) 
 	if err := insertSections(ctx, tx, bookID, b.Sections); err != nil {
 		return fmt.Errorf("add sections: %w", err)
 	}
+	if err := insertSearchText(ctx, tx, bookID); err != nil {
+		return fmt.Errorf("add search text: %w", err)
+	}
 	if err := insertPages(ctx, tx, bookID, b.Pages); err != nil {
 		return fmt.Errorf("add pages: %w", err)
 	}
@@ -112,6 +115,17 @@ func insertSections(ctx context.Context, tx *sql.Tx, bookID string, sections []b
 		}
 	}
 	return nil
+}
+
+// insertSearchText keeps the reading order, because a search returns the rows in the order of their insertion.
+func insertSearchText(ctx context.Context, tx *sql.Tx, bookID string) error {
+	_, err := tx.ExecContext(ctx, `
+		INSERT INTO blocks_fts (text, book_id, section_id, ordinal)
+		SELECT b.text, s.book_id, s.id, b.ordinal
+		FROM blocks b JOIN sections s ON s.id = b.section_id
+		WHERE s.book_id = ? AND b.text != ''
+		ORDER BY s.ordinal, b.ordinal`, bookID)
+	return err
 }
 
 func insertPages(ctx context.Context, tx *sql.Tx, bookID string, pages []book.PageSize) error {
@@ -230,6 +244,10 @@ func (s *Store) RemoveBook(ctx context.Context, id string, withHighlights bool) 
 		if _, err := tx.ExecContext(ctx, "DELETE FROM highlights WHERE book_id = ?", id); err != nil {
 			return fmt.Errorf("remove highlights: %w", err)
 		}
+	}
+	// Foreign keys do not reach this table.
+	if _, err := tx.ExecContext(ctx, "DELETE FROM blocks_fts WHERE book_id = ?", id); err != nil {
+		return fmt.Errorf("remove search text: %w", err)
 	}
 	result, err := tx.ExecContext(ctx, "DELETE FROM books WHERE id = ?", id)
 	if err := checkChanged(result, err, "remove book", ErrNoBook); err != nil {

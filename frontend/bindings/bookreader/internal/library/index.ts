@@ -10,9 +10,11 @@ export type {
     Highlight,
     ImportProgress,
     ImportResult,
+    Match,
     OpenedBook,
     OpenedEntry,
     OpenedSection,
     PageBlock,
+    SearchResult,
     SectionContent
 } from "./models.js";

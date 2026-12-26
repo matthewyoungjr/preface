@@ -54,6 +54,8 @@
   --mark-blue: rgb(35 146 206 / 20%);
   --mark-amber: rgb(226 160 30 / 32%);
   --mark-rose: rgb(216 80 110 / 26%);
+  --found: rgb(226 160 30 / 30%);
+  --found-current: rgb(226 140 20 / 62%);
   --selection: rgb(40 140 200 / 40%);
   --mark-blue-button: #5fb0dc;
   --mark-amber-button: #e2ae45;
@@ -178,4 +180,12 @@ ul {
 
 ::highlight(picked) {
   background-color: var(--selection);
+}
+
+::highlight(found) {
+  background-color: var(--found);
+}
+
+::highlight(found-current) {
+  background-color: var(--found-current);
 }

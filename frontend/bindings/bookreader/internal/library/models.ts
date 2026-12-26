@@ -86,6 +86,25 @@ export enum Layout {
 };
 
 /**
+ * Match is a place in the book, with some text around it. A match in a footnote has the place of its mark.
+ */
+export interface Match {
+    "sectionId": string;
+    "startBlock": number;
+    "startOffset": number;
+    "endBlock": number;
+    "endOffset": number;
+
+    /**
+     * Quote is the text of the passage, with a line break between two blocks.
+     */
+    "quote": string;
+    "before": string;
+    "after": string;
+    "inNote": boolean;
+}
+
+/**
  * OpenedBook is what the reader needs before it loads the first section.
  * Every Start counts the characters of the book before that place.
  */
@@ -173,6 +192,15 @@ export interface PageBlock {
      * Language is the name of the code language. It is empty when it is not known.
      */
     "language": string;
+}
+
+export interface SearchResult {
+    "matches": Match[] | null;
+
+    /**
+     * HasMore is true when the book has more matches than the list.
+     */
+    "hasMore": boolean;
 }
 
 export interface SectionContent {

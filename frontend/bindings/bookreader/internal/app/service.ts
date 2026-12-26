@@ -99,6 +99,10 @@ export function SaveSettings(settings: store$0.Settings): $CancellablePromise<vo
     return $Call.ByID(2626147002, settings);
 }
 
+export function Search(bookID: string, query: string): $CancellablePromise<library$0.SearchResult> {
+    return $Call.ByID(2792435314, bookID, query);
+}
+
 export function SetLayout(bookID: string, layout: library$0.Layout): $CancellablePromise<void> {
     return $Call.ByID(272296324, bookID, layout);
 }

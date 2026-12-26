@@ -69,6 +69,10 @@ func (s *Service) RemoveBookmark(ctx context.Context, id string) error {
 	return s.library.RemoveBookmark(ctx, id)
 }
 
+func (s *Service) Search(ctx context.Context, bookID, query string) (library.SearchResult, error) {
+	return s.library.Search(ctx, bookID, query)
+}
+
 func (s *Service) GetPageText(ctx context.Context, sectionID string, page int) ([]pdf.Word, error) {
 	return s.library.PageText(ctx, sectionID, page)
 }

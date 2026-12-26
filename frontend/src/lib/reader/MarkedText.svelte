@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { copyText, type Highlight } from "../api/reader";
+  import { copyText, type Highlight, type Match } from "../api/reader";
   import { colors } from "./marks.svelte";
   import { contains, isSameSpan, placeAt, rangesOf, spanOf, textOf, type Span } from "./span";
 
@@ -15,6 +15,9 @@
   interface Props {
     /** The highlights of the current section. */
     highlights: Highlight[];
+    /** The matches of the search in the current section. */
+    found: Match[];
+    currentMatch: Match | undefined;
     picked: Span | undefined;
     /** The Notes list asks for this highlight. It opens when its text is on screen. */
     wanted: Highlight | undefined;
@@ -24,7 +27,7 @@
     children: Snippet;
   }
 
-  let { highlights, picked, wanted, version, onpick, children }: Props = $props();
+  let { highlights, found, currentMatch, picked, wanted, version, onpick, children }: Props = $props();
   let root: HTMLElement;
   let isSelecting = false;
 
@@ -33,6 +36,12 @@
     for (const color of colors) {
       paint(`mark-${color}`, highlights.filter((h) => h.color === color && h !== picked));
     }
+  });
+
+  $effect(() => {
+    void version;
+    paint("found", found.filter((match) => match !== currentMatch));
+    paint("found-current", found.filter((match) => match === currentMatch));
   });
 
   $effect(() => {

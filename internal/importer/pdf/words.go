@@ -175,7 +175,8 @@ func joinWords(words []placedWord, page rect) []Word {
 		right := w.box.x1
 		if i+1 < len(words) {
 			next := words[i+1]
-			if next.box.x0 > w.box.x0 && math.Abs(next.baseline-w.baseline) < 0.5*w.box.height() {
+			gap := next.box.x0 - w.box.x1
+			if gap > 0 && gap < w.box.height() && math.Abs(next.baseline-w.baseline) < 0.5*w.box.height() {
 				right = next.box.x0
 			}
 		}

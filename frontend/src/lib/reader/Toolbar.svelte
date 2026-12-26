@@ -5,6 +5,7 @@
   interface Props {
     faded: boolean;
     open: Panel | undefined;
+    canSearch: boolean;
     /** True when the pages on screen have a bookmark. */
     bookmarked: boolean;
     onfocus: () => void;
@@ -13,12 +14,14 @@
     onclose: () => void;
   }
 
-  let { faded, open, bookmarked, onfocus, ontoggle, onbookmark, onclose }: Props = $props();
+  let { faded, open, canSearch, bookmarked, onfocus, ontoggle, onbookmark, onclose }: Props = $props();
   let sideButton: HTMLButtonElement;
+  let searchButton = $state<HTMLButtonElement>();
   let settingsButton: HTMLButtonElement;
 
   export function focusButton(panel: Panel) {
-    (panel === "side" ? sideButton : settingsButton).focus();
+    const buttons = { side: sideButton, search: searchButton, settings: settingsButton };
+    buttons[panel]?.focus();
   }
 </script>
 
@@ -26,6 +29,7 @@
   <button type="button" onclick={onclose}><Icon name="back" />Library</button>
   <button
     type="button"
+    class="side"
     aria-label="Contents and notes"
     aria-expanded={open === "side"}
     bind:this={sideButton}
@@ -33,7 +37,12 @@
   >
     <Icon name="contents" />
   </button>
-  <button type="button" class="bookmark" aria-label="Bookmark this page" aria-pressed={bookmarked} onclick={onbookmark}>
+  {#if canSearch}
+    <button type="button" aria-label="Search" aria-expanded={open === "search"} bind:this={searchButton} onclick={() => ontoggle("search")}>
+      <Icon name="search" />
+    </button>
+  {/if}
+  <button type="button" aria-label="Bookmark this page" aria-pressed={bookmarked} onclick={onbookmark}>
     <Icon name="bookmark" filled={bookmarked} />
   </button>
   <button
@@ -85,8 +94,8 @@
     cursor: default;
   }
 
-  .bookmark {
-    margin-left: auto;
+  .side {
+    margin-right: auto;
   }
 
   .settings {

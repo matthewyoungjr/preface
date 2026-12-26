@@ -2,12 +2,12 @@ import { Clipboard } from "@wailsio/runtime";
 import * as Service from "../../../bindings/bookreader/internal/app/service";
 import { Layout } from "../../../bindings/bookreader/internal/library";
 import type { Word } from "../../../bindings/bookreader/internal/importer/pdf";
-import type { Highlight, OpenedBook, OpenedEntry, PageBlock } from "../../../bindings/bookreader/internal/library";
+import type { Highlight, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/bookreader/internal/library";
 import type { Bookmark } from "../../../bindings/bookreader/internal/store";
 import type { Span } from "../reader/span";
 
 export { Layout };
-export type { Bookmark, Highlight, OpenedBook, OpenedEntry, PageBlock, Word };
+export type { Bookmark, Highlight, Match, OpenedBook, OpenedEntry, PageBlock, Word };
 
 /** Remembers the layout for this book. */
 export function saveLayout(bookId: string, layout: string): Promise<void> {
@@ -50,6 +50,11 @@ export function addBookmark(bookId: string, sectionId: string, block: number, of
 
 export function removeBookmark(id: string): Promise<void> {
   return Service.RemoveBookmark(id);
+}
+
+/** Returns the matches in reading order. */
+export function searchBook(bookId: string, query: string): Promise<SearchResult> {
+  return Service.Search(bookId, query);
 }
 
 /** The words of a section on a printed page, with their places on it. */

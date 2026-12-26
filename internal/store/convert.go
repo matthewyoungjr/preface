@@ -110,7 +110,7 @@ func clearContent(ctx context.Context, tx *sql.Tx, n NewContent) error {
 	if count, err := updated.RowsAffected(); err != nil || count == 0 {
 		return errors.Join(ErrNoBook, err)
 	}
-	for _, table := range []string{"sections", "pages"} {
+	for _, table := range []string{"blocks_fts", "sections", "pages"} {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE book_id = ?", n.BookID); err != nil {
 			return fmt.Errorf("remove old %s: %w", table, err)
 		}

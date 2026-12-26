@@ -106,6 +106,10 @@
     appearance: none;
   }
 
+  input::placeholder {
+    color: var(--secondary-text);
+  }
+
   p {
     flex: none;
     min-height: 18px;

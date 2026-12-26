@@ -28,6 +28,9 @@
   }
 
   let { highlights, found, currentMatch, picked, wanted, version, onpick, children }: Props = $props();
+  // These lie on the marks of the reader, the last one on top.
+  const topmost = ["found", "found-current", "picked"];
+
   let root: HTMLElement;
   let isSelecting = false;
 
@@ -63,7 +66,9 @@
   function paint(name: string, spans: Span[]) {
     // WebKit does not draw a highlight that replaces one with the same name.
     CSS.highlights.delete(name);
-    CSS.highlights.set(name, new globalThis.Highlight(...spans.flatMap((span) => rangesOf(root, span))));
+    const highlight = new globalThis.Highlight(...spans.flatMap((span) => rangesOf(root, span)));
+    highlight.priority = topmost.indexOf(name) + 1;
+    CSS.highlights.set(name, highlight);
   }
 
   function selected(): Range | undefined {

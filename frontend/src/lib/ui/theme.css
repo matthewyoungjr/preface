@@ -50,7 +50,8 @@
   --ink: #1c2326;
   --secondary-text: #5b666b;
   --line: #dae0e2;
-  /* These are transparent, because they also lie on page images. Blue on the background gives the highlight colour of the design. */
+  --marked-text: var(--ink);
+  /* Blue on the background gives the highlight colour of the design. */
   --mark-blue: rgb(35 146 206 / 20%);
   --mark-amber: rgb(226 160 30 / 32%);
   --mark-rose: rgb(216 80 110 / 26%);
@@ -97,8 +98,13 @@
   --ink: #cbd3d5;
   --secondary-text: #94a0a4;
   --line: #30393d;
-  --mark-blue: rgb(70 177 239 / 30%);
-  --found-current: rgb(226 140 20 / 45%);
+  /* These are solid. Two transparent marks on top of each other would be too light for the text. */
+  --mark-blue: #23465a;
+  --mark-amber: #56441b;
+  --mark-rose: #472731;
+  --found: #523f1b;
+  --found-current: #714c17;
+  --selection: #1c475f;
   --accent: #8fc1e0;
   --danger: #f0978a;
   --code-background: #1e2528;
@@ -167,27 +173,53 @@ ul {
   outline-offset: 2px;
 }
 
+/* The words on a page image are invisible. The marks colour the paper of the image, and leave its text black. */
+.page-text {
+  mix-blend-mode: multiply;
+  --marked-text: transparent;
+}
+
+[data-theme="night"] .page-text {
+  --mark-blue: rgb(70 177 239 / 30%);
+  --mark-amber: rgb(226 160 30 / 32%);
+  --mark-rose: rgb(216 80 110 / 26%);
+  --found: rgb(226 160 30 / 30%);
+  --found-current: rgb(226 140 20 / 45%);
+  --selection: rgb(40 140 200 / 40%);
+}
+
+::selection {
+  background-color: var(--selection);
+  color: var(--marked-text);
+}
+
 /* The CSS Custom Highlight API paints these. The text itself gets no new elements. */
 ::highlight(mark-blue) {
   background-color: var(--mark-blue);
+  color: var(--marked-text);
 }
 
 ::highlight(mark-amber) {
   background-color: var(--mark-amber);
+  color: var(--marked-text);
 }
 
 ::highlight(mark-rose) {
   background-color: var(--mark-rose);
+  color: var(--marked-text);
 }
 
 ::highlight(picked) {
   background-color: var(--selection);
+  color: var(--marked-text);
 }
 
 ::highlight(found) {
   background-color: var(--found);
+  color: var(--marked-text);
 }
 
 ::highlight(found-current) {
   background-color: var(--found-current);
+  color: var(--marked-text);
 }

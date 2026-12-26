@@ -15,7 +15,6 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
 
   const step = (width + gap) / visible;
   const blocks = [...flow.querySelectorAll<HTMLElement>("[data-block]")];
-  const items = [...flow.children] as HTMLElement[];
   // One pixel absorbs rounding.
   const columnAt = (left: number) => Math.floor((left - flow.getBoundingClientRect().left + 1) / step);
 
@@ -84,12 +83,14 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
     },
 
     show(page: number, animate: boolean): void {
-      const isOnScreen = items.map((item) => {
-        const parts = item.getClientRects();
+      // The Tab key would turn to the first link of the chapter, and lose the place.
+      // "inert" does this too, but then WebKit draws the highlights on other text.
+      const controls = [...flow.querySelectorAll<HTMLElement>("a, button, [tabindex]")];
+      const isOnScreen = controls.map((control) => {
+        const parts = control.getClientRects();
         return parts.length > 0 && columnAt(parts[0].left) < page + visible && columnAt(parts[parts.length - 1].left) >= page;
       });
-      // The Tab key would turn to the first link of the chapter, and lose the place.
-      items.forEach((item, i) => (item.inert = !isOnScreen[i]));
+      controls.forEach((control, i) => (control.tabIndex = isOnScreen[i] ? 0 : -1));
       flow.style.transitionProperty = animate ? "transform" : "none";
       flow.style.transform = `translateX(${-page * step}px)`;
     },

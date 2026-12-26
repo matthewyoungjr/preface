@@ -33,7 +33,7 @@
 </script>
 
 <!-- This text is invisible. It lies on the page image, so that the reader can select, mark and copy the words. -->
-<div>
+<div class="page-text">
   {#each words as word (word)}
     <span data-block={word.block} data-start={word.start} style={style(word)}>{word.text}</span>
   {/each}

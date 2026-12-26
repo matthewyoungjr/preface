@@ -42,23 +42,12 @@ func (s *Store) FindByHash(ctx context.Context, sha256 string) (id string, found
 
 // AddBook stores the whole book, or nothing.
 func (s *Store) AddBook(ctx context.Context, b NewBook) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin: %w", err)
-	}
-	// After a commit, this does nothing.
-	defer tx.Rollback()
-
-	if err := insertBook(ctx, tx, b); err != nil {
-		return fmt.Errorf("add book: %w", err)
-	}
-	if err := insertContent(ctx, tx, b.ID, b.Content); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit book: %w", err)
-	}
-	return nil
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if err := insertBook(ctx, tx, b); err != nil {
+			return fmt.Errorf("add book: %w", err)
+		}
+		return insertContent(ctx, tx, b.ID, b.Content)
+	})
 }
 
 func insertContent(ctx context.Context, tx *sql.Tx, bookID string, b book.Book) error {
@@ -82,7 +71,7 @@ func insertBook(ctx context.Context, tx *sql.Tx, b NewBook) error {
 		INSERT INTO books (id, sha256, title, author, language, source_format, source_path, cover_path, converter, char_count, printed_reason, added_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		b.ID, b.SHA256, b.Content.Title, b.Content.Author, b.Content.Language, b.SourceFormat, b.SourcePath,
-		b.CoverPath, b.Converter, b.Content.CharCount(), b.Content.Printed, b.AddedAt.UTC().Format(time.RFC3339))
+		b.CoverPath, b.Converter, b.Content.CharCount(), b.Content.Printed, timestamp(b.AddedAt))
 	return err
 }
 
@@ -172,7 +161,9 @@ type BookSummary struct {
 
 // ListBooks returns the last opened book first, then the newest.
 func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	books, err := queryAll(ctx, s.db, func(rows *sql.Rows, b *BookSummary) error {
+		return rows.Scan(&b.ID, &b.Title, &b.Author, &b.HasCover, &b.Started, &b.Quote, &b.Chapter, &b.Percent)
+	}, `
 		SELECT b.id, b.title, b.author, b.cover_path != '',
 			p.book_id IS NOT NULL, coalesce(p.quote, ''), coalesce(s.title, ''),
 			coalesce(100 * (
@@ -186,19 +177,6 @@ func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
 		LEFT JOIN sections s ON s.id = p.section_id
 		ORDER BY b.opened_at DESC, b.added_at DESC, b.rowid DESC`)
 	if err != nil {
-		return nil, fmt.Errorf("list books: %w", err)
-	}
-	defer rows.Close()
-
-	books := []BookSummary{}
-	for rows.Next() {
-		var b BookSummary
-		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &b.HasCover, &b.Started, &b.Quote, &b.Chapter, &b.Percent); err != nil {
-			return nil, fmt.Errorf("read book: %w", err)
-		}
-		books = append(books, b)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list books: %w", err)
 	}
 	return books, nil
@@ -233,30 +211,19 @@ func (s *Store) PageSource(ctx context.Context, bookID string, page int) (string
 
 // RemoveBook deletes the book with its sections, contents, position and bookmarks. Highlights stay unless withHighlights is true.
 func (s *Store) RemoveBook(ctx context.Context, id string, withHighlights bool) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin: %w", err)
-	}
-	// After a commit, this does nothing.
-	defer tx.Rollback()
-
-	if withHighlights {
-		if _, err := tx.ExecContext(ctx, "DELETE FROM highlights WHERE book_id = ?", id); err != nil {
-			return fmt.Errorf("remove highlights: %w", err)
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if withHighlights {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM highlights WHERE book_id = ?", id); err != nil {
+				return fmt.Errorf("remove highlights: %w", err)
+			}
 		}
-	}
-	// Foreign keys do not reach this table.
-	if _, err := tx.ExecContext(ctx, "DELETE FROM blocks_fts WHERE book_id = ?", id); err != nil {
-		return fmt.Errorf("remove search text: %w", err)
-	}
-	result, err := tx.ExecContext(ctx, "DELETE FROM books WHERE id = ?", id)
-	if err := checkChanged(result, err, "remove book", ErrNoBook); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit removal: %w", err)
-	}
-	return nil
+		// Foreign keys do not reach this table.
+		if _, err := tx.ExecContext(ctx, "DELETE FROM blocks_fts WHERE book_id = ?", id); err != nil {
+			return fmt.Errorf("remove search text: %w", err)
+		}
+		result, err := tx.ExecContext(ctx, "DELETE FROM books WHERE id = ?", id)
+		return checkChanged(result, err, "remove book", ErrNoBook)
+	})
 }
 
 // checkChanged returns missing when a statement found no row to change.

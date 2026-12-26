@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"database/sql/driver"
 	"fmt"
 	"strings"
@@ -42,7 +43,9 @@ func (s *Store) Search(ctx context.Context, bookID, words string, limit int) ([]
 		condition = "blocks_fts MATCH ?"
 		words = `"` + strings.ReplaceAll(words, `"`, `""`) + `"`
 	}
-	rows, err := s.db.QueryContext(ctx, `
+	found, err := queryAll(ctx, s.db, func(rows *sql.Rows, f *FoundBlock) error {
+		return rows.Scan(&f.SectionID, &f.Block, &f.NoteKey, &f.Text)
+	}, `
 		SELECT f.section_id, f.ordinal, b.note_key, b.text
 		FROM blocks_fts f JOIN blocks b ON b.section_id = f.section_id AND b.ordinal = f.ordinal
 		WHERE f.book_id = ? AND `+condition+`
@@ -50,40 +53,24 @@ func (s *Store) Search(ctx context.Context, bookID, words string, limit int) ([]
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}
-	defer rows.Close()
-	var found []FoundBlock
-	for rows.Next() {
-		var f FoundBlock
-		if err := rows.Scan(&f.SectionID, &f.Block, &f.NoteKey, &f.Text); err != nil {
-			return nil, fmt.Errorf("read match: %w", err)
-		}
-		found = append(found, f)
-	}
-	return found, rows.Err()
+	return found, nil
 }
 
-// NoteMarks returns the HTML of the blocks that have a mark of a footnote.
+// NoteMark is a block that has at least one mark of a footnote.
+type NoteMark struct {
+	SectionID string
+	Block     int
+	HTML      string
+}
+
 func (s *Store) NoteMarks(ctx context.Context, bookID string) ([]NoteMark, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	marks, err := queryAll(ctx, s.db, func(rows *sql.Rows, m *NoteMark) error {
+		return rows.Scan(&m.SectionID, &m.Block, &m.HTML)
+	}, `
 		SELECT s.id, b.ordinal, b.html FROM blocks b JOIN sections s ON s.id = b.section_id
 		WHERE s.book_id = ? AND instr(b.html, 'data-note="') > 0`, bookID)
 	if err != nil {
 		return nil, fmt.Errorf("load note marks: %w", err)
 	}
-	defer rows.Close()
-	var marks []NoteMark
-	for rows.Next() {
-		var m NoteMark
-		if err := rows.Scan(&m.SectionID, &m.Block, &m.HTML); err != nil {
-			return nil, fmt.Errorf("read note mark: %w", err)
-		}
-		marks = append(marks, m)
-	}
-	return marks, rows.Err()
-}
-
-type NoteMark struct {
-	SectionID string
-	Block     int
-	HTML      string
+	return marks, nil
 }

@@ -43,37 +43,15 @@ func (s *Store) LoadText(ctx context.Context, bookID string) (book.Book, error) 
 }
 
 func (s *Store) loadPages(ctx context.Context, bookID string) ([]book.PageSize, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT width, height FROM pages WHERE book_id = ? ORDER BY number", bookID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var pages []book.PageSize
-	for rows.Next() {
-		var page book.PageSize
-		if err := rows.Scan(&page.Width, &page.Height); err != nil {
-			return nil, err
-		}
-		pages = append(pages, page)
-	}
-	return pages, rows.Err()
+	return queryAll(ctx, s.db, func(rows *sql.Rows, page *book.PageSize) error {
+		return rows.Scan(&page.Width, &page.Height)
+	}, "SELECT width, height FROM pages WHERE book_id = ? ORDER BY number", bookID)
 }
 
 func (s *Store) loadSections(ctx context.Context, bookID string) ([]book.Section, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, title, coalesce(page, 0) FROM sections WHERE book_id = ? ORDER BY ordinal", bookID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var sections []book.Section
-	for rows.Next() {
-		var section book.Section
-		if err := rows.Scan(&section.ID, &section.Title, &section.Page); err != nil {
-			return nil, err
-		}
-		sections = append(sections, section)
-	}
-	return sections, rows.Err()
+	return queryAll(ctx, s.db, func(rows *sql.Rows, section *book.Section) error {
+		return rows.Scan(&section.ID, &section.Title, &section.Page)
+	}, "SELECT id, title, coalesce(page, 0) FROM sections WHERE book_id = ? ORDER BY ordinal", bookID)
 }
 
 func (s *Store) loadBlockText(ctx context.Context, bookID string, sections []book.Section) error {
@@ -102,24 +80,13 @@ func (s *Store) loadBlockText(ctx context.Context, bookID string, sections []boo
 }
 
 func (s *Store) loadContents(ctx context.Context, bookID string) ([]book.ContentsEntry, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	return queryAll(ctx, s.db, func(rows *sql.Rows, entry *book.ContentsEntry) error {
+		return rows.Scan(&entry.Title, &entry.Depth, &entry.Section, &entry.Block)
+	}, `
 		SELECT t.title, t.depth, s.ordinal, t.block_ordinal
 		FROM toc_entries t JOIN sections s ON s.id = t.section_id
 		WHERE t.book_id = ?
 		ORDER BY t.ordinal`, bookID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var contents []book.ContentsEntry
-	for rows.Next() {
-		var entry book.ContentsEntry
-		if err := rows.Scan(&entry.Title, &entry.Depth, &entry.Section, &entry.Block); err != nil {
-			return nil, err
-		}
-		contents = append(contents, entry)
-	}
-	return contents, rows.Err()
 }
 
 // LoadSection returns one section with its HTML, and the id of its book.
@@ -154,25 +121,13 @@ func (s *Store) Note(ctx context.Context, bookID, key string) (string, error) {
 }
 
 func (s *Store) loadBlocks(ctx context.Context, sectionID string) ([]book.Block, error) {
-	rows, err := s.db.QueryContext(ctx,
-		"SELECT kind, html, text, language, note_key, coalesce(page, 0), page_starts FROM blocks WHERE section_id = ? ORDER BY ordinal", sectionID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var blocks []book.Block
-	for rows.Next() {
-		var b book.Block
+	return queryAll(ctx, s.db, func(rows *sql.Rows, b *book.Block) error {
 		var starts []byte
 		if err := rows.Scan(&b.Kind, &b.HTML, &b.Text, &b.Language, &b.NoteKey, &b.Page, &starts); err != nil {
-			return nil, err
+			return err
 		}
-		if err := json.Unmarshal(starts, &b.PageStarts); err != nil {
-			return nil, fmt.Errorf("read page starts: %w", err)
-		}
-		blocks = append(blocks, b)
-	}
-	return blocks, rows.Err()
+		return json.Unmarshal(starts, &b.PageStarts)
+	}, "SELECT kind, html, text, language, note_key, coalesce(page, 0), page_starts FROM blocks WHERE section_id = ? ORDER BY ordinal", sectionID)
 }
 
 // Layout holds how a book opens. Choice is "book", "printed", or empty when the reader never chose.
@@ -210,7 +165,7 @@ func (s *Store) MarkTold(ctx context.Context, bookID string) error {
 }
 
 func (s *Store) MarkOpened(ctx context.Context, bookID string, at time.Time) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE books SET opened_at = ? WHERE id = ?", at.UTC().Format(time.RFC3339), bookID)
+	_, err := s.db.ExecContext(ctx, "UPDATE books SET opened_at = ? WHERE id = ?", timestamp(at), bookID)
 	if err != nil {
 		return fmt.Errorf("mark book as opened: %w", err)
 	}
@@ -247,7 +202,7 @@ func savePosition(ctx context.Context, db execer, bookID string, p book.Position
 		ON CONFLICT (book_id) DO UPDATE SET
 			section_id = excluded.section_id, block_ordinal = excluded.block_ordinal,
 			char_offset = excluded.char_offset, quote = excluded.quote, updated_at = excluded.updated_at`,
-		bookID, p.SectionID, p.Block, p.Offset, p.Quote, at.UTC().Format(time.RFC3339))
+		bookID, p.SectionID, p.Block, p.Offset, p.Quote, timestamp(at))
 	if err != nil {
 		return fmt.Errorf("save position: %w", err)
 	}

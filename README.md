@@ -1,6 +1,6 @@
-# Book Reader
+# Quire
 
-A local-first book reader for macOS. See `docs/` for the design.
+A quiet place to read. Quire is a local-first book reader for macOS. See `docs/` for the design.
 
 ## Set up
 
@@ -17,5 +17,6 @@ Raise the Wails version in three places together: here, `go.mod`, and `@wailsio/
 | Command | Result |
 |---|---|
 | `wails3 dev` | Run the app and rebuild on change |
-| `wails3 package` | Build `bin/bookreader.app` |
+| `wails3 package` | Build `bin/Quire.app` |
+| `wails3 generate icons -input build/appicon.png -macfilename build/darwin/icons.icns -windowsfilename ""` | Make the app icon again |
 | `./scripts/check.sh` | Vet, tests and type check |

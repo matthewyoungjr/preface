@@ -4,15 +4,17 @@
         <key>CFBundlePackageType</key>
             <string>APPL</string>
         <key>CFBundleName</key>
-            <string>Book Reader</string>
+            <string>Quire</string>
         <key>CFBundleExecutable</key>
-            <string>bookreader</string>
+            <string>Quire</string>
         <key>CFBundleIdentifier</key>
-            <string>local.bookreader</string>
+            <string>dev.matthewyoung.quire</string>
         <key>CFBundleVersion</key>
             <string>0.1.0</string>
         <key>CFBundleShortVersionString</key>
             <string>0.1.0</string>
+        <key>NSHumanReadableCopyright</key>
+            <string>© 2026 Matthew Young</string>
         <key>CFBundleIconFile</key>
             <string>icons</string>
         <key>LSMinimumSystemVersion</key>

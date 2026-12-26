@@ -21,6 +21,9 @@ import (
 var frontend embed.FS
 
 const (
+	appName        = "Quire"
+	appDescription = "A quiet place to read"
+
 	importProgress = "import-progress"
 	filesDropped   = "files-dropped"
 )
@@ -45,15 +48,19 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	dataDir, err := makeAppDir(os.UserConfigDir)
+	support, err := os.UserConfigDir()
+	if err != nil {
+		return fmt.Errorf("find Application Support: %w", err)
+	}
+	dataDir, err := openDataDir(ctx, support)
+	if err != nil {
+		return errors.Join(err, showProblem(err))
+	}
+	cacheDir, err := makeCacheDir()
 	if err != nil {
 		return err
 	}
-	cacheDir, err := makeAppDir(os.UserCacheDir)
-	if err != nil {
-		return err
-	}
-	books, err := store.Open(ctx, filepath.Join(dataDir, "library.db"))
+	books, err := store.Open(ctx, filepath.Join(dataDir, libraryFile))
 	if err != nil {
 		return err
 	}
@@ -75,17 +82,27 @@ func run(ctx context.Context) error {
 	return newApp(books, lib, stop, backgrounds[settings.Theme]).Run()
 }
 
-// makeAppDir returns the app's own folder in Application Support or Caches.
-func makeAppDir(parent func() (string, error)) (string, error) {
-	parentDir, err := parent()
+func makeCacheDir() (string, error) {
+	caches, err := os.UserCacheDir()
 	if err != nil {
-		return "", fmt.Errorf("find parent folder: %w", err)
+		return "", fmt.Errorf("find Caches: %w", err)
 	}
-	dir := filepath.Join(parentDir, "Book Reader")
+	dir := filepath.Join(caches, appName)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", fmt.Errorf("create app folder: %w", err)
+		return "", fmt.Errorf("create cache folder: %w", err)
 	}
 	return dir, nil
+}
+
+// showProblem tells why the library can't open. Without it, the app would only close.
+func showProblem(problem error) error {
+	reader := application.New(application.Options{Name: appName, Description: appDescription})
+	reader.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		dialog := reader.Dialog.Error().SetTitle(appName + " can’t open your library").SetMessage(problem.Error())
+		dialog.AddButton("Quit").OnClick(reader.Quit)
+		dialog.Show()
+	})
+	return reader.Run()
 }
 
 func newApp(books *store.Store, lib *library.Library, stop func(), background application.RGBA) *application.App {
@@ -98,8 +115,8 @@ func newApp(books *store.Store, lib *library.Library, stop func(), background ap
 		func(state app.BookMenu) { showBookMenu(state) },
 	)
 	reader := application.New(application.Options{
-		Name:        "Book Reader",
-		Description: "A local-first book reader",
+		Name:        appName,
+		Description: appDescription,
 		Services:    []application.Service{application.NewService(service)},
 		Assets: application.AssetOptions{
 			Handler: app.Assets(lib, application.AssetFileServerFS(frontend)),
@@ -124,7 +141,7 @@ func newApp(books *store.Store, lib *library.Library, stop func(), background ap
 
 func openWindow(reader *application.App, background application.RGBA) *application.WebviewWindow {
 	window := reader.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "Book Reader",
+		Title:            "Quire",
 		Width:            1280,
 		Height:           832,
 		URL:              "/",

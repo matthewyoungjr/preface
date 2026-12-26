@@ -1,6 +1,8 @@
 package main
 
 import (
+	"log"
+
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"bookreader/internal/app"
@@ -43,6 +45,10 @@ func newMenu(reader *application.App) (*application.Menu, func(app.BookMenu)) {
 	back := add(book, "Back to Library", "CmdOrCtrl+L", "library")
 	menu.AddRole(application.WindowMenu)
 
+	help := menu.AddSubmenu("Help")
+	addLink(help, "Website", "https://matthewyoung.dev")
+	addLink(help, "GitHub", "https://github.com/matthewyoungjr")
+
 	show := func(state app.BookMenu) {
 		for _, item := range []*application.MenuItem{next, previous, side, bookmark, settings, back} {
 			item.SetEnabled(state.IsOpen)
@@ -53,4 +59,13 @@ func newMenu(reader *application.App) (*application.Menu, func(app.BookMenu)) {
 	}
 	show(app.BookMenu{})
 	return menu, show
+}
+
+// addLink adds an item that opens a page in the default browser.
+func addLink(menu *application.Menu, label, address string) {
+	menu.Add(label).OnClick(func(*application.Context) {
+		if err := application.Get().Browser.OpenURL(address); err != nil {
+			log.Printf("open %s: %v", address, err)
+		}
+	})
 }

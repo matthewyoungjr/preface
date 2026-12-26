@@ -1,6 +1,6 @@
 # Design
 
-Pictures are in `docs/design/`, one per screen. They show a 1280 × 832 window, except the narrow window at 720 wide. Book text, dates and figures in the pictures are samples.
+Pictures are in `docs/design/`, one per screen. They show a 1280 × 832 window, except the narrow window at 720 wide. Colours and sizes are in [Colours and type](#colours-and-type). Book text, dates and figures in the pictures are samples.
 
 ## Principles
 
@@ -9,6 +9,45 @@ Pictures are in `docs/design/`, one per screen. They show a 1280 × 832 window, 
 - Literata for books and headings, the system font for controls.
 - Side panels push the text aside and it reflows. Small pop-ups float over it. Only enlarged code and figures cover the page.
 - Say what happened and what to do next, in plain words. No emoji, badges or celebration effects.
+
+## Colours and type
+
+`frontend/src/lib/ui/theme.css` holds these values. The table names the colours in plain words, and code colours start with `--code-` there.
+
+| Token | Paper | Mist | Night |
+|---|---|---|---|
+| background | `#FAFBFB` | `#DDE4E3` | `#14181A` |
+| panel | `#FFFFFF` | `#E9EEED` | `#1F2629` |
+| ink | `#1C2326` | `#1E2726` | `#CBD3D5` |
+| secondary text | `#5B666B` | `#465250` | `#94A0A4` |
+| line | `#DAE0E2` | `#BFCAC8` | `#30393D` |
+| highlight | `#CFE6F2` | `#B2D2DD` | `#23465A` |
+| accent | `#1F5F8B` | `#1B5175` | `#8FC1E0` |
+| danger (warnings, Remove) | `#A33327` | `#8F2A1F` | `#F0978A` |
+| code background | `#EEF2F3` | `#D0D9D8` | `#1E2528` |
+| code keyword | `#7A3E9D` | `#68308A` | `#C9A2E8` |
+| code string | `#2A6049` | `#1F5340` | `#9CCFAE` |
+| code number | `#9A4510` | `#84390A` | `#E8B183` |
+| code function | `#1F5F8B` | `#1B5175` | `#8FC1E0` |
+
+- Reading text: Literata 19 px, line height 1.62, adjustable from 15 to 28 px.
+- Text area: at most 1040 px wide, two columns with an 88 px gap. One column when the area is under 700 px.
+- Interface text: the system font at 13 to 14 px. Toolbar: 56 px high.
+- Pages come from CSS columns, moved sideways to turn the page. Respect Reduce Motion.
+- The toolbar fades when a page is turned, and returns on pointer or keyboard focus.
+- Every control works from the keyboard and has a label.
+
+## Phases
+
+The app is built in phases. P1 is the current one. A screen shows only the controls that work today.
+
+| Phase | Result | Specification |
+|---|---|---|
+| P0 | Import an EPUB, read it, keep the place | [P0.md](P0.md) |
+| P1 | The full reader, for EPUB and PDF, including code | [P1.md](P1.md) |
+| P2 | The full library, notebook and words | [P2.md](P2.md) |
+| P3 | Finding books, listening, recaps, reading log | [P3.md](P3.md) |
+| Later | Sync and clubs. Both need a server and accounts | None yet |
 
 ## Reader
 

@@ -1,11 +1,10 @@
 import { toCodePoints, toIndex } from "./characters";
-import { gap, pagesInWidth, type Pages, type Place } from "./pages";
+import { gap, type Pages, type Place } from "./pages";
 import { findFirst } from "./search";
 import { sidewaysShift } from "./sideways";
 
 /** Lays out a section in CSS columns, one column for each page. The flow holds one element per block. */
-export function layOutColumns(flow: HTMLElement, width: number, height: number): Pages {
-  const visible = pagesInWidth(width);
+export function layOutColumns(flow: HTMLElement, width: number, height: number, visible: 1 | 2): Pages {
   const lineHeight = parseFloat(getComputedStyle(flow).lineHeight);
   const pageHeight = Math.max(1, Math.floor(height / lineHeight)) * lineHeight;
   flow.style.width = `${width}px`;
@@ -14,7 +13,7 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number):
   flow.style.setProperty("--page-height", `${pageHeight}px`);
 
   const step = (width + gap) / visible;
-  const blocks = [...flow.querySelectorAll<HTMLElement>(":scope > [data-block]")];
+  const blocks = [...flow.querySelectorAll<HTMLElement>("[data-block]")];
   // One pixel absorbs rounding.
   const columnAt = (left: number) => Math.floor((left - flow.getBoundingClientRect().left + 1) / step);
 
@@ -103,7 +102,9 @@ function* boxesFrom(block: HTMLElement, index: number): Generator<DOMRect> {
 export function placeOf(element: Element): Place | undefined {
   const block = element.closest<HTMLElement>("[data-block]");
   if (!block) {
-    return undefined;
+    // The buttons of a listing or a figure are next to its block.
+    const beside = element.closest("[data-frame]")?.querySelector<HTMLElement>("[data-block]");
+    return beside ? { block: Number(beside.dataset.block), offset: 0 } : undefined;
   }
   const before = document.createRange();
   before.setStart(block, 0);

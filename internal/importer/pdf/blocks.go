@@ -486,6 +486,7 @@ func (c *pageConverter) insertFigure(f figure) {
 	for _, r := range f.caption {
 		d.rows = append(d.rows, draftRow{row: r, page: c.page.number})
 	}
+	image := saved.html(d.captionText(c.book), c.book.bodySize)
 	caption := ""
 	if len(d.rows) > 0 {
 		c.addSymbolPictures(f.caption)
@@ -493,7 +494,12 @@ func (c *pageConverter) insertFigure(f figure) {
 		paragraph.plain = true
 		caption = wrap("figcaption", paragraph.html())
 	}
-	d.html = "<figure>" + saved.html(d.captionText(c.book), c.book.bodySize) + caption + "</figure>"
+	// The reader can enlarge a figure. An icon has nothing more to show.
+	isIcon := caption == "" && f.box.width() < 8*c.book.bodySize
+	d.html = image
+	if !isIcon {
+		d.html = "<figure>" + image + caption + "</figure>"
+	}
 	c.drafts = slices.Insert(c.drafts, c.placeFor(f.box), d)
 }
 

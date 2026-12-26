@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Layout } from "../api/reader";
   import { chapterAt, findChapters, minutesLeft, shareRead } from "./chapters";
   import type { Reading } from "./reading.svelte";
 
@@ -8,8 +9,16 @@
   const chapters = $derived(findChapters(book.contents ?? [], book.charCount));
   const chapter = $derived(chapterAt(chapters, reading.character));
 
-  // The time comes from the length of the text, and page images have none.
-  const minutes = $derived(chapter && !book.pages?.length ? minutesLeft(chapter, reading.character) : undefined);
+  // The time comes from the length of the text. A book that is only page images has none.
+  const hasText = $derived(book.layouts?.includes(Layout.BookLayout));
+
+  const timeLeft = $derived.by(() => {
+    if (!hasText || !chapter || !reading.pages) {
+      return "";
+    }
+    const isEnd = chapter.start + chapter.length <= reading.screenEnd;
+    return isEnd ? "end of chapter" : `${minutesLeft(chapter, reading.character)} min left in chapter`;
+  });
 
   const pageNumbers = $derived.by(() => {
     if (!reading.pages) {
@@ -26,13 +35,13 @@
   <div class="text">
     <p>{[book.title, book.author].filter(Boolean).join(", ")}</p>
     <p class="numbers">
-      {pageNumbers}{#if pageNumbers && minutes}, {minutes} min left in chapter{/if}
+      {[pageNumbers, timeLeft].filter(Boolean).join(", ")}
     </p>
   </div>
   <div class="chapters" aria-hidden="true">
     {#each chapters as part (part.start)}
       <div class="chapter" style:flex-grow={part.length}>
-        <div class="read" style:width="{shareRead(part, reading.character) * 100}%"></div>
+        <div class="read" style:width="{shareRead(part, reading.screenEnd) * 100}%"></div>
       </div>
     {/each}
   </div>

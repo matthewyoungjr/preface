@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { pageAddress } from "../api/reader";
+  import { settings } from "../ui/settings.svelte";
   import { gap, pagesInWidth } from "./pages";
   import { border, fit, layOutPrinted, pageSpace, type Size } from "./printed";
   import type { Reading } from "./reading.svelte";
@@ -15,20 +16,20 @@
   let drawnArea = $state.raw<Size>();
   let track: HTMLElement;
 
-  const visible = $derived(pagesInWidth(width));
+  const visible = $derived(pagesInWidth(width, settings.pages));
   const step = $derived((width + gap) / visible);
-  const first = $derived(reading.blocks[0]?.page ?? 1);
-  const last = $derived(reading.blocks.at(-1)?.page ?? 0);
+  const range = $derived(reading.book.sections![reading.section]);
+  const first = $derived(range.firstPage);
 
   // The pages on screen, with the ones before and after them. They can belong to other sections.
   const near = $derived(numbersAround(first + reading.page));
-  const shown = $derived(near.filter((page) => page >= first && page <= last));
+  const shown = $derived(near.filter((page) => page >= first && page <= range.lastPage));
 
   $effect(() => {
     const { blocks } = reading;
-    const area = { width, height };
+    const layout = [range, width, visible] as const;
     if (blocks.length > 0 && width > 0) {
-      untrack(() => reading.arrange(layOutPrinted(track, blocks, area)));
+      untrack(() => reading.arrange(layOutPrinted(track, blocks, ...layout)));
     }
   });
 
@@ -55,13 +56,13 @@
     if (!drawnArea) {
       return "";
     }
-    const { width } = fit(sizes[page - 1], pageSpace(drawnArea));
+    const { width } = fit(sizes[page - 1], pageSpace(drawnArea, visible));
     return pageAddress(reading.book.id, page, Math.round(width * devicePixelRatio));
   }
 
   /** Two pages stand next to each other, like an open book. One page stands in the middle. */
   function style(page: number): string {
-    const space = pageSpace({ width, height });
+    const space = pageSpace({ width, height }, visible);
     const size = fit(sizes[page - 1], space);
     const room = space.width - size.width;
     const isLeft = (page - first) % 2 === 0;

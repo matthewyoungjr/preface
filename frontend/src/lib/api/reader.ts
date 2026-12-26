@@ -1,7 +1,19 @@
+import { Clipboard } from "@wailsio/runtime";
 import * as Service from "../../../bindings/bookreader/internal/app/service";
+import { Layout } from "../../../bindings/bookreader/internal/library";
 import type { OpenedBook, OpenedEntry, PageBlock } from "../../../bindings/bookreader/internal/library";
 
+export { Layout };
 export type { OpenedBook, OpenedEntry, PageBlock };
+
+/** Remembers the layout for this book. */
+export function saveLayout(bookId: string, layout: string): Promise<void> {
+  return Service.SetLayout(bookId, layout as Layout);
+}
+
+export function copyText(text: string): Promise<void> {
+  return Clipboard.SetText(text);
+}
 
 export function openBook(id: string): Promise<OpenedBook> {
   return Service.OpenBook(id);

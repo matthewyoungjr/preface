@@ -6,7 +6,8 @@
   let { bookId, onclose }: { bookId: string; onclose: () => void } = $props();
 
   // The first layout must already use the book fonts, or the text would move.
-  const fonts = ["19px Literata", "italic 19px Literata", "15px JetBrains Mono"];
+  const sans = ["", "italic ", "bold "].map((style) => `${style}19px Atkinson Hyperlegible`);
+  const fonts = ["19px Literata", "italic 19px Literata", "15px JetBrains Mono", ...sans];
 
   async function open(id: string) {
     const [book] = await Promise.all([openBook(id), ...fonts.map((font) => document.fonts.load(font))]);
@@ -14,7 +15,9 @@
   }
 </script>
 
-{#await open(bookId) then book}
+{#await open(bookId)}
+  <p class="wait" role="status">Preparing this book…</p>
+{:then book}
   <ReadingView {book} {onclose} />
 {:catch}
   <div role="alert">
@@ -24,6 +27,19 @@
 {/await}
 
 <style>
+  /* Most books open at once. Only a book that Go converts again takes longer. */
+  .wait {
+    padding: 92px;
+    color: var(--secondary-text);
+    animation: appear 0s 600ms both;
+  }
+
+  @keyframes appear {
+    from {
+      visibility: hidden;
+    }
+  }
+
   div {
     padding: 92px;
   }

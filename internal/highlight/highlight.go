@@ -151,8 +151,11 @@ func classOf(t chroma.TokenType) string {
 	return ""
 }
 
+// The SQL lexer calls these functions keywords.
+var sqlFunction = regexp.MustCompile(`(?i)^(count|sum|avg|min|max|coalesce)$`)
+
 // isCall finds a name with a bracket directly after it.
 func isCall(tokens []chroma.Token, i int) bool {
-	isName := tokens[i].Type.InCategory(chroma.Name)
+	isName := tokens[i].Type.InCategory(chroma.Name) || sqlFunction.MatchString(tokens[i].Value)
 	return isName && i+1 < len(tokens) && strings.HasPrefix(tokens[i+1].Value, "(")
 }

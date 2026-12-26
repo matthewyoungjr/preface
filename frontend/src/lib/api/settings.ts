@@ -1,0 +1,12 @@
+import * as Service from "../../../bindings/bookreader/internal/app/service";
+import type { Settings } from "../../../bindings/bookreader/internal/store";
+
+export type { Settings };
+
+export function getSettings(): Promise<Settings> {
+  return Service.GetSettings();
+}
+
+export function saveSettings(settings: Settings): Promise<void> {
+  return Service.SaveSettings(settings);
+}

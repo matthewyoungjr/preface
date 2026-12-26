@@ -1,13 +1,17 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { openLink, type OpenedBook } from "../api/reader";
+  import { Layout, openLink, saveLayout, type OpenedBook, type PageBlock } from "../api/reader";
   import Icon from "../ui/Icon.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt } from "./chapters";
   import Contents from "./Contents.svelte";
+  import Enlarged from "./Enlarged.svelte";
   import Footer from "./Footer.svelte";
+  import Notice from "./Notice.svelte";
+  import type { Panel } from "./panel";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
+  import TextSettings from "./TextSettings.svelte";
   import Toolbar from "./Toolbar.svelte";
 
   let { book, onclose }: { book: OpenedBook; onclose: () => void } = $props();
@@ -15,7 +19,11 @@
   const reading = new Reading(untrack(() => book));
   const contents = $derived(book.contents ?? []);
 
-  let showContents = $state(false);
+  // Only one panel is open at a time.
+  let panel = $state<Panel>();
+  let layout = $state(untrack(() => book.layout));
+  let notice = $state(untrack(() => book.notice));
+  let enlarged = $state.raw<PageBlock>();
   let toolbarFaded = $state(false);
   let toolbar: Toolbar;
 
@@ -23,16 +31,30 @@
 
   function turn(step: 1 | -1) {
     toolbarFaded = true;
+    notice = "";
     void (step === 1 ? reading.next() : reading.previous());
   }
 
-  function closeContents() {
-    showContents = false;
-    toolbar.focusContents();
+  function closePanel() {
+    toolbar.focusButton(panel!);
+    panel = undefined;
+  }
+
+  function changeLayout(next: string) {
+    reading.clearPages();
+    layout = next as Layout;
+    notice = "";
+    saveLayout(book.id, layout).catch((error) => console.error("save layout", error));
+  }
+
+  /** Radio buttons use the arrow keys, and an enlarged figure covers the pages. */
+  function isForPages(event: KeyboardEvent) {
+    const isShortcut = event.metaKey || event.ctrlKey || event.altKey;
+    return !event.defaultPrevented && !isShortcut && !enlarged && !(event.target instanceof HTMLInputElement && event.key !== "Escape");
   }
 
   function handleKey(event: KeyboardEvent) {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+    if (!isForPages(event)) {
       return;
     }
     // Space already presses a focused button.
@@ -44,8 +66,8 @@
       case event.key === "ArrowLeft":
         turn(-1);
         break;
-      case event.key === "Escape" && showContents:
-        closeContents();
+      case event.key === "Escape" && panel !== undefined:
+        closePanel();
         break;
       default:
         return;
@@ -60,6 +82,14 @@
     }
   }
 
+  /** A click beside the Aa panel closes it. Its own button also does. */
+  function handlePress(event: PointerEvent) {
+    const isInside = (event.target as Element).closest("[role='dialog'], header");
+    if (panel === "settings" && !isInside) {
+      panel = undefined;
+    }
+  }
+
   function followLink(href: string) {
     const inside = /^#(\d+)\.(\d+)$/.exec(href);
     if (inside) {
@@ -70,19 +100,22 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKey} onpointermove={handlePointer} />
+<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} />
 
 <div class="reader">
   <Toolbar
     bind:this={toolbar}
-    faded={toolbarFaded}
-    contentsOpen={showContents}
+    faded={toolbarFaded && panel !== "settings"}
+    open={panel}
     onfocus={() => (toolbarFaded = false)}
-    oncontents={() => (showContents = !showContents)}
+    ontoggle={(button) => (panel = panel === button ? undefined : button)}
     {onclose}
   />
+  {#if panel === "settings"}
+    <TextSettings layouts={book.layouts ?? []} {layout} onlayout={changeLayout} />
+  {/if}
   <div class="middle">
-    {#if showContents}
+    {#if panel === "contents"}
       <Contents
         entries={contents}
         current={entryAt(contents, reading.character)}
@@ -95,10 +128,13 @@
       </button>
       {#if reading.failed}
         <p role="alert">This chapter couldn't be loaded. Go back to the library and open the book again.</p>
-      {:else if book.pages?.length}
-        <PrintedPages {reading} sizes={book.pages} />
+      {:else if layout === Layout.PrintedLayout}
+        <PrintedPages {reading} sizes={book.pages ?? []} />
       {:else}
-        <BookText {reading} language={book.language} onlink={followLink} />
+        <BookText {reading} language={book.language} onlink={followLink} onenlarge={(block) => (enlarged = block)} />
+      {/if}
+      {#if notice}
+        <Notice text={notice} />
       {/if}
       <button type="button" class="next" aria-label="Next page" onclick={() => turn(1)}>
         <Icon name="forward" />
@@ -107,9 +143,13 @@
   </div>
   <Footer {reading} />
 </div>
+{#if enlarged}
+  <Enlarged block={enlarged} onclose={() => (enlarged = undefined)} />
+{/if}
 
 <style>
   .reader {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;

@@ -3,8 +3,9 @@ export const gap = 88;
 
 const onePageBelow = 700;
 
-export function pagesInWidth(width: number): 1 | 2 {
-  return width < onePageBelow ? 1 : 2;
+/** Two pages need a wide window. The reader can also ask for one. */
+export function pagesInWidth(width: number, wanted: number): 1 | 2 {
+  return width < onePageBelow || wanted === 1 ? 1 : 2;
 }
 
 /** A place in the current section. The offset counts code points in the text of the block. */

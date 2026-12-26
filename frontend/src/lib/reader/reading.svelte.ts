@@ -24,8 +24,22 @@ export class Reading {
 
   /** The number of characters before the current place, in the whole book. */
   get character(): number {
-    const block = this.blocks.find((block) => block.number >= this.#place.block);
-    return (this.book.sections?.[this.section]?.start ?? 0) + (block?.start ?? 0) + this.#place.offset;
+    return this.#characterAt(this.#place);
+  }
+
+  #characterAt(place: Place): number {
+    const block = this.blocks.find((block) => block.number >= place.block);
+    return (this.book.sections?.[this.section]?.start ?? 0) + (block?.start ?? 0) + place.offset;
+  }
+
+  /** The number of characters before the first one after the pages on screen. */
+  get screenEnd(): number {
+    const { sections, charCount } = this.book;
+    const after = this.page + (this.pages?.visible ?? 1);
+    if (!this.pages || after >= this.pages.count) {
+      return sections?.[this.section + 1]?.start ?? charCount;
+    }
+    return this.#characterAt(this.pages.placeAt(after));
   }
 
   open(): Promise<void> {
@@ -46,6 +60,11 @@ export class Reading {
       this.#loading = false;
       this.#save();
     }
+  }
+
+  /** Forgets the pages, because another view lays them out next. The place stays. */
+  clearPages(): void {
+    this.pages = undefined;
   }
 
   async goTo(section: number, place: Place): Promise<void> {

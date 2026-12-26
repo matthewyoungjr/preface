@@ -1,6 +1,11 @@
 <script lang="ts">
+  import type { PageBlock } from "../api/reader";
+  import { settings } from "../ui/settings.svelte";
   import { layOutColumns, placeOf } from "./columns";
   import LinkAddress from "./LinkAddress.svelte";
+  import Figure from "./Figure.svelte";
+  import Listing from "./Listing.svelte";
+  import { pagesInWidth } from "./pages";
   import type { Reading } from "./reading.svelte";
   import { moveSideways, updateWideBlocks, wideBlocks } from "./sideways";
   import "./book-text.css";
@@ -9,9 +14,10 @@
     reading: Reading;
     language: string;
     onlink: (href: string) => void;
+    onenlarge: (block: PageBlock) => void;
   }
 
-  let { reading, language, onlink }: Props = $props();
+  let { reading, language, onlink, onenlarge }: Props = $props();
 
   const widest = 1040;
   const keyStep = 60;
@@ -21,11 +27,15 @@
   let flow: HTMLElement;
   let address = $state("");
 
+  // The layout depends on each of these.
+  const look = $derived([settings.textSize, settings.typeface, settings.spacing].join());
+
   $effect(() => {
+    void look;
     if (reading.blocks.length === 0 || width === 0) {
       return;
     }
-    const size = [Math.min(width, widest), height] as const;
+    const size = [Math.min(width, widest), height, pagesInWidth(width, settings.pages)] as const;
     let stale = false;
     void whenImagesAreReady().then(() => {
       if (!stale) {
@@ -113,8 +123,14 @@
     onkeydown={handleKey}
   >
     {#each reading.blocks as block (block)}
-      <!-- Go has cleaned this HTML. -->
-      <div data-block={block.number} data-kind={block.kind}>{@html block.html}</div>
+      {#if block.kind === "code"}
+        <Listing {block} onenlarge={() => onenlarge(block)} />
+      {:else if block.html.startsWith("<figure")}
+        <Figure {block} onenlarge={() => onenlarge(block)} />
+      {:else}
+        <!-- Go has cleaned this HTML. -->
+        <div data-block={block.number} data-kind={block.kind}>{@html block.html}</div>
+      {/if}
     {/each}
   </div>
 </div>

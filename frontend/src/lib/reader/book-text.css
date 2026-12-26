@@ -3,9 +3,10 @@
 .book-text {
   height: var(--page-height);
   column-fill: auto;
-  font: 19px/1.62 var(--book-font);
+  font: var(--text-size) / var(--line-height) var(--reading-font);
   hyphens: auto;
   -webkit-hyphens: auto;
+  -webkit-hyphenate-limit-after: 3;
   overflow-wrap: anywhere;
   orphans: 2;
   widows: 2;
@@ -43,20 +44,20 @@
 }
 
 .book-text h1 {
-  margin: 1em 0 1.6em;
-  font-size: 36px;
+  margin: 0.45em 0 1em;
+  font-size: 1.72em;
 }
 
 .book-text h2 {
-  font-size: 28px;
+  font-size: 1.47em;
 }
 
 .book-text h3 {
-  font-size: 23px;
+  font-size: 1.21em;
 }
 
 .book-text :is(h4, h5, h6) {
-  font-size: 19px;
+  font-size: 1em;
   font-weight: 600;
 }
 
@@ -120,11 +121,40 @@
   break-inside: avoid;
 }
 
+/* The block of a figure is inline, so the Enlarge button can follow the last word of the caption. */
+.book-text .figure {
+  margin: 1.27em 0;
+  font-size: 0.79em;
+  line-height: 1.45;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.book-text .figure figcaption {
+  font-size: inherit;
+}
+
+.book-text .figure :is([data-block], figure, figcaption) {
+  display: inline;
+}
+
+.book-text .figure img {
+  display: block;
+  margin: 0 auto 0.6em;
+  /* The importer gives the width in the size of the text, and not of the caption. */
+  font-size: calc(1em / 0.79);
+}
+
+/* The importer has removed the white of a drawing. So only its lines need to change in Night. */
+[data-theme="night"] img.drawing {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 .book-text figcaption,
 .book-text caption {
   padding: 0.6em 0;
   color: var(--secondary-text);
-  font-size: 15px;
+  font-size: 0.79em;
   line-height: 1.45;
 }
 
@@ -139,11 +169,16 @@
 
 .book-text :is([data-kind="code"], [data-kind="table"]) {
   overflow-x: clip;
+}
+
+.book-text [data-kind="table"] {
   margin: 1em 0;
 }
 
-.book-text [data-kind="code"] {
-  padding: 14px;
+/* The listing holds the block and the buttons above it. The buttons must stay out of the text of the block. */
+.book-text .listing {
+  margin: 1em 0;
+  padding: 14px 0;
   border-radius: 8px;
   background: var(--code-background);
   /* A listing that is longer than a page still continues on the next one. */
@@ -152,9 +187,13 @@
   -webkit-box-decoration-break: clone;
 }
 
+.book-text [data-kind="code"] {
+  padding: 0 14px;
+}
+
 .book-text pre {
   position: relative;
-  font: 14px/22px var(--code-font);
+  font: 0.737em/1.57 var(--code-font);
   white-space: pre;
   overflow-wrap: normal;
   tab-size: 4;
@@ -169,7 +208,7 @@
 .book-text table {
   position: relative;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 0.84em;
   line-height: 1.45;
   overflow-wrap: normal;
 }
@@ -183,4 +222,32 @@
 
 .book-text tr {
   break-inside: avoid;
+}
+
+/* This margin would make an empty page at the end of a chapter. */
+.book-text > :last-child,
+.book-text > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+/* Go marks the parts of the code with these classes. */
+pre .k {
+  color: var(--code-keyword);
+}
+
+pre .s {
+  color: var(--code-string);
+}
+
+pre .n {
+  color: var(--code-number);
+}
+
+pre .f {
+  color: var(--code-function);
+}
+
+pre .c {
+  color: var(--secondary-text);
+  font-style: italic;
 }

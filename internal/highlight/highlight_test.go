@@ -59,6 +59,13 @@ func TestColour(t *testing.T) {
 
 var tag = regexp.MustCompile(`<[^>]*>`)
 
+func TestSQLFunctions(t *testing.T) {
+	block := colourOne("sql", "SELECT COUNT(o.id)")
+	if !strings.Contains(block.HTML, `<span class="k">SELECT</span>`) || !strings.Contains(block.HTML, `<span class="f">COUNT</span>`) {
+		t.Errorf("got %s", block.HTML)
+	}
+}
+
 // Positions count characters, so colours must never change the text.
 func TestColourKeepsTheText(t *testing.T) {
 	codes := []string{"a\r\nb", "\n\nx := 1\n\n", "\t\"open", "🙂 := \"é\"", "$ ls -la\ntotal 0\n$ ", "<b>&amp;</b>", "x\x00y"}

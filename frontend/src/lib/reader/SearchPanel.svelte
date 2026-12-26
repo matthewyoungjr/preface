@@ -144,6 +144,10 @@
     background: var(--line);
   }
 
+  button[aria-current="true"] span {
+    color: var(--ink);
+  }
+
   button:focus-visible {
     outline-offset: -2px;
   }

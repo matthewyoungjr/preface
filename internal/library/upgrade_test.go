@@ -199,6 +199,9 @@ func TestLayouts(t *testing.T) {
 			if opened.Layout != test.want || len(opened.Layouts) != test.count {
 				t.Errorf("layout %q of %v", opened.Layout, opened.Layouts)
 			}
+			if wrongText := test.notice != "" && test.notice != "formulas"; opened.CanCopy == wrongText {
+				t.Errorf("can copy: %v", opened.CanCopy)
+			}
 			if (opened.Notice != "") != (test.notice != "") || !strings.Contains(opened.Notice, test.notice) {
 				t.Errorf("notice = %q", opened.Notice)
 			}

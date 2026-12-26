@@ -8,10 +8,7 @@ import (
 	"bookreader/internal/app"
 )
 
-// The window gets this event, with the name of the action, for each click in the menu bar.
-const menuAction = "menu-action"
-
-// newMenu also returns the function that turns the items of the Book menu on and off.
+// newMenu makes the menu bar with its shortcuts. It also returns the function that turns the items of the Book menu on and off.
 func newMenu(reader *application.App) (*application.Menu, func(app.BookMenu)) {
 	add := func(menu *application.Menu, label, keys, action string) *application.MenuItem {
 		item := menu.Add(label).OnClick(func(*application.Context) { reader.Event.Emit(menuAction, action) })
@@ -61,10 +58,9 @@ func newMenu(reader *application.App) (*application.Menu, func(app.BookMenu)) {
 	return menu, show
 }
 
-// addLink adds an item that opens a page in the default browser.
 func addLink(menu *application.Menu, label, address string) {
 	menu.Add(label).OnClick(func(*application.Context) {
-		if err := application.Get().Browser.OpenURL(address); err != nil {
+		if err := openInBrowser(address); err != nil {
 			log.Printf("open %s: %v", address, err)
 		}
 	})

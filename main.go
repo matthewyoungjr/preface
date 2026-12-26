@@ -4,9 +4,7 @@ import (
 	"context"
 	"embed"
 	"errors"
-	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -23,9 +21,15 @@ var frontend embed.FS
 const (
 	appName        = "Quire"
 	appDescription = "A quiet place to read"
+	libraryFile    = "library.db"
+)
 
+// These events go to the frontend.
+const (
 	importProgress = "import-progress"
 	filesDropped   = "files-dropped"
+	// menuAction carries the name of the menu item.
+	menuAction = "menu-action"
 )
 
 // The window shows its own colour before the page loads and while it changes size.
@@ -48,11 +52,7 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	support, err := os.UserConfigDir()
-	if err != nil {
-		return fmt.Errorf("find Application Support: %w", err)
-	}
-	dataDir, err := openDataDir(ctx, support)
+	dataDir, err := findDataDir(ctx)
 	if err != nil {
 		return errors.Join(err, showProblem(err))
 	}
@@ -66,32 +66,26 @@ func run(ctx context.Context) error {
 	}
 	lib, err := library.New(books, dataDir, cacheDir)
 	if err != nil {
-		return err
+		return errors.Join(err, books.Close())
 	}
 	settings, err := lib.Settings(ctx)
 	if err != nil {
-		return err
+		return errors.Join(err, books.Close())
 	}
-	ctx, stop := context.WithCancel(ctx)
-	defer stop()
+	stopUpgrade := upgradeBooks(ctx, lib)
+	defer stopUpgrade()
+	return newApp(books, lib, stopUpgrade, backgrounds[settings.Theme]).Run()
+}
+
+// upgradeBooks converts old books again in the background, until the returned function is called.
+func upgradeBooks(ctx context.Context, lib *library.Library) (stop func()) {
+	ctx, stop = context.WithCancel(ctx)
 	go func() {
 		if err := lib.UpgradeBooks(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("convert old books again: %v", err)
 		}
 	}()
-	return newApp(books, lib, stop, backgrounds[settings.Theme]).Run()
-}
-
-func makeCacheDir() (string, error) {
-	caches, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("find Caches: %w", err)
-	}
-	dir := filepath.Join(caches, appName)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", fmt.Errorf("create cache folder: %w", err)
-	}
-	return dir, nil
+	return stop
 }
 
 // showProblem tells why the library can't open. Without it, the app would only close.
@@ -105,33 +99,32 @@ func showProblem(problem error) error {
 	return reader.Run()
 }
 
-func newApp(books *store.Store, lib *library.Library, stop func(), background application.RGBA) *application.App {
+func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), background application.RGBA) *application.App {
 	var window *application.WebviewWindow
 	var showBookMenu func(app.BookMenu)
-	service := app.NewService(lib,
-		func(address string) error { return application.Get().Browser.OpenURL(address) },
-		func(progress library.ImportProgress) { application.Get().Event.Emit(importProgress, progress) },
-		func(theme string) { window.SetBackgroundColour(backgrounds[theme]) },
-		func(state app.BookMenu) { showBookMenu(state) },
-	)
-	reader := application.New(application.Options{
+	service := app.NewService(lib, app.Desktop{
+		OpenURL:      openInBrowser,
+		ReportImport: func(progress library.ImportProgress) { application.Get().Event.Emit(importProgress, progress) },
+		PaintWindow:  func(theme string) { window.SetBackgroundColour(backgrounds[theme]) },
+		ShowBookMenu: func(state app.BookMenu) { showBookMenu(state) },
+	})
+	options := application.Options{
 		Name:        appName,
 		Description: appDescription,
 		Services:    []application.Service{application.NewService(service)},
 		Assets: application.AssetOptions{
 			Handler: app.Assets(lib, application.AssetFileServerFS(frontend)),
 		},
-		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
-		},
-		// On macOS, Run can end the process instead of returning.
+		// Run can end the process instead of returning.
 		OnShutdown: func() {
-			stop()
+			stopUpgrade()
 			if err := errors.Join(lib.SavePending(context.Background()), books.Close()); err != nil {
 				log.Printf("close library: %v", err)
 			}
 		},
-	})
+	}
+	styleApp(&options)
+	reader := application.New(options)
 	menu, show := newMenu(reader)
 	showBookMenu = show
 	reader.Menu.SetApplicationMenu(menu)
@@ -140,19 +133,16 @@ func newApp(books *store.Store, lib *library.Library, stop func(), background ap
 }
 
 func openWindow(reader *application.App, background application.RGBA) *application.WebviewWindow {
-	window := reader.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "Quire",
+	options := application.WebviewWindowOptions{
+		Title:            appName,
 		Width:            1280,
 		Height:           832,
 		URL:              "/",
 		BackgroundColour: background,
 		EnableFileDrop:   true,
-		Mac: application.MacWindow{
-			TitleBar: application.MacTitleBarHiddenInset,
-			// Links and the marks of footnotes must work from the keyboard.
-			WebviewPreferences: application.MacWebviewPreferences{TabFocusesLinks: application.Enabled},
-		},
-	})
+	}
+	styleWindow(&options)
+	window := reader.Window.NewWithOptions(options)
 	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		reader.Event.Emit(filesDropped, event.Context().DroppedFiles())
 	})

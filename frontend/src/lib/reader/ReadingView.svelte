@@ -3,6 +3,7 @@
   import { getNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
+  import { isLargerWithoutShift } from "../ui/macos";
   import { changeTextSize } from "../ui/settings.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt } from "./chapters";
@@ -55,7 +56,7 @@
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
-  // menu.go has the same names.
+  // The menu in Go has the same names.
   const menuActions: Record<string, () => void> = {
     next: () => void turn(1),
     previous: () => void turn(-1),
@@ -216,16 +217,11 @@
     return !event.defaultPrevented && !isShortcut && !enlarged && !isField;
   }
 
-  /** The menu bar has ⌘+, which needs Shift on many keyboards. */
-  function resizeWithoutShift(event: KeyboardEvent) {
-    if (event.metaKey && !event.altKey && event.key === "=" && layout === Layout.BookLayout) {
+  function handleKey(event: KeyboardEvent) {
+    if (isLargerWithoutShift(event) && layout === Layout.BookLayout) {
       event.preventDefault();
       changeTextSize(1);
     }
-  }
-
-  function handleKey(event: KeyboardEvent) {
-    resizeWithoutShift(event);
     if (!isForPages(event)) {
       return;
     }

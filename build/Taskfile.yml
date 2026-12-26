@@ -16,7 +16,7 @@ tasks:
     summary: Generates the typed calls to the Go services
     dir: '{{.ROOT_DIR}}'
     sources:
-      - main.go
+      - "*.go"
       - internal/**/*.go
       - go.mod
     generates:

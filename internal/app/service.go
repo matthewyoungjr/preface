@@ -15,10 +15,15 @@ import (
 // Service is what the frontend can call.
 type Service struct {
 	library *library.Library
-	openURL func(address string) error
-	report  func(library.ImportProgress)
-	paint   func(theme string)
-	menu    func(BookMenu)
+	desktop Desktop
+}
+
+// Desktop is what the service needs from the window and the system.
+type Desktop struct {
+	OpenURL      func(address string) error
+	ReportImport func(library.ImportProgress)
+	PaintWindow  func(theme string)
+	ShowBookMenu func(BookMenu)
 }
 
 // BookMenu tells which items of the Book menu work now.
@@ -28,12 +33,12 @@ type BookMenu struct {
 	CanResize bool `json:"canResize"`
 }
 
-func NewService(l *library.Library, openURL func(address string) error, report func(library.ImportProgress), paint func(theme string), menu func(BookMenu)) *Service {
-	return &Service{library: l, openURL: openURL, report: report, paint: paint, menu: menu}
+func NewService(l *library.Library, desktop Desktop) *Service {
+	return &Service{library: l, desktop: desktop}
 }
 
 func (s *Service) ImportBooks(ctx context.Context, paths []string) ([]library.ImportResult, error) {
-	return s.library.ImportBooks(ctx, paths, s.report)
+	return s.library.ImportBooks(ctx, paths, s.desktop.ReportImport)
 }
 
 func (s *Service) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
@@ -86,7 +91,7 @@ func (s *Service) GetPageText(ctx context.Context, sectionID string, page int) (
 }
 
 func (s *Service) ShowBookMenu(state BookMenu) {
-	s.menu(state)
+	s.desktop.ShowBookMenu(state)
 }
 
 func (s *Service) SetLayout(ctx context.Context, bookID string, layout library.Layout) error {
@@ -102,7 +107,7 @@ func (s *Service) SaveSettings(ctx context.Context, settings store.Settings) err
 	if err := s.library.SaveSettings(ctx, settings); err != nil {
 		return err
 	}
-	s.paint(settings.Theme)
+	s.desktop.PaintWindow(settings.Theme)
 	return nil
 }
 
@@ -120,7 +125,7 @@ func (s *Service) OpenLink(_ context.Context, address string) error {
 	if link.Host == "" || link.Scheme != "http" && link.Scheme != "https" {
 		return fmt.Errorf("refused to open %q: not a web address", address)
 	}
-	if err := s.openURL(link.String()); err != nil {
+	if err := s.desktop.OpenURL(link.String()); err != nil {
 		return fmt.Errorf("open link: %w", err)
 	}
 	return nil

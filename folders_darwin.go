@@ -13,10 +13,30 @@ import (
 	"bookreader/internal/store"
 )
 
-const libraryFile = "library.db"
-
 // The app had these names before. Its data folder had the same name.
 var oldNames = []string{"Book Reader", "Lagune", "Yohaku"}
+
+// findDataDir returns the data folder in Application Support.
+func findDataDir(ctx context.Context) (string, error) {
+	support, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("find Application Support: %w", err)
+	}
+	return openDataDir(ctx, support)
+}
+
+// makeCacheDir returns the folder in Caches. macOS can empty it at any time.
+func makeCacheDir() (string, error) {
+	caches, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("find Caches: %w", err)
+	}
+	dir := filepath.Join(caches, appName)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("create cache folder: %w", err)
+	}
+	return dir, nil
+}
 
 // openDataDir returns the folder with the library, inside parent.
 // The first time, it moves the folder of an older version there. It never starts an empty library next to an old one.
@@ -72,10 +92,10 @@ func moveLibrary(ctx context.Context, old, dir string) error {
 // copyFolder leaves no half copy, because it would look like a backup.
 func copyFolder(from, to string) error {
 	if err := os.Mkdir(to, 0o700); err != nil {
-		return err
+		return fmt.Errorf("create backup folder: %w", err)
 	}
 	if err := os.CopyFS(to, os.DirFS(from)); err != nil {
-		return errors.Join(err, os.RemoveAll(to))
+		return errors.Join(fmt.Errorf("copy files: %w", err), os.RemoveAll(to))
 	}
 	return nil
 }

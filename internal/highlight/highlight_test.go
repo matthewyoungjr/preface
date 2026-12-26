@@ -1,0 +1,103 @@
+package highlight
+
+import (
+	"html"
+	"regexp"
+	"strings"
+	"testing"
+
+	"bookreader/internal/book"
+)
+
+func TestDetect(t *testing.T) {
+	tests := []struct{ name, code, want string }{
+		{"go", "func (vm *VM) push(o object.Object) error {\n\tif vm.sp >= StackSize {\n\t\treturn nil\n\t}\n}", "go"},
+		{"rust", "impl Spinlock {\n    pub fn new() -> Spinlock {\n    }\n}", "rust"},
+		{"python", "def area(radius):\n    return math.pi * radius**2", "python"},
+		{"java", "@Override\npublic String toString() {\n    return name;\n}", "java"},
+		{"c", "#include <stdio.h>\nint main(void) {\n    printf(\"hi\\n\");\n}", "c"},
+		{"javascript", "const add = (a, b) => a + b;\nconsole.log(add(1, 2));", "javascript"},
+		{"sql", "SELECT name FROM users\nWHERE id = 1;", "sql"},
+		{"shell", "$ go test ./vm\nok  monkey/vm  0.039s", "shell"},
+		{"json", "{\n  \"name\": \"gull\"\n}", "json"},
+		{"output", "Trade Placed: 12654A87FR4,BUY,AAPL,1254", ""},
+		{"pseudocode", "LISfirst(i):\n  best ← 0\n  for j ← i + 1 to n", ""},
+		{"one word", "BidCapture", ""},
+		{"empty", "", ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := detect(test.code); got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func colourOne(language, code string) book.Block {
+	b := book.Book{Sections: []book.Section{{Blocks: []book.Block{{
+		Kind: book.Code, Language: language, Text: code, HTML: "<pre><code>" + html.EscapeString(code) + "</code></pre>",
+	}}}}}
+	Colour(&b)
+	return b.Sections[0].Blocks[0]
+}
+
+func TestColour(t *testing.T) {
+	block := colourOne("go", "func run(n int) {\n\tsay(\"a<b\", 12) // go\n}")
+	if block.Language != "Go" {
+		t.Errorf("language = %q", block.Language)
+	}
+	for _, part := range []string{
+		`<span class="k">func</span>`, `<span class="f">run</span>`, `<span class="k">int</span>`, `<span class="f">say</span>`,
+		`<span class="s">&#34;a&lt;b&#34;</span>`, `<span class="n">12</span>`, `<span class="c">// go`,
+	} {
+		if !strings.Contains(block.HTML, part) {
+			t.Errorf("%s is not in %s", part, block.HTML)
+		}
+	}
+}
+
+var tag = regexp.MustCompile(`<[^>]*>`)
+
+// Positions count characters, so colours must never change the text.
+func TestColourKeepsTheText(t *testing.T) {
+	codes := []string{"a\r\nb", "\n\nx := 1\n\n", "\t\"open", "🙂 := \"é\"", "$ ls -la\ntotal 0\n$ ", "<b>&amp;</b>", "x\x00y"}
+	for _, code := range codes {
+		for _, language := range []string{"go", "python", "shell", "console", "html", "yaml", "ruby"} {
+			block := colourOne(language, code)
+			if got := html.UnescapeString(tag.ReplaceAllString(block.HTML, "")); got != code || block.Text != code {
+				t.Errorf("%s: %q became %q", language, code, got)
+			}
+		}
+	}
+}
+
+func TestUnknownLanguageStaysPlain(t *testing.T) {
+	block := colourOne("no-such-language", "a <b>")
+	if block.Language != "" || block.HTML != "<pre><code>a &lt;b&gt;</code></pre>" {
+		t.Errorf("got %+v", block)
+	}
+}
+
+func TestLinksInCodeStay(t *testing.T) {
+	b := book.Book{Sections: []book.Section{{Blocks: []book.Block{{
+		Kind: book.Code, Language: "go", Text: "return x", HTML: `<pre><code>return <a href="https://a.test">x</a></code></pre>`,
+	}}}}}
+	Colour(&b)
+	if block := b.Sections[0].Blocks[0]; block.Language != "Go" || !strings.Contains(block.HTML, "<a href") {
+		t.Errorf("got %+v", block)
+	}
+}
+
+func TestMainLanguageOfTheBook(t *testing.T) {
+	var blocks []book.Block
+	for range 10 {
+		blocks = append(blocks, book.Block{Kind: book.Code, Text: "package main\n\nfunc main() {\n}"})
+	}
+	blocks = append(blocks, book.Block{Kind: book.Code, Text: "x := 1"}, book.Block{Kind: book.Code, Text: "Total: 12"})
+	b := book.Book{Sections: []book.Section{{Blocks: blocks}}}
+	Colour(&b)
+	if got := b.Sections[0].Blocks; got[10].Language != "Go" || got[11].Language != "" {
+		t.Errorf("got %q and %q", got[10].Language, got[11].Language)
+	}
+}

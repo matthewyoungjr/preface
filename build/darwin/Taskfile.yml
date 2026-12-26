@@ -46,7 +46,7 @@ tasks:
     cmds:
       - rm -rf "{{.BUNDLE}}"
       - mkdir -p "{{.BUNDLE}}/Contents/MacOS" "{{.BUNDLE}}/Contents/Resources"
-      - cp build/darwin/icons.icns build/darwin/Credits.rtf "{{.BUNDLE}}/Contents/Resources"
+      - cp build/darwin/icons.icns build/darwin/Credits.rtf LICENSE THIRD_PARTY_NOTICES "{{.BUNDLE}}/Contents/Resources"
       - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BUNDLE}}/Contents/MacOS"
       - cp "build/darwin/{{.PLIST}}" "{{.BUNDLE}}/Contents/Info.plist"
       - codesign --force --deep --sign - "{{.BUNDLE}}"

@@ -4,6 +4,33 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as book$0 from "../book/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as store$0 from "../store/models.js";
+
+/**
+ * Highlight is a marked passage of the open book.
+ */
+export interface Highlight {
+    "id": string;
+    "color": string;
+    "note": string;
+    "sectionId": string;
+    "startBlock": number;
+    "startOffset": number;
+    "endBlock": number;
+    "endOffset": number;
+
+    /**
+     * Quote is the text of the passage, with a line break between two blocks.
+     */
+    "quote": string;
+
+    /**
+     * Missing is true when the text is not in the book any more.
+     */
+    "missing": boolean;
+}
 
 /**
  * ImportProgress counts the parts of the file that is being converted.
@@ -87,6 +114,13 @@ export interface OpenedBook {
     "layouts": Layout[] | null;
     "layout": Layout;
     "hasCode": boolean;
+
+    /**
+     * CanCopy is false when the text has wrong characters. Then there are no highlights, no search and no copy.
+     */
+    "canCopy": boolean;
+    "highlights": Highlight[] | null;
+    "bookmarks": store$0.Bookmark[] | null;
 
     /**
      * Notice tells why the book opens as printed. It is empty after the first time.

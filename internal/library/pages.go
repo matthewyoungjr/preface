@@ -35,6 +35,24 @@ func (l *Library) PageImage(ctx context.Context, bookID string, number, width in
 	return l.drawer.draw(bookID, filepath.Join(l.dataDir, source), number, width)
 }
 
+// PageText returns the words of a section that are on a printed page, with their places.
+func (l *Library) PageText(ctx context.Context, sectionID string, number int) ([]pdf.Word, error) {
+	bookID, section, err := l.store.LoadSection(ctx, sectionID)
+	if err != nil {
+		return nil, err
+	}
+	source, err := l.store.PageSource(ctx, bookID, number)
+	if err != nil {
+		return nil, err
+	}
+	l.drawer.mutex.Lock()
+	defer l.drawer.mutex.Unlock()
+	if err := l.drawer.open(bookID, filepath.Join(l.dataDir, source)); err != nil {
+		return nil, err
+	}
+	return l.drawer.file.FindWords(number, section.Blocks)
+}
+
 func (d *pageDrawer) draw(bookID, path string, number, width int) ([]byte, error) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()

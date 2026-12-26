@@ -1,10 +1,13 @@
 import { Clipboard } from "@wailsio/runtime";
 import * as Service from "../../../bindings/bookreader/internal/app/service";
 import { Layout } from "../../../bindings/bookreader/internal/library";
-import type { OpenedBook, OpenedEntry, PageBlock } from "../../../bindings/bookreader/internal/library";
+import type { Word } from "../../../bindings/bookreader/internal/importer/pdf";
+import type { Highlight, OpenedBook, OpenedEntry, PageBlock } from "../../../bindings/bookreader/internal/library";
+import type { Bookmark } from "../../../bindings/bookreader/internal/store";
+import type { Span } from "../reader/span";
 
 export { Layout };
-export type { OpenedBook, OpenedEntry, PageBlock };
+export type { Bookmark, Highlight, OpenedBook, OpenedEntry, PageBlock, Word };
 
 /** Remembers the layout for this book. */
 export function saveLayout(bookId: string, layout: string): Promise<void> {
@@ -26,6 +29,32 @@ export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
 /** The HTML of a footnote. Go has cleaned it. */
 export function getNote(bookId: string, key: string): Promise<string> {
   return Service.GetNote(bookId, key);
+}
+
+/** Go takes the quote from the stored text, and leaves out the spaces around it. */
+export function addHighlight(bookId: string, sectionId: string, span: Span, color: string, note: string): Promise<Highlight> {
+  return Service.AddHighlight(bookId, { ...span, sectionId, quote: "" }, color, note);
+}
+
+export function changeHighlight(id: string, color: string, note: string): Promise<void> {
+  return Service.ChangeHighlight(id, color, note);
+}
+
+export function removeHighlight(id: string): Promise<void> {
+  return Service.RemoveHighlight(id);
+}
+
+export function addBookmark(bookId: string, sectionId: string, block: number, offset: number): Promise<Bookmark> {
+  return Service.AddBookmark(bookId, { sectionId, block, offset, quote: "" });
+}
+
+export function removeBookmark(id: string): Promise<void> {
+  return Service.RemoveBookmark(id);
+}
+
+/** The words of a section on a printed page, with their places on it. */
+export async function getPageText(sectionId: string, page: number): Promise<Word[]> {
+  return (await Service.GetPageText(sectionId, page)) ?? [];
 }
 
 /** Go adds the quote from the stored text and saves a moment later. */

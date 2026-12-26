@@ -120,7 +120,7 @@ func TestRemoveBookRemovesItsRows(t *testing.T) {
 	if err := s.AddBook(t.Context(), newBook()); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RemoveBook(t.Context(), "b"); err != nil {
+	if err := s.RemoveBook(t.Context(), "b", false); err != nil {
 		t.Fatal(err)
 	}
 	for _, table := range []string{"books", "sections", "blocks", "toc_entries"} {

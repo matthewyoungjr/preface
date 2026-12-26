@@ -36,6 +36,11 @@ func layoutsOf(b book.Book) []Layout {
 	return []Layout{BookLayout, PrintedLayout}
 }
 
+// canCopy is false when the text is missing or its characters are not certain. A book with many formulas has good text.
+func canCopy(b book.Book) bool {
+	return hasText(b) && (b.Printed == "" || b.Printed == book.ManyFormulas)
+}
+
 func hasText(b book.Book) bool {
 	return slices.ContainsFunc(b.Sections, func(s book.Section) bool {
 		return slices.ContainsFunc(s.Blocks, func(block book.Block) bool { return block.Text != "" })

@@ -33,6 +33,10 @@ type OpenedBook struct {
 	Layouts []Layout `json:"layouts"`
 	Layout  Layout   `json:"layout"`
 	HasCode bool     `json:"hasCode"`
+	// CanCopy is false when the text has wrong characters. Then there are no highlights, no search and no copy.
+	CanCopy    bool             `json:"canCopy"`
+	Highlights []Highlight      `json:"highlights"`
+	Bookmarks  []store.Bookmark `json:"bookmarks"`
 	// Notice tells why the book opens as printed. It is empty after the first time.
 	Notice string `json:"notice"`
 }
@@ -77,6 +81,9 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 	opened := describe(content)
 	opened.ID = bookID
 	opened.Position = content.Find(saved)
+	if err := l.loadMarks(ctx, &opened, content); err != nil {
+		return OpenedBook{}, err
+	}
 	if err := l.setLayout(ctx, &opened, content.Printed); err != nil {
 		return OpenedBook{}, err
 	}
@@ -86,7 +93,7 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 func describe(content book.Book) OpenedBook {
 	opened := OpenedBook{
 		Title: content.Title, Author: content.Author, Language: content.Language,
-		Pages: content.Pages, Layouts: layoutsOf(content),
+		Pages: content.Pages, Layouts: layoutsOf(content), CanCopy: canCopy(content),
 	}
 	starts := make([][]int, len(content.Sections))
 	for i, section := range content.Sections {
@@ -219,12 +226,9 @@ func (l *Library) SavePending(ctx context.Context) error {
 	bookID, place := l.pending.bookID, l.pending.place
 	l.pending.bookID = ""
 
-	owner, section, err := l.store.LoadSection(ctx, place.SectionID)
+	section, err := l.sectionOf(ctx, bookID, place.SectionID)
 	if err != nil {
-		return err
-	}
-	if owner != bookID {
-		return fmt.Errorf("save position: %w in this book", store.ErrNoSection)
+		return fmt.Errorf("save position: %w", err)
 	}
 	return l.store.SavePosition(ctx, bookID, book.NewPosition(section, place.Block, place.Offset), time.Now())
 }

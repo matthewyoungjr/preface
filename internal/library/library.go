@@ -67,11 +67,11 @@ func (l *Library) CoverFile(ctx context.Context, bookID string) (string, error) 
 }
 
 // RemoveBook deletes the app's copy only. The store refuses an unknown id, so the id is safe in a path.
-func (l *Library) RemoveBook(ctx context.Context, bookID string) error {
+func (l *Library) RemoveBook(ctx context.Context, bookID string, withHighlights bool) error {
 	if err := l.SavePending(ctx); err != nil {
 		return err
 	}
-	if err := l.store.RemoveBook(ctx, bookID); err != nil {
+	if err := l.store.RemoveBook(ctx, bookID, withHighlights); err != nil {
 		return err
 	}
 	if err := l.drawer.release(bookID); err != nil {

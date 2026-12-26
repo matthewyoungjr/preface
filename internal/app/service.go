@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"bookreader/internal/book"
+	"bookreader/internal/importer/pdf"
 	"bookreader/internal/library"
 	"bookreader/internal/store"
 )
@@ -31,8 +32,8 @@ func (s *Service) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
 	return s.library.ListBooks(ctx)
 }
 
-func (s *Service) RemoveBook(ctx context.Context, bookID string) error {
-	return s.library.RemoveBook(ctx, bookID)
+func (s *Service) RemoveBook(ctx context.Context, bookID string, withHighlights bool) error {
+	return s.library.RemoveBook(ctx, bookID, withHighlights)
 }
 
 func (s *Service) OpenBook(ctx context.Context, bookID string) (library.OpenedBook, error) {
@@ -45,6 +46,31 @@ func (s *Service) GetSection(ctx context.Context, sectionID string) (library.Sec
 
 func (s *Service) GetNote(ctx context.Context, bookID, key string) (string, error) {
 	return s.library.GetNote(ctx, bookID, key)
+}
+
+// AddHighlight needs no quote. The library takes it from the stored text.
+func (s *Service) AddHighlight(ctx context.Context, bookID string, selected book.Passage, color, note string) (library.Highlight, error) {
+	return s.library.AddHighlight(ctx, bookID, selected, color, note)
+}
+
+func (s *Service) ChangeHighlight(ctx context.Context, id, color, note string) error {
+	return s.library.ChangeHighlight(ctx, id, color, note)
+}
+
+func (s *Service) RemoveHighlight(ctx context.Context, id string) error {
+	return s.library.RemoveHighlight(ctx, id)
+}
+
+func (s *Service) AddBookmark(ctx context.Context, bookID string, place book.Position) (store.Bookmark, error) {
+	return s.library.AddBookmark(ctx, bookID, place)
+}
+
+func (s *Service) RemoveBookmark(ctx context.Context, id string) error {
+	return s.library.RemoveBookmark(ctx, id)
+}
+
+func (s *Service) GetPageText(ctx context.Context, sectionID string, page int) ([]pdf.Word, error) {
+	return s.library.PageText(ctx, sectionID, page)
 }
 
 func (s *Service) SetLayout(ctx context.Context, bookID string, layout library.Layout) error {

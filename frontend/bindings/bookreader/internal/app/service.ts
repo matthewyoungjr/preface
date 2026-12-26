@@ -15,13 +15,35 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as book$0 from "../book/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as pdf$0 from "../importer/pdf/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as library$0 from "../library/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
 
+export function AddBookmark(bookID: string, place: book$0.Position): $CancellablePromise<store$0.Bookmark> {
+    return $Call.ByID(334524077, bookID, place);
+}
+
+/**
+ * AddHighlight needs no quote. The library takes it from the stored text.
+ */
+export function AddHighlight(bookID: string, selected: book$0.Passage, color: string, note: string): $CancellablePromise<library$0.Highlight> {
+    return $Call.ByID(2542587595, bookID, selected, color, note);
+}
+
+export function ChangeHighlight(id: string, color: string, note: string): $CancellablePromise<void> {
+    return $Call.ByID(2131016242, id, color, note);
+}
+
 export function GetNote(bookID: string, key: string): $CancellablePromise<string> {
     return $Call.ByID(314761042, bookID, key);
+}
+
+export function GetPageText(sectionID: string, page: number): $CancellablePromise<pdf$0.Word[] | null> {
+    return $Call.ByID(1437571078, sectionID, page);
 }
 
 export function GetSection(sectionID: string): $CancellablePromise<library$0.SectionContent> {
@@ -51,8 +73,16 @@ export function OpenLink(address: string): $CancellablePromise<void> {
     return $Call.ByID(3588191322, address);
 }
 
-export function RemoveBook(bookID: string): $CancellablePromise<void> {
-    return $Call.ByID(2150482803, bookID);
+export function RemoveBook(bookID: string, withHighlights: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2150482803, bookID, withHighlights);
+}
+
+export function RemoveBookmark(id: string): $CancellablePromise<void> {
+    return $Call.ByID(2412807302, id);
+}
+
+export function RemoveHighlight(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1884790658, id);
 }
 
 /**

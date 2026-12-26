@@ -5,24 +5,36 @@
   interface Props {
     faded: boolean;
     open: Panel | undefined;
+    /** True when the pages on screen have a bookmark. */
+    bookmarked: boolean;
     onfocus: () => void;
     ontoggle: (panel: Panel) => void;
+    onbookmark: () => void;
     onclose: () => void;
   }
 
-  let { faded, open, onfocus, ontoggle, onclose }: Props = $props();
-  let contentsButton: HTMLButtonElement;
+  let { faded, open, bookmarked, onfocus, ontoggle, onbookmark, onclose }: Props = $props();
+  let sideButton: HTMLButtonElement;
   let settingsButton: HTMLButtonElement;
 
   export function focusButton(panel: Panel) {
-    (panel === "contents" ? contentsButton : settingsButton).focus();
+    (panel === "side" ? sideButton : settingsButton).focus();
   }
 </script>
 
 <header class={{ faded }} onfocusin={onfocus}>
   <button type="button" onclick={onclose}><Icon name="back" />Library</button>
-  <button type="button" aria-label="Contents" aria-expanded={open === "contents"} bind:this={contentsButton} onclick={() => ontoggle("contents")}>
+  <button
+    type="button"
+    aria-label="Contents and notes"
+    aria-expanded={open === "side"}
+    bind:this={sideButton}
+    onclick={() => ontoggle("side")}
+  >
     <Icon name="contents" />
+  </button>
+  <button type="button" class="bookmark" aria-label="Bookmark this page" aria-pressed={bookmarked} onclick={onbookmark}>
+    <Icon name="bookmark" filled={bookmarked} />
   </button>
   <button
     type="button"
@@ -73,8 +85,11 @@
     cursor: default;
   }
 
-  .settings {
+  .bookmark {
     margin-left: auto;
+  }
+
+  .settings {
     font: 18px/1 var(--book-font);
   }
 
@@ -82,7 +97,7 @@
     color: var(--ink);
   }
 
-  button[aria-expanded="true"] {
+  button:is([aria-expanded="true"], [aria-pressed="true"]) {
     color: var(--accent);
   }
 </style>

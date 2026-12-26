@@ -20,8 +20,7 @@
   $effect(() => list.children[current]?.scrollIntoView({ block: "nearest" }));
 </script>
 
-<nav aria-labelledby="contents-title">
-  <h2 id="contents-title">Contents</h2>
+<nav aria-label="Contents">
   {#if entries.length === 0}
     <p>This book has no table of contents.</p>
   {/if}
@@ -37,24 +36,10 @@
 </nav>
 
 <style>
-  nav {
-    flex: none;
-    overflow-y: auto;
-    width: 296px;
-    padding: 16px 12px 24px;
-    border-right: 1px solid var(--line);
-  }
-
-  h2,
   p {
-    padding: 0 16px 20px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  p {
+    padding: 8px 16px;
     color: var(--secondary-text);
-    font-weight: 400;
+    font-size: 13px;
   }
 
   ul {

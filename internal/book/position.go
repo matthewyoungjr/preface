@@ -32,21 +32,33 @@ func NewPosition(section Section, block, offset int) Position {
 // Find returns where a saved position is now. It tries the same place, then the quote
 // in the same section, then the quote in the book, then the start of the section.
 func (b Book) Find(p Position) Position {
+	if found, ok := b.find(p); ok {
+		return found
+	}
+	return b.start(b.sectionIndex(p.SectionID))
+}
+
+func (b Book) find(p Position) (Position, bool) {
 	index := b.sectionIndex(p.SectionID)
 	if index >= 0 && b.Sections[index].matches(p) {
-		return p
+		return p, true
 	}
 	if index >= 0 {
 		if found, ok := b.Sections[index].findQuote(p); ok {
-			return found
+			return found, true
 		}
 	}
 	for _, section := range b.Sections {
 		if found, ok := section.findQuote(p); ok {
-			return found
+			return found, true
 		}
 	}
-	return b.start(index)
+	// A new conversion can split the block of the quote.
+	passage, ok := b.FindPassage(Passage{SectionID: p.SectionID, StartBlock: p.Block, Quote: p.Quote})
+	if !ok {
+		return Position{}, false
+	}
+	return NewPosition(b.Sections[b.sectionIndex(passage.SectionID)], passage.StartBlock, passage.StartOffset), true
 }
 
 // start returns the start of a section, or of the book when the section is gone.
@@ -92,12 +104,15 @@ func distance(a, b int) int {
 // FindFrom returns where a position of an older conversion is in this one.
 // When the quote is not there, the printed page is closer than the start of the section.
 func (b Book) FindFrom(old Book, p Position) Position {
-	found := b.Find(p)
+	found, ok := b.find(p)
 	page := old.pageAt(p)
-	if page == 0 || p.Quote != "" && found.Quote == p.Quote {
+	switch {
+	case ok && (p.Quote != "" || page == 0):
 		return found
+	case page > 0:
+		return b.findPage(page)
 	}
-	return b.findPage(page)
+	return b.Find(p)
 }
 
 // pageAt returns the printed page of a position, or 0.

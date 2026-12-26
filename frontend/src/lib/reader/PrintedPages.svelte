@@ -1,12 +1,19 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { pageAddress } from "../api/reader";
+  import { getPageText, pageAddress, type Word } from "../api/reader";
   import { settings } from "../ui/settings.svelte";
+  import PageText from "./PageText.svelte";
   import { gap, pagesInWidth } from "./pages";
   import { border, fit, layOutPrinted, pageSpace, type Size } from "./printed";
   import type { Reading } from "./reading.svelte";
 
-  let { reading, sizes }: { reading: Reading; sizes: Size[] } = $props();
+  interface Props {
+    reading: Reading;
+    sizes: Size[];
+    ontext: () => void;
+  }
+
+  let { reading, sizes, ontext }: Props = $props();
 
   // Go draws a page again for each new width, so wait until the window keeps its size.
   const settleDelay = 150;
@@ -15,6 +22,8 @@
   let height = $state(0);
   let drawnArea = $state.raw<Size>();
   let track: HTMLElement;
+  // The text of each page that was on screen, by page number.
+  let texts = $state.raw<Record<number, Word[]>>({});
 
   const visible = $derived(pagesInWidth(width, settings.pages));
   const step = $derived((width + gap) / visible);
@@ -48,6 +57,21 @@
     }
   });
 
+  $effect(() => {
+    if (reading.book.canCopy) {
+      shown.filter((page) => !untrack(() => texts)[page]).forEach(loadText);
+    }
+  });
+
+  async function loadText(page: number) {
+    try {
+      const words = await getPageText(range.id, page);
+      texts = { ...texts, [page]: words };
+    } catch (error) {
+      console.error("load page text", error);
+    }
+  }
+
   function numbersAround(page: number): number[] {
     return Array.from({ length: visible * 3 }, (_, i) => page - visible + i).filter((n) => n >= 1 && n <= sizes.length);
   }
@@ -60,10 +84,14 @@
     return pageAddress(reading.book.id, page, Math.round(width * devicePixelRatio));
   }
 
+  function sizeOf(page: number): Size {
+    return fit(sizes[page - 1], pageSpace({ width, height }, visible));
+  }
+
   /** Two pages stand next to each other, like an open book. One page stands in the middle. */
   function style(page: number): string {
     const space = pageSpace({ width, height }, visible);
-    const size = fit(sizes[page - 1], space);
+    const size = sizeOf(page);
     const room = space.width - size.width;
     const isLeft = (page - first) % 2 === 0;
     const inset = visible === 1 ? room / 2 : isLeft ? room : 0;
@@ -76,7 +104,12 @@
   <div class="track" bind:this={track}>
     {#if drawnArea && reading.pages}
       {#each shown as page (page)}
-        <img src={address(page)} alt="Page {page}" style={style(page)} draggable="false" />
+        <div class="page" style={style(page)}>
+          <img src={address(page)} alt="Page {page}" draggable="false" />
+          {#if texts[page]}
+            <PageText words={texts[page]} size={sizeOf(page)} ondraw={ontext} />
+          {/if}
+        </div>
       {/each}
     {/if}
   </div>
@@ -100,11 +133,17 @@
     }
   }
 
-  img {
-    --default-contextmenu: hide;
+  .page {
     position: absolute;
     box-sizing: content-box;
     border: 1px solid var(--line);
+  }
+
+  img {
+    --default-contextmenu: hide;
+    display: block;
+    width: 100%;
+    height: 100%;
     background: var(--panel);
     /* A white page is too bright at night. */
     filter: brightness(var(--page-brightness));

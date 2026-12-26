@@ -11,13 +11,14 @@
   let { book, onclose }: Props = $props();
   let dialog: HTMLDialogElement;
   let failed = $state(false);
+  let withHighlights = $state(false);
 
   // A modal dialog keeps the focus inside, closes on Escape and then returns the focus.
   $effect(() => dialog.showModal());
 
   async function remove() {
     try {
-      await library.remove(book.id);
+      await library.remove(book.id, withHighlights);
       dialog.close();
     } catch (error) {
       console.error("remove book", error);
@@ -29,6 +30,7 @@
 <dialog bind:this={dialog} {onclose} aria-labelledby="remove-title">
   <h2 id="remove-title">Remove {book.title}?</h2>
   <p>The app deletes its copy of the book. Your original file isn't touched.</p>
+  <label><input type="checkbox" bind:checked={withHighlights} />Also delete my highlights and notes</label>
   {#if failed}
     <p class="failed" role="alert">The book couldn't be removed. Try again.</p>
   {/if}
@@ -61,6 +63,20 @@
 
   p {
     color: var(--secondary-text);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0 0 0 4px;
+    accent-color: var(--accent);
   }
 
   .failed {

@@ -89,7 +89,7 @@
     <!-- The handlers catch events from the links and wide blocks inside, which the keyboard can reach. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-      class={["book-text", { ready: reading.pages }]}
+      class={["book-text", { ready: reading.pages, locked: !reading.book.canCopy }]}
       lang={language || undefined}
       bind:this={flow}
       onfocusin={handleFocus}
@@ -98,7 +98,7 @@
     >
       {#each reading.blocks as block (block)}
         {#if block.kind === "code"}
-          <Listing {block} onenlarge={() => onenlarge(block)} />
+          <Listing {block} canCopy={reading.book.canCopy} onenlarge={() => onenlarge(block)} />
         {:else if block.html.startsWith("<figure")}
           <Figure {block} onenlarge={() => onenlarge(block)} />
         {:else}
@@ -121,6 +121,12 @@
 
   .book-text {
     visibility: hidden;
+  }
+
+  /* A selection would copy wrong characters. */
+  .locked {
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .ready {

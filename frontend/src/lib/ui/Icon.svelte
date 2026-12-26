@@ -3,12 +3,13 @@
     back: "M10 3 5 8l5 5",
     forward: "m6 3 5 5-5 5",
     contents: "M2 4h12M2 8h12M2 12h8",
+    bookmark: "M4.4 2.4h7.2v11.2L8 10.9l-3.6 2.7z",
   };
 
-  let { name }: { name: keyof typeof paths } = $props();
+  let { name, filled = false }: { name: keyof typeof paths; filled?: boolean } = $props();
 </script>
 
-<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={paths[name]} /></svg>
+<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class={{ filled }} d={paths[name]} /></svg>
 
 <style>
   path {
@@ -17,5 +18,9 @@
     stroke-width: 1.4;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .filled {
+    fill: currentColor;
   }
 </style>

@@ -59,6 +59,8 @@ type NewContent struct {
 	Content   book.Book
 	// Position is where the reader was, in the new text. It is nil for a book that was never read.
 	Position *book.Position
+	// Bookmarks are the ones of the book, with their places in the new text.
+	Bookmarks []Bookmark
 }
 
 // ReplaceContent stores the new text, or changes nothing. It calls moveFiles just before it commits.
@@ -79,6 +81,13 @@ func (s *Store) ReplaceContent(ctx context.Context, n NewContent, moveFiles func
 	if n.Position != nil {
 		if err := savePosition(ctx, tx, n.BookID, *n.Position, time.Now()); err != nil {
 			return err
+		}
+	}
+	for _, b := range n.Bookmarks {
+		_, err := tx.ExecContext(ctx, "UPDATE bookmarks SET section_id = ?, block_ordinal = ?, char_offset = ?, quote = ? WHERE id = ?",
+			b.SectionID, b.Block, b.Offset, b.Quote, b.ID)
+		if err != nil {
+			return fmt.Errorf("move bookmark: %w", err)
 		}
 	}
 	if err := moveFiles(); err != nil {

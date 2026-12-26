@@ -10,8 +10,8 @@ export async function listBooks(): Promise<BookSummary[]> {
   return (await Service.ListBooks()) ?? [];
 }
 
-export function removeBook(id: string): Promise<void> {
-  return Service.RemoveBook(id);
+export function removeBook(id: string, withHighlights: boolean): Promise<void> {
+  return Service.RemoveBook(id, withHighlights);
 }
 
 /** Starts the import of one file. Cancel the promise to stop it. */

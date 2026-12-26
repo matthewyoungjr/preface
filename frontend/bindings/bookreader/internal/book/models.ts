@@ -24,6 +24,22 @@ export interface PageSize {
 }
 
 /**
+ * Passage is a piece of text in one section, such as a highlight.
+ */
+export interface Passage {
+    "sectionId": string;
+    "startBlock": number;
+    "startOffset": number;
+    "endBlock": number;
+    "endOffset": number;
+
+    /**
+     * Quote is the text of the passage, with a line break between two blocks.
+     */
+    "quote": string;
+}
+
+/**
  * Position is a place in a book that survives changes of font, window and converter.
  */
 export interface Position {

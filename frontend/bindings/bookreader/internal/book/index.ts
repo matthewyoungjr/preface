@@ -7,5 +7,6 @@ export {
 
 export type {
     PageSize,
+    Passage,
     Position
 } from "./models.js";

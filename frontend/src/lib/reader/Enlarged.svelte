@@ -3,7 +3,7 @@
   import CopyButton from "./CopyButton.svelte";
   import PlainButton from "./PlainButton.svelte";
 
-  let { block, onclose }: { block: PageBlock; onclose: () => void } = $props();
+  let { block, canCopy, onclose }: { block: PageBlock; canCopy: boolean; onclose: () => void } = $props();
 
   let dialog: HTMLDialogElement;
   let content = $state<HTMLElement>();
@@ -21,7 +21,7 @@
 <dialog class={{ code: isCode }} bind:this={dialog} {onclose} aria-label={isCode ? "Enlarged code" : "Enlarged figure"}>
   <header>
     <p>{isCode ? block.language || "Code" : caption}</p>
-    {#if isCode}
+    {#if isCode && canCopy}
       <CopyButton text={() => content!.textContent} />
     {/if}
     <PlainButton onclick={() => dialog.close()}>Back to page</PlainButton>

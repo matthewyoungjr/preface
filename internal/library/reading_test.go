@@ -184,7 +184,7 @@ func TestRemoveBookClosesItsPDF(t *testing.T) {
 	if _, err := l.PageImage(t.Context(), id, 4, 100); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.RemoveBook(t.Context(), id); err != nil {
+	if err := l.RemoveBook(t.Context(), id, false); err != nil {
 		t.Fatal(err)
 	}
 	if l.drawer.file != nil {

@@ -3,14 +3,16 @@
   import CopyButton from "./CopyButton.svelte";
   import PlainButton from "./PlainButton.svelte";
 
-  let { block, onenlarge }: { block: PageBlock; onenlarge: () => void } = $props();
+  let { block, canCopy, onenlarge }: { block: PageBlock; canCopy: boolean; onenlarge: () => void } = $props();
   let code: HTMLElement;
 </script>
 
 <div class="listing" data-frame>
   <div class="top">
     <span>{block.language || "Code"}</span>
-    <CopyButton text={() => code.textContent} />
+    {#if canCopy}
+      <CopyButton text={() => code.textContent} />
+    {/if}
     <PlainButton onclick={onenlarge}>Enlarge</PlainButton>
   </div>
   <!-- Go has cleaned this HTML. -->

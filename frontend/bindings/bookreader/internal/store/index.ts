@@ -3,5 +3,6 @@
 
 export type {
     BookSummary,
+    Bookmark,
     Settings
 } from "./models.js";

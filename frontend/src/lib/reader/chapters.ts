@@ -35,6 +35,12 @@ export function minutesLeft(chapter: Chapter, character: number): number {
   return Math.max(1, Math.ceil(left / charactersPerWord / wordsPerMinute));
 }
 
+/** Returns the title of the contents entry that a place belongs to. Section is an index. */
+export function chapterTitle(contents: (Entry & { section: number; block: number; title: string })[], section: number, block: number): string {
+  const entry = contents.findLast((entry) => entry.section < section || (entry.section === section && entry.block <= block));
+  return entry?.title ?? "";
+}
+
 /** Returns the index of the contents entry that the character belongs to, or -1 before the first one. */
 export function entryAt(contents: Entry[], character: number): number {
   return contents.findLastIndex((entry) => entry.start <= character);

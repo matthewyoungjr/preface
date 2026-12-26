@@ -50,7 +50,14 @@
   --ink: #1c2326;
   --secondary-text: #5b666b;
   --line: #dae0e2;
-  --highlight: #cfe6f2;
+  /* These are transparent, because they also lie on page images. Blue on the background gives the highlight colour of the design. */
+  --mark-blue: rgb(35 146 206 / 20%);
+  --mark-amber: rgb(226 160 30 / 32%);
+  --mark-rose: rgb(216 80 110 / 26%);
+  --selection: rgb(40 140 200 / 40%);
+  --mark-blue-button: #5fb0dc;
+  --mark-amber-button: #e2ae45;
+  --mark-rose-button: #de7f97;
   --accent: #1f5f8b;
   --danger: #a33327;
   --code-background: #eef2f3;
@@ -71,7 +78,6 @@
   --ink: #1e2726;
   --secondary-text: #465250;
   --line: #bfcac8;
-  --highlight: #b2d2dd;
   --accent: #1b5175;
   --danger: #8f2a1f;
   --code-background: #d0d9d8;
@@ -88,7 +94,7 @@
   --ink: #cbd3d5;
   --secondary-text: #94a0a4;
   --line: #30393d;
-  --highlight: #23465a;
+  --mark-blue: rgb(70 177 239 / 30%);
   --accent: #8fc1e0;
   --danger: #f0978a;
   --code-background: #1e2528;
@@ -155,4 +161,21 @@ ul {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The CSS Custom Highlight API paints these. The text itself gets no new elements. */
+::highlight(mark-blue) {
+  background-color: var(--mark-blue);
+}
+
+::highlight(mark-amber) {
+  background-color: var(--mark-amber);
+}
+
+::highlight(mark-rose) {
+  background-color: var(--mark-rose);
+}
+
+::highlight(picked) {
+  background-color: var(--selection);
 }

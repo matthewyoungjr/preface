@@ -14,9 +14,9 @@ class Library {
     }
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, withHighlights: boolean): Promise<void> {
     try {
-      await removeBook(id);
+      await removeBook(id, withHighlights);
     } finally {
       await this.load();
     }

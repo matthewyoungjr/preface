@@ -22,6 +22,23 @@ export class Reading {
     this.book = book;
   }
 
+  get sectionId(): string {
+    return this.#ids[this.section];
+  }
+
+  /** The first place on screen, or the one that the reader went to. */
+  get place(): Place {
+    return this.#place;
+  }
+
+  isOnScreen(sectionId: string, place: Place): boolean {
+    if (!this.pages || sectionId !== this.sectionId) {
+      return false;
+    }
+    const page = this.pages.pageOf(place);
+    return page >= this.page && page < this.page + this.pages.visible;
+  }
+
   /** The number of characters before the current place, in the whole book. */
   get character(): number {
     return this.#characterAt(this.#place);
@@ -82,9 +99,8 @@ export class Reading {
     if (!this.pages) {
       return;
     }
-    const page = this.pages.pageOf(place);
-    if (page < this.page || page >= this.page + this.pages.visible) {
-      this.#turnTo(page);
+    if (!this.isOnScreen(this.sectionId, place)) {
+      this.#turnTo(this.pages.pageOf(place));
     }
   }
 

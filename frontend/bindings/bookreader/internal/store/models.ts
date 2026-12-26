@@ -19,6 +19,22 @@ export interface BookSummary {
     "chapter": string;
 }
 
+export interface Bookmark {
+    "id": string;
+    "sectionId": string;
+    "block": number;
+
+    /**
+     * Offset counts Unicode code points in Block.Text.
+     */
+    "offset": number;
+
+    /**
+     * Quote is the text at the position. It finds the place again after a new conversion.
+     */
+    "quote": string;
+}
+
 /**
  * Settings apply to every book. The database refuses a value that is not listed here.
  */

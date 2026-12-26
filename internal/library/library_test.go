@@ -24,7 +24,7 @@ func TestRemoveBook(t *testing.T) {
 	}
 
 	for _, unknown := range []string{"", ".", "..", "../..", "unknown"} {
-		if err := l.RemoveBook(t.Context(), unknown); !errors.Is(err, store.ErrNoBook) {
+		if err := l.RemoveBook(t.Context(), unknown, false); !errors.Is(err, store.ErrNoBook) {
 			t.Errorf("remove %q: got %v", unknown, err)
 		}
 	}
@@ -32,7 +32,7 @@ func TestRemoveBook(t *testing.T) {
 		t.Fatal("an unknown id removed files")
 	}
 
-	if err := l.RemoveBook(t.Context(), id); err != nil {
+	if err := l.RemoveBook(t.Context(), id, false); err != nil {
 		t.Fatal(err)
 	}
 	if left := bookFiles(t, l); len(left) != 0 {

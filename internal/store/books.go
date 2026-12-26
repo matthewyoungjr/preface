@@ -217,18 +217,41 @@ func (s *Store) PageSource(ctx context.Context, bookID string, page int) (string
 	return path, nil
 }
 
-// RemoveBook deletes the book with its sections, contents and position.
-func (s *Store) RemoveBook(ctx context.Context, id string) error {
-	result, err := s.db.ExecContext(ctx, "DELETE FROM books WHERE id = ?", id)
+// RemoveBook deletes the book with its sections, contents, position and bookmarks. Highlights stay unless withHighlights is true.
+func (s *Store) RemoveBook(ctx context.Context, id string, withHighlights bool) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("remove book: %w", err)
+		return fmt.Errorf("begin: %w", err)
 	}
-	removed, err := result.RowsAffected()
+	// After a commit, this does nothing.
+	defer tx.Rollback()
+
+	if withHighlights {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM highlights WHERE book_id = ?", id); err != nil {
+			return fmt.Errorf("remove highlights: %w", err)
+		}
+	}
+	result, err := tx.ExecContext(ctx, "DELETE FROM books WHERE id = ?", id)
+	if err := checkChanged(result, err, "remove book", ErrNoBook); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit removal: %w", err)
+	}
+	return nil
+}
+
+// checkChanged returns missing when a statement found no row to change.
+func checkChanged(result sql.Result, err error, action string, missing error) error {
 	if err != nil {
-		return fmt.Errorf("remove book: %w", err)
+		return fmt.Errorf("%s: %w", action, err)
 	}
-	if removed == 0 {
-		return ErrNoBook
+	count, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%s: %w", action, err)
+	}
+	if count == 0 {
+		return missing
 	}
 	return nil
 }

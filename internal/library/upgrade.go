@@ -76,14 +76,16 @@ func (l *Library) convertAgain(ctx context.Context, bookID string) (err error) {
 }
 
 func (l *Library) replace(ctx context.Context, bookID, workDir string, version int, content book.Book) error {
-	place, err := l.placeIn(ctx, bookID, &content)
-	if err != nil {
-		return err
+	for i := range content.Sections {
+		content.Sections[i].ID = store.SectionID(bookID, i)
 	}
 	folder := filepath.Join("books", bookID)
-	next := store.NewContent{BookID: bookID, Converter: version, Content: content, Position: place}
+	next := store.NewContent{BookID: bookID, Converter: version, Content: content}
 	if content.Cover != "" {
 		next.CoverPath = filepath.Join(folder, "images", content.Cover)
+	}
+	if err := l.movePlaces(ctx, &next); err != nil {
+		return err
 	}
 	images := imageSwap{current: filepath.Join(l.dataDir, folder, "images"), next: filepath.Join(workDir, "images"), old: filepath.Join(workDir, "old")}
 	if err := l.store.ReplaceContent(ctx, next, images.do); err != nil {
@@ -92,24 +94,33 @@ func (l *Library) replace(ctx context.Context, bookID, workDir string, version i
 	return nil
 }
 
-// placeIn returns where the reader is in the new text, or nil for a book that was never read.
-func (l *Library) placeIn(ctx context.Context, bookID string, content *book.Book) (*book.Position, error) {
+// movePlaces finds the reading place and the bookmarks in the new text.
+// Highlights need no move, because OpenBook finds each of them by its whole quote.
+func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error {
 	if err := l.SavePending(ctx); err != nil {
-		return nil, err
+		return err
 	}
-	saved, isRead, err := l.store.Position(ctx, bookID)
-	if err != nil || !isRead {
-		return nil, err
-	}
-	old, err := l.store.LoadText(ctx, bookID)
+	saved, isRead, err := l.store.Position(ctx, next.BookID)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	for i := range content.Sections {
-		content.Sections[i].ID = store.SectionID(bookID, i)
+	bookmarks, err := l.store.Bookmarks(ctx, next.BookID)
+	if err != nil {
+		return err
 	}
-	place := content.FindFrom(old, saved)
-	return &place, nil
+	old, err := l.store.LoadText(ctx, next.BookID)
+	if err != nil {
+		return err
+	}
+	if isRead {
+		place := next.Content.FindFrom(old, saved)
+		next.Position = &place
+	}
+	for _, b := range bookmarks {
+		b.Position = next.Content.FindFrom(old, b.Position)
+		next.Bookmarks = append(next.Bookmarks, b)
+	}
+	return nil
 }
 
 // imageSwap puts the new images of a book in the place of the old ones.

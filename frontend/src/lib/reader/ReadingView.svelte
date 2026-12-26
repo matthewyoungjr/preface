@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { getNote, Layout, openLink, saveLayout, type OpenedBook, type PageBlock } from "../api/reader";
+  import { getNote, Layout, openLink, saveLayout, type Highlight, type OpenedBook, type PageBlock } from "../api/reader";
   import Icon from "../ui/Icon.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt } from "./chapters";
@@ -8,33 +8,50 @@
   import Enlarged from "./Enlarged.svelte";
   import Footer from "./Footer.svelte";
   import Footnote from "./Footnote.svelte";
+  import HighlightPopup from "./HighlightPopup.svelte";
+  import MarkedText, { type Picked } from "./MarkedText.svelte";
+  import { Marks } from "./marks.svelte";
+  import Notes from "./Notes.svelte";
   import Notice from "./Notice.svelte";
   import type { Panel } from "./panel";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
+  import SidePanel from "./SidePanel.svelte";
   import TextSettings from "./TextSettings.svelte";
   import Toolbar from "./Toolbar.svelte";
 
   let { book, onclose }: { book: OpenedBook; onclose: () => void } = $props();
 
   const reading = new Reading(untrack(() => book));
-  const contents = $derived(book.contents ?? []);
+  const marks = new Marks(untrack(() => book));
+  const entries = $derived(book.contents ?? []);
 
   // Only one panel is open at a time.
   let panel = $state<Panel>();
   let layout = $state(untrack(() => book.layout));
   let notice = $state(untrack(() => book.notice));
   let enlarged = $state.raw<PageBlock>();
-  let footnote = $state.raw<{ html: string; mark: HTMLElement }>();
+  // Only one pop-up is open at a time. The focus goes back to the element that opened it.
+  let footnote = $state.raw<{ html: string; anchor: DOMRect }>();
+  let picked = $state.raw<Picked>();
+  let opener = $state.raw<HTMLElement>();
+  // The highlight that the Notes list wants to edit.
+  let wanted = $state.raw<Highlight>();
+  let highlightPopup = $state<HighlightPopup>();
+  let pageTexts = $state(0);
   let toolbarFaded = $state(false);
   let toolbar: Toolbar;
+
+  const highlights = $derived(marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
+  const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
+  const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
   $effect(() => void reading.open());
 
   function turn(step: 1 | -1) {
     toolbarFaded = true;
     notice = "";
-    footnote = undefined;
+    closePopup();
     void (step === 1 ? reading.next() : reading.previous());
   }
 
@@ -45,15 +62,75 @@
 
   async function openNote(key: string, mark: HTMLElement) {
     try {
-      footnote = { html: await getNote(book.id, key), mark };
+      const html = await getNote(book.id, key);
+      closePopup();
+      footnote = { html, anchor: mark.getBoundingClientRect() };
+      opener = mark;
     } catch (error) {
       console.error("open note", error);
     }
   }
 
-  function closeNote() {
-    footnote?.mark.focus({ preventScroll: true });
+  function openHighlight(next: Picked) {
     footnote = undefined;
+    picked = next;
+    opener = wanted && opener;
+    wanted = undefined;
+  }
+
+  /** Goes to a highlight from the Notes list, and opens it there. */
+  function editHighlight(highlight: Highlight) {
+    closePopup();
+    opener = document.activeElement as HTMLElement;
+    wanted = highlight;
+    goTo(highlight.sectionId, highlight.startBlock, highlight.startOffset);
+  }
+
+  /** A changed note of an existing highlight is saved. A new highlight needs a colour first. */
+  function closePopup() {
+    if (highlightPopup?.hasNewNote()) {
+      highlightPopup.save();
+    }
+    footnote = picked = undefined;
+  }
+
+  function closeWithKeyboard() {
+    opener?.focus({ preventScroll: true });
+    getSelection()?.removeAllRanges();
+    closePopup();
+  }
+
+  async function saveHighlight(color: string, note: string) {
+    const { span, highlight } = picked!;
+    const { sectionId } = reading;
+    picked = undefined;
+    opener?.focus({ preventScroll: true });
+    getSelection()?.removeAllRanges();
+    await tryToSave(highlight ? marks.change(highlight.id, color, note) : marks.highlight(sectionId, span, color, note));
+  }
+
+  function removeHighlight() {
+    const { highlight } = picked!;
+    picked = undefined;
+    void tryToSave(marks.removeHighlight(highlight!.id));
+  }
+
+  function toggleBookmark() {
+    const saved = bookmarksOnScreen.map((b) => marks.removeBookmark(b.id));
+    void tryToSave(saved.length > 0 ? Promise.all(saved) : marks.bookmark(reading.sectionId, reading.place));
+  }
+
+  async function tryToSave(change: Promise<unknown>) {
+    try {
+      await change;
+    } catch (error) {
+      console.error("save mark", error);
+      notice = "This change couldn’t be saved. Try again.";
+    }
+  }
+
+  function goTo(sectionId: string, block: number, offset: number) {
+    void reading.goTo(book.sections!.findIndex((section) => section.id === sectionId), { block, offset });
   }
 
   function changeLayout(next: string) {
@@ -63,10 +140,11 @@
     saveLayout(book.id, layout).catch((error) => console.error("save layout", error));
   }
 
-  /** Radio buttons use the arrow keys, and an enlarged figure covers the pages. */
+  /** Radio buttons use the arrow keys, shift changes a selection, and an enlarged figure covers the pages. */
   function isForPages(event: KeyboardEvent) {
-    const isShortcut = event.metaKey || event.ctrlKey || event.altKey;
-    return !event.defaultPrevented && !isShortcut && !enlarged && !(event.target instanceof HTMLInputElement && event.key !== "Escape");
+    const isShortcut = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
+    const isField = event.target instanceof Element && event.target.matches("input, textarea") && event.key !== "Escape";
+    return !event.defaultPrevented && !isShortcut && !enlarged && !isField;
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -82,8 +160,8 @@
       case event.key === "ArrowLeft":
         turn(-1);
         break;
-      case event.key === "Escape" && footnote !== undefined:
-        closeNote();
+      case event.key === "Escape" && (footnote || picked) !== undefined:
+        closeWithKeyboard();
         break;
       case event.key === "Escape" && panel !== undefined:
         closePanel();
@@ -107,14 +185,14 @@
     if (target.closest("[role='dialog']")) {
       return;
     }
-    footnote = undefined;
+    closePopup();
     if (panel === "settings" && !target.closest("header")) {
       panel = undefined;
     }
   }
 
   function followLink(href: string) {
-    footnote = undefined;
+    closePopup();
     const inside = /^#(\d+)\.(\d+)$/.exec(href);
     if (inside) {
       void reading.goTo(Number(inside[1]), { block: Number(inside[2]), offset: 0 });
@@ -124,27 +202,36 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={() => (footnote = undefined)} />
+<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={closePopup} />
 
 <div class="reader">
   <Toolbar
     bind:this={toolbar}
     faded={toolbarFaded && panel !== "settings"}
     open={panel}
+    bookmarked={bookmarksOnScreen.length > 0}
     onfocus={() => (toolbarFaded = false)}
     ontoggle={(button) => (panel = panel === button ? undefined : button)}
+    onbookmark={toggleBookmark}
     {onclose}
   />
   {#if panel === "settings"}
     <TextSettings layouts={book.layouts ?? []} {layout} hasCode={book.hasCode} onlayout={changeLayout} />
   {/if}
   <div class="middle">
-    {#if panel === "contents"}
-      <Contents
-        entries={contents}
-        current={entryAt(contents, reading.character)}
-        onselect={(entry) => void reading.goTo(entry.section, { block: entry.block, offset: 0 })}
-      />
+    {#if panel === "side"}
+      <SidePanel>
+        {#snippet contents()}
+          <Contents
+            {entries}
+            current={entryAt(entries, reading.character)}
+            onselect={(entry) => void reading.goTo(entry.section, { block: entry.block, offset: 0 })}
+          />
+        {/snippet}
+        {#snippet notes()}
+          <Notes {book} {marks} ongo={goTo} onedit={editHighlight} onremove={tryToSave} />
+        {/snippet}
+      </SidePanel>
     {/if}
     <main>
       <button type="button" class="previous" aria-label="Previous page" onclick={() => turn(-1)}>
@@ -152,10 +239,14 @@
       </button>
       {#if reading.failed}
         <p role="alert">This chapter couldn't be loaded. Go back to the library and open the book again.</p>
-      {:else if layout === Layout.PrintedLayout}
-        <PrintedPages {reading} sizes={book.pages ?? []} />
       {:else}
-        <BookText {reading} language={book.language} onlink={followLink} onnote={openNote} onenlarge={(block) => (enlarged = block)} />
+        <MarkedText {highlights} picked={picked?.span} wanted={wantedHere} version={[reading.blocks, reading.pages, pageTexts]} onpick={openHighlight}>
+          {#if layout === Layout.PrintedLayout}
+            <PrintedPages {reading} sizes={book.pages ?? []} ontext={() => pageTexts++} />
+          {:else}
+            <BookText {reading} language={book.language} onlink={followLink} onnote={openNote} onenlarge={(block) => (enlarged = block)} />
+          {/if}
+        </MarkedText>
       {/if}
       {#if notice}
         <Notice text={notice} />
@@ -168,10 +259,21 @@
   <Footer {reading} />
 </div>
 {#if footnote}
-  <Footnote html={footnote.html} anchor={footnote.mark.getBoundingClientRect()} onlink={followLink} onclose={closeNote} />
+  <Footnote {...footnote} onlink={followLink} onclose={closeWithKeyboard} />
+{/if}
+{#if picked}
+  <HighlightPopup
+    bind:this={highlightPopup}
+    anchor={picked.anchor}
+    text={picked.text}
+    highlight={picked.highlight}
+    takesFocus={opener !== undefined}
+    onsave={saveHighlight}
+    onremove={removeHighlight}
+  />
 {/if}
 {#if enlarged}
-  <Enlarged block={enlarged} onclose={() => (enlarged = undefined)} />
+  <Enlarged block={enlarged} canCopy={book.canCopy} onclose={() => (enlarged = undefined)} />
 {/if}
 
 <style>

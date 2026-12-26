@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // assembler joins the pages. It keeps only the drafts that can still continue on the next page.

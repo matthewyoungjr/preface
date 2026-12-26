@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"sync"
 
-	"bookreader/internal/importer"
-	"bookreader/internal/importer/pdf"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/importer/pdf"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 // Library keeps book files in its data folder and everything else in the store.

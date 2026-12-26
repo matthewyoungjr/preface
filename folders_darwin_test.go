@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 // addLibrary makes a data folder with a real database and one book file.

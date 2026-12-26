@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 func TestFindWords(t *testing.T) {

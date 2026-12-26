@@ -3,7 +3,7 @@ package library
 import (
 	"context"
 
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 func (l *Library) Settings(ctx context.Context) (store.Settings, error) {

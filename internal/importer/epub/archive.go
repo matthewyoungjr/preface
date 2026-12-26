@@ -8,7 +8,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
-	"bookreader/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/importer"
 )
 
 // archive reads files from the EPUB and counts every unpacked byte.

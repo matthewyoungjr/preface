@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/url"
 
-	"bookreader/internal/book"
-	"bookreader/internal/importer/pdf"
-	"bookreader/internal/library"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/importer/pdf"
+	"github.com/matthewyoungjr/quire/internal/library"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 // Service is what the frontend can call.

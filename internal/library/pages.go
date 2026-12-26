@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"bookreader/internal/importer/pdf"
+	"github.com/matthewyoungjr/quire/internal/importer/pdf"
 )
 
 // A large screen shows two pages and prepares four more, so this holds a few page turns.

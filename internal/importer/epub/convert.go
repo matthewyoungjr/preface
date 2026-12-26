@@ -10,8 +10,8 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"bookreader/internal/book"
-	"bookreader/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/importer"
 )
 
 // Version changes when the output of the converter changes, so that old books can be converted again.

@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"bookreader/internal/book"
-	"bookreader/internal/highlight"
-	"bookreader/internal/importer"
-	"bookreader/internal/importer/epub"
-	"bookreader/internal/importer/pdf"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/highlight"
+	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/importer/epub"
+	"github.com/matthewyoungjr/quire/internal/importer/pdf"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 type ImportStatus string

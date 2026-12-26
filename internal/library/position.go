@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 const saveDelay = time.Second

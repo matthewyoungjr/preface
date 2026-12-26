@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"bookreader/internal/book"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 func addReadingBook(t *testing.T, l *Library, id string) {

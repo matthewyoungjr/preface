@@ -10,7 +10,7 @@ import (
 
 	"modernc.org/sqlite"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // The migrations also use this function.

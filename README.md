@@ -78,7 +78,7 @@ quire/
 └── .github/workflows/     The checks on GitHub
 ```
 
-Go packages depend on each other in one direction: `app` → `library` → `importer`, `highlight`, `store` → `book`. The Go module is still called `bookreader`, the first name of the project.
+Go packages depend on each other in one direction: `app` → `library` → `importer`, `highlight`, `store` → `book`.
 
 ### From a file to the page
 

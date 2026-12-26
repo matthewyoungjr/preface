@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"bookreader/internal/book"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 var errNoText = errors.New("the selection has no text")

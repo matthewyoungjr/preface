@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"bookreader/internal/library"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/library"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 // Assets serves book files by book id, and the frontend for every other address.

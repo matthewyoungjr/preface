@@ -12,7 +12,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 // The app had these names before. Its data folder had the same name.

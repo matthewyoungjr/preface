@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // Word is a piece of the converted text, and where the printed page shows it.

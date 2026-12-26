@@ -10,9 +10,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
-	"bookreader/internal/app"
-	"bookreader/internal/library"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/app"
+	"github.com/matthewyoungjr/quire/internal/library"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 //go:embed all:frontend/dist

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 func newBook() NewBook {

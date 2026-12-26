@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // Source is the original file of a book, and the version of the converter that read it.

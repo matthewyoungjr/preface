@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"bookreader/internal/book"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 func openTestBook(t *testing.T, l *Library, id string) OpenedBook {

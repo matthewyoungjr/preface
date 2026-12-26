@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // pageConverter turns the rows of one page into drafts.

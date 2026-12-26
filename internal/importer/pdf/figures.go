@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"slices"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // figure is a part of the page that stays an image, with its caption.

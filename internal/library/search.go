@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"bookreader/internal/book"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 const (

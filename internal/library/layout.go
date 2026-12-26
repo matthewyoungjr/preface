@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // Layout is how the reader shows a book: its text, or images of its printed pages.

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 func TestDetect(t *testing.T) {

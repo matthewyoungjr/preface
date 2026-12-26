@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"bookreader/internal/book"
-	"bookreader/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/importer"
 )
 
 // sheet is the content of one test page, 400 by 600 points. Its fonts are Serif, Bold and Code.

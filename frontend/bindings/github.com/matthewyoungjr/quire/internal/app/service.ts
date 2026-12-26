@@ -28,107 +28,107 @@ import * as store$0 from "../store/models.js";
 import * as $models from "./models.js";
 
 export function AddBookmark(bookID: string, place: book$0.Position): $CancellablePromise<store$0.Bookmark> {
-    return $Call.ByID(334524077, bookID, place);
+    return $Call.ByID(3424362397, bookID, place);
 }
 
 /**
  * AddHighlight needs no quote. The library takes it from the stored text.
  */
 export function AddHighlight(bookID: string, selected: book$0.Passage, color: string, note: string): $CancellablePromise<library$0.Highlight> {
-    return $Call.ByID(2542587595, bookID, selected, color, note);
+    return $Call.ByID(905724123, bookID, selected, color, note);
 }
 
 export function ChangeHighlight(id: string, color: string, note: string): $CancellablePromise<void> {
-    return $Call.ByID(2131016242, id, color, note);
+    return $Call.ByID(747377634, id, color, note);
 }
 
 export function GetNote(bookID: string, key: string): $CancellablePromise<string> {
-    return $Call.ByID(314761042, bookID, key);
+    return $Call.ByID(1434307618, bookID, key);
 }
 
 export function GetPageText(sectionID: string, page: number): $CancellablePromise<pdf$0.Word[] | null> {
-    return $Call.ByID(1437571078, sectionID, page);
+    return $Call.ByID(1925134198, sectionID, page);
 }
 
 export function GetSection(sectionID: string): $CancellablePromise<library$0.SectionContent> {
-    return $Call.ByID(1020431865, sectionID);
+    return $Call.ByID(3173214793, sectionID);
 }
 
 export function GetSettings(): $CancellablePromise<store$0.Settings> {
-    return $Call.ByID(548611299);
+    return $Call.ByID(1342392787);
 }
 
 export function ImportBooks(paths: string[] | null): $CancellablePromise<library$0.ImportResult[] | null> {
-    return $Call.ByID(3106700307, paths);
+    return $Call.ByID(1335990819, paths);
 }
 
 export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
-    return $Call.ByID(1711666456);
+    return $Call.ByID(1018610632);
 }
 
 export function OpenBook(bookID: string): $CancellablePromise<library$0.OpenedBook> {
-    return $Call.ByID(63943495, bookID);
+    return $Call.ByID(3234528919, bookID);
 }
 
 /**
  * OpenLink opens a web address from a book in the default browser.
  */
 export function OpenLink(address: string): $CancellablePromise<void> {
-    return $Call.ByID(3588191322, address);
+    return $Call.ByID(2463809450, address);
 }
 
 /**
  * PaintWindow gives the window the colour of a theme, because its edge shows while it changes size.
  */
 export function PaintWindow(theme: string): $CancellablePromise<void> {
-    return $Call.ByID(2610320554, theme);
+    return $Call.ByID(3067755514, theme);
 }
 
 export function RemoveBook(bookID: string, withHighlights: boolean): $CancellablePromise<void> {
-    return $Call.ByID(2150482803, bookID, withHighlights);
+    return $Call.ByID(3500908067, bookID, withHighlights);
 }
 
 export function RemoveBookmark(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2412807302, id);
+    return $Call.ByID(1409218646, id);
 }
 
 export function RemoveHighlight(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1884790658, id);
+    return $Call.ByID(2945967538, id);
 }
 
 /**
  * SavePosition returns at once. The library saves a moment later and logs a failure.
  */
 export function SavePosition(bookID: string, place: book$0.Position): $CancellablePromise<void> {
-    return $Call.ByID(126277620, bookID, place);
+    return $Call.ByID(4047558276, bookID, place);
 }
 
 export function SaveSettings(settings: store$0.Settings): $CancellablePromise<void> {
-    return $Call.ByID(2626147002, settings);
+    return $Call.ByID(2235447594, settings);
 }
 
 export function Search(bookID: string, query: string): $CancellablePromise<library$0.SearchResult> {
-    return $Call.ByID(2792435314, bookID, query);
+    return $Call.ByID(4100947042, bookID, query);
 }
 
 export function SetLayout(bookID: string, layout: library$0.Layout): $CancellablePromise<void> {
-    return $Call.ByID(272296324, bookID, layout);
+    return $Call.ByID(742576628, bookID, layout);
 }
 
 export function ShowBookMenu(state: $models.BookMenu): $CancellablePromise<void> {
-    return $Call.ByID(3304741997, state);
+    return $Call.ByID(907422461, state);
 }
 
 /**
  * ShowLibraryFolder opens the folder of the library in the file manager.
  */
 export function ShowLibraryFolder(): $CancellablePromise<void> {
-    return $Call.ByID(407332058);
+    return $Call.ByID(3925549738);
 }
 
 /**
  * SpaceUsed returns the size of the library, in bytes.
  */
 export function SpaceUsed(): $CancellablePromise<number> {
-    return $Call.ByID(1667413025);
+    return $Call.ByID(1913600561);
 }

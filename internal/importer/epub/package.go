@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"bookreader/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/importer"
 )
 
 type packageFile struct {

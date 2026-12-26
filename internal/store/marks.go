@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 var ErrNoMark = errors.New("no such highlight or bookmark")

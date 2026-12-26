@@ -3,7 +3,7 @@ package pdf
 import (
 	"regexp"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 var (

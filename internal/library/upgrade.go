@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"bookreader/internal/book"
-	"bookreader/internal/importer"
-	"bookreader/internal/store"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/store"
 )
 
 // UpgradeBooks converts every book again that an older version of the app made. It can take minutes.

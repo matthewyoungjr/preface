@@ -1,7 +1,7 @@
 import { Dialogs, Events } from "@wailsio/runtime";
-import * as Service from "../../../bindings/bookreader/internal/app/service";
-import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/bookreader/internal/library";
-import type { BookSummary } from "../../../bindings/bookreader/internal/store";
+import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
+import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
+import type { BookSummary } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
 
 export { ImportStatus };
 export type { BookSummary, ImportProgress, ImportResult };

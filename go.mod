@@ -1,4 +1,4 @@
-module bookreader
+module github.com/matthewyoungjr/quire
 
 go 1.26.7
 

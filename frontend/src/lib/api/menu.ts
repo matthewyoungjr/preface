@@ -1,6 +1,6 @@
 import { Events } from "@wailsio/runtime";
-import type { BookMenu } from "../../../bindings/bookreader/internal/app";
-import * as Service from "../../../bindings/bookreader/internal/app/service";
+import type { BookMenu } from "../../../bindings/github.com/matthewyoungjr/quire/internal/app";
+import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
 
 /** The menu in Go has the names of the actions. */
 export function onMenuAction(handle: (action: string) => void): () => void {

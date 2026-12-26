@@ -3,7 +3,7 @@ package pdf
 import (
 	"math"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 // formula finds a formula on its own line and shows it as it is printed.

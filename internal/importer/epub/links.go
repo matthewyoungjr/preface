@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"bookreader/internal/book"
+	"github.com/matthewyoungjr/quire/internal/book"
 )
 
 type place struct {

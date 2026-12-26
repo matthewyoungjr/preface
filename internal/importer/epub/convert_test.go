@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"bookreader/internal/book"
-	"bookreader/internal/importer"
+	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/quire/internal/importer"
 )
 
 const container = `<?xml version="1.0"?>

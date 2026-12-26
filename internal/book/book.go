@@ -14,7 +14,9 @@ type Book struct {
 	// Cover is the name of an image file. It is empty when the book has no cover.
 	Cover string
 	// Pages are the printed pages. It is empty when the book has no page images.
-	Pages    []PageSize
+	Pages []PageSize
+	// Printed tells why the book opens as printed. It is empty when the text is good to read.
+	Printed  PrintedReason
 	Sections []Section
 	Contents []ContentsEntry
 }
@@ -25,9 +27,21 @@ type PageSize struct {
 	Height float64 `json:"height"`
 }
 
+// PrintedReason is a problem with the text of a book that has page images.
+type PrintedReason string
+
+const (
+	TextMissing    PrintedReason = "text-missing"
+	UnknownSymbols PrintedReason = "unknown-symbols"
+	ManyFormulas   PrintedReason = "many-formulas"
+	CopyForbidden  PrintedReason = "copy-forbidden"
+)
+
 type Section struct {
-	ID     string
-	Title  string
+	ID    string
+	Title string
+	// Page is the first printed page of the section. It is 0 when there is none.
+	Page   int
 	Blocks []Block
 }
 
@@ -53,8 +67,10 @@ type Block struct {
 	Language string
 	// NoteKey links a note to its marker in the text.
 	NoteKey string
-	// Page is the printed page that the block comes from. It is 0 when there is none.
+	// Page is the printed page where the block starts. It is 0 when there is none.
 	Page int
+	// PageStarts holds the offsets in Text where the block continues on the next printed pages.
+	PageStarts []int
 }
 
 // ContentsEntry is one line of the table of contents. Section and Block are indexes.

@@ -16,10 +16,11 @@ type Service struct {
 	library *library.Library
 	openURL func(address string) error
 	report  func(library.ImportProgress)
+	paint   func(theme string)
 }
 
-func NewService(l *library.Library, openURL func(address string) error, report func(library.ImportProgress)) *Service {
-	return &Service{library: l, openURL: openURL, report: report}
+func NewService(l *library.Library, openURL func(address string) error, report func(library.ImportProgress), paint func(theme string)) *Service {
+	return &Service{library: l, openURL: openURL, report: report, paint: paint}
 }
 
 func (s *Service) ImportBooks(ctx context.Context, paths []string) ([]library.ImportResult, error) {
@@ -40,6 +41,23 @@ func (s *Service) OpenBook(ctx context.Context, bookID string) (library.OpenedBo
 
 func (s *Service) GetSection(ctx context.Context, sectionID string) (library.SectionContent, error) {
 	return s.library.GetSection(ctx, sectionID)
+}
+
+func (s *Service) SetLayout(ctx context.Context, bookID string, layout library.Layout) error {
+	return s.library.SetLayout(ctx, bookID, layout)
+}
+
+func (s *Service) GetSettings(ctx context.Context) (store.Settings, error) {
+	return s.library.Settings(ctx)
+}
+
+// SaveSettings also paints the window, because its edge shows while it changes size.
+func (s *Service) SaveSettings(ctx context.Context, settings store.Settings) error {
+	if err := s.library.SaveSettings(ctx, settings); err != nil {
+		return err
+	}
+	s.paint(settings.Theme)
+	return nil
 }
 
 // SavePosition returns at once. The library saves a moment later and logs a failure.

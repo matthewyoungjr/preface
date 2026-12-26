@@ -23,7 +23,7 @@ type Library struct {
 	store   *store.Store
 	dataDir string
 	limits  importer.Limits
-	// importing lets one import run at a time, so two copies of a file cannot both be new.
+	// importing lets one conversion run at a time, so two copies of a file cannot both be new.
 	importing sync.Mutex
 	pending   pendingPosition
 	pdf       *pdf.Engine

@@ -1,0 +1,181 @@
+package pdf
+
+import (
+	"context"
+	"math"
+	"slices"
+	"strings"
+	"unicode"
+)
+
+// survey is the result of the first pass: what is normal in this book. Everything else is judged against it.
+type survey struct {
+	pages []surveyPage
+	words map[string]int
+	// body is the font of the running text.
+	body                  *font
+	bodySize, lineSpacing float64
+	// usual holds the margins of left and right pages, for pages without prose.
+	usual map[pageSide]margins
+	// furniture holds the row numbers of headers, footers and page numbers, for each page.
+	furniture []map[int]bool
+	// characters and unknown count the visible characters of the book.
+	characters, unknown int
+}
+
+type surveyPage struct {
+	box   rect
+	lines []line
+	// textless is true for a scan, or a page with pictures and no text.
+	textless bool
+}
+
+type pageSide struct {
+	odd    bool
+	column int
+}
+
+type margins struct{ left, right float64 }
+
+func (r *pageReader) survey(ctx context.Context, count int, progress func(done int)) (*survey, error) {
+	s := &survey{words: map[string]int{}}
+	for number := 1; number <= count; number++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		p, err := r.read(number)
+		if err != nil {
+			return nil, err
+		}
+		study(p.glyphs)
+		s.add(p)
+		progress(number)
+	}
+	for _, f := range r.fonts {
+		f.decide()
+		s.characters += f.glyphs
+		s.unknown += f.unknown
+	}
+	s.furniture = findFurniture(s.pages)
+	s.measure()
+	return s, nil
+}
+
+func (s *survey) add(p *page) {
+	kept := surveyPage{box: p.box, textless: p.isPicture()}
+	isSplit := false
+	for _, r := range p.rows {
+		kept.lines = append(kept.lines, r.line)
+		words := strings.Fields(r.text)
+		// The two halves of a split word are not words.
+		if isSplit {
+			words = words[1:]
+		}
+		isSplit = len(words) > 0 && strings.HasSuffix(words[len(words)-1], "-")
+		if isSplit {
+			words = words[:len(words)-1]
+		}
+		for _, word := range words {
+			s.words[bareWord(word)]++
+		}
+	}
+	s.pages = append(s.pages, kept)
+}
+
+func bareWord(word string) string {
+	return strings.ToLower(strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) }))
+}
+
+func (s *survey) measure() {
+	sizes, spacings, fonts := map[float64]int{}, map[float64]int{}, map[*font]int{}
+	for i, p := range s.pages {
+		var previous *line
+		for j := range p.lines {
+			l := &p.lines[j]
+			if s.furniture[i][j] || l.isFixed() {
+				previous = nil
+				continue
+			}
+			sizes[l.size] += len(l.text)
+			for _, f := range l.fonts {
+				fonts[f.font] += f.count
+			}
+			if previous != nil && previous.column == l.column && previous.size == l.size {
+				spacings[math.Round((l.baseline-previous.baseline)*2)/2]++
+			}
+			previous = l
+		}
+	}
+	s.bodySize, s.lineSpacing = mostCommon(sizes), mostCommon(spacings)
+	s.body = mostUsed(fonts)
+	s.usual = s.usualMargins()
+}
+
+func mostUsed(fonts map[*font]int) *font {
+	var most *font
+	for f, count := range fonts {
+		if most == nil || count > fonts[most] {
+			most = f
+		}
+	}
+	return most
+}
+
+func (s *survey) usualMargins() map[pageSide]margins {
+	lines := map[pageSide][]line{}
+	for i, p := range s.pages {
+		for _, l := range p.lines {
+			side := pageSide{odd: i%2 == 0, column: l.column}
+			lines[side] = append(lines[side], l)
+		}
+	}
+	usual := map[pageSide]margins{}
+	for side, all := range lines {
+		usual[side], _ = s.proseMargins(all)
+	}
+	return usual
+}
+
+// marginsOf uses the prose of a column, or else what is usual for this side of the book.
+func (s *survey) marginsOf(rows []row, side pageSide) margins {
+	lines := make([]line, len(rows))
+	for i, r := range rows {
+		lines[i] = r.line
+	}
+	if found, ok := s.proseMargins(lines); ok {
+		return found
+	}
+	return s.usual[side]
+}
+
+func (s *survey) proseMargins(lines []line) (margins, bool) {
+	left, right := map[float64]int{}, map[float64]int{}
+	edges := margins{math.Inf(1), math.Inf(-1)}
+	for _, l := range lines {
+		edges = margins{min(edges.left, l.box.x0), max(edges.right, l.box.x1)}
+		if s.isProse(l) {
+			left[math.Round(l.left*2)/2]++
+			right[math.Round(l.box.x1/2)*2]++
+		}
+	}
+	if len(left) == 0 {
+		return edges, false
+	}
+	return margins{mostCommon(left), mostCommon(right)}, true
+}
+
+// isProse is true for a line of running text. A label or a heading is too short, or has another size.
+func (s *survey) isProse(l line) bool {
+	return math.Abs(l.size-s.bodySize) <= 1 && !l.isFixed() && wordCount(l.text, 3) >= 5
+}
+
+// isPicture is true when the page can only be shown as an image.
+func (p *page) isPicture() bool {
+	hasObjects := len(p.images)+len(p.forms)+len(p.paths) > 0
+	return p.turned || p.isScan() || len(p.rows) == 0 && hasObjects
+}
+
+// isScan is true when one image covers the page. Any text then comes from text recognition.
+func (p *page) isScan() bool {
+	return slices.ContainsFunc(p.images, func(r rect) bool { return r.area() > 0.7*p.box.area() })
+}

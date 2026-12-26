@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"bookreader/internal/book"
+	"bookreader/internal/highlight"
 	"bookreader/internal/importer"
 	"bookreader/internal/importer/epub"
 	"bookreader/internal/importer/pdf"
@@ -67,9 +68,6 @@ type ImportProgress struct {
 // ImportBooks adds the files one by one. A bad file does not stop the others.
 // When ctx ends, it returns the results so far and the reason.
 func (l *Library) ImportBooks(ctx context.Context, paths []string, report func(ImportProgress)) ([]ImportResult, error) {
-	l.importing.Lock()
-	defer l.importing.Unlock()
-
 	var results []ImportResult
 	for _, path := range paths {
 		id, status, err := l.importBook(ctx, path, report)
@@ -85,6 +83,8 @@ func (l *Library) ImportBooks(ctx context.Context, paths []string, report func(I
 }
 
 func (l *Library) importBook(ctx context.Context, path string, report func(ImportProgress)) (string, ImportStatus, error) {
+	l.importing.Lock()
+	defer l.importing.Unlock()
 	id, isNew, err := l.addFile(ctx, path, report)
 	switch {
 	case err != nil:
@@ -133,7 +133,7 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	if err != nil || found {
 		return existing, false, err
 	}
-	content, err := l.convert(ctx, format, original, func(unit string, done, total int) {
+	content, err := l.convert(ctx, format, original, workDir, func(unit string, done, total int) {
 		report(ImportProgress{Path: path, Unit: unit, Done: done, Total: total})
 	})
 	if err != nil {
@@ -146,15 +146,24 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	return id, err == nil, err
 }
 
-func (l *Library) convert(ctx context.Context, format importer.Format, original string, report func(unit string, done, total int)) (book.Book, error) {
-	imageDir := filepath.Join(filepath.Dir(original), "images")
+// convert puts the images in a new folder "images" in workDir.
+func (l *Library) convert(ctx context.Context, format importer.Format, original, workDir string, report func(unit string, done, total int)) (book.Book, error) {
+	imageDir := filepath.Join(workDir, "images")
 	if err := os.Mkdir(imageDir, 0o700); err != nil {
 		return book.Book{}, fmt.Errorf("create image folder: %w", err)
 	}
+	var content book.Book
+	var err error
 	if format == importer.PDF {
-		return pdf.Convert(ctx, l.pdf, original, imageDir, l.limits, func(done, total int) { report("page", done, total) })
+		content, err = pdf.Convert(ctx, l.pdf, original, imageDir, l.limits, func(done, total int) { report("page", done, total) })
+	} else {
+		content, err = epub.Convert(ctx, original, imageDir, l.limits, func(done, total int) { report("chapter", done, total) })
 	}
-	return epub.Convert(ctx, original, imageDir, l.limits, func(done, total int) { report("chapter", done, total) })
+	if err != nil {
+		return book.Book{}, err
+	}
+	highlight.Colour(&content)
+	return content, nil
 }
 
 // keep moves the finished folder into place and stores the book. It undoes the move when the store fails.

@@ -42,20 +42,22 @@ func TestConvert(t *testing.T) {
 		t.Fatal(err)
 	}
 	tall, wide := book.PageSize{Width: 400, Height: 600}, book.PageSize{Width: 600, Height: 400}
-	page := func(number int) book.Block { return book.Block{Kind: book.Image, Page: number} }
 	want := book.Book{
 		Title:  "Small PDF",
 		Author: "Test Author",
 		Cover:  "cover.png",
 		Pages:  []book.PageSize{tall, tall, tall, wide, tall},
 		Sections: []book.Section{
-			{Blocks: []book.Block{page(1)}},
-			{Title: "Chapter One", Blocks: []book.Block{page(2), page(3), page(4)}},
-			{Title: "Chapter Two", Blocks: []book.Block{page(5)}},
+			{Page: 1, Blocks: []book.Block{{Kind: book.Text, HTML: "<p>Cover</p>", Text: "Cover", Page: 1}}},
+			{Title: "Chapter One", Page: 2, Blocks: []book.Block{
+				{Kind: book.Text, HTML: "<p>One, page 2 One, page 3</p>", Text: "One, page 2 One, page 3", Page: 2, PageStarts: []int{12}},
+				{Kind: book.Heading, HTML: "<h2>A wide page</h2>", Text: "A wide page", Page: 4},
+			}},
+			{Title: "Chapter Two", Page: 5, Blocks: []book.Block{{Kind: book.Text, HTML: "<p>Two, page 5</p>", Text: "Two, page 5", Page: 5}}},
 		},
 		Contents: []book.ContentsEntry{
 			{Title: "Chapter One", Section: 1},
-			{Title: "A wide page", Depth: 1, Section: 1, Block: 2},
+			{Title: "A wide page", Depth: 1, Section: 1, Block: 1},
 			{Title: "Chapter Two", Section: 2},
 		},
 	}
@@ -67,39 +69,6 @@ func TestConvert(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(images, "cover.png")); err != nil {
 		t.Error(err)
-	}
-}
-
-func TestSplitPages(t *testing.T) {
-	tests := []struct {
-		name    string
-		outline []outlineEntry
-		titles  []string
-		lengths []int
-	}{
-		{"no outline", nil, []string{""}, []int{6}},
-		{"starts on the first page", []outlineEntry{{"A", 0, 1}, {"B", 0, 4}}, []string{"A", "B"}, []int{3, 3}},
-		{"two entries on one page", []outlineEntry{{"A", 0, 3}, {"B", 0, 3}}, []string{"", "A"}, []int{2, 4}},
-		{"wrong order", []outlineEntry{{"B", 0, 5}, {"A", 0, 2}}, []string{"", "A", "B"}, []int{1, 3, 2}},
-		{"no entry at depth 0", []outlineEntry{{"A", 1, 1}, {"a", 2, 2}, {"B", 1, 6}}, []string{"A", "B"}, []int{5, 1}},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			sections, contents := splitPages(6, test.outline)
-			var titles []string
-			var lengths []int
-			for _, section := range sections {
-				titles, lengths = append(titles, section.Title), append(lengths, len(section.Blocks))
-			}
-			if !reflect.DeepEqual(titles, test.titles) || !reflect.DeepEqual(lengths, test.lengths) {
-				t.Errorf("got %q %v, want %q %v", titles, lengths, test.titles, test.lengths)
-			}
-			for i, entry := range contents {
-				if page := sections[entry.Section].Blocks[entry.Block].Page; page != test.outline[i].page {
-					t.Errorf("%q leads to page %d, want %d", entry.Title, page, test.outline[i].page)
-				}
-			}
-		})
 	}
 }
 

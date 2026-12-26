@@ -3,6 +3,7 @@ package library
 import (
 	"errors"
 	"io/fs"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -19,7 +20,7 @@ func addReadingBook(t *testing.T, l *Library, id string) {
 			{Title: "One", Blocks: []book.Block{
 				{Kind: book.Heading, HTML: "<h1>Één</h1>", Text: "Één"},
 				{Kind: book.Note, HTML: "<p>hidden</p>", Text: "hidden", NoteKey: "n1"},
-				{Kind: book.Image, HTML: `<p><img alt="src=&#34;images/" src="images/1.png"/></p>`},
+				{Kind: book.Image, HTML: `<p><img alt="src=&#34;images/" src="images/1.png"/><img src="pages/7"/></p>`},
 				{Kind: book.Text, HTML: "<p>The boats 🙂 came in.</p>", Text: "The boats 🙂 came in."},
 			}},
 			{Title: "Two", Blocks: []book.Block{{Kind: book.Text, HTML: "<p>The end.</p>", Text: "The end."}}},
@@ -27,7 +28,7 @@ func addReadingBook(t *testing.T, l *Library, id string) {
 		Contents: []book.ContentsEntry{{Title: "Boats", Section: 0, Block: 3}, {Title: "Two", Section: 1, Depth: 1}},
 	}
 	err := l.store.AddBook(t.Context(), store.NewBook{
-		ID: id, SHA256: id, SourceFormat: "epub", AddedAt: time.Now(), Content: content,
+		ID: id, SHA256: id, SourceFormat: "epub", Converter: 99, AddedAt: time.Now(), Content: content,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +67,7 @@ func TestGetSection(t *testing.T) {
 		t.Fatalf("got %+v, want 3 blocks without the note", content.Blocks)
 	}
 	image, last := content.Blocks[1], content.Blocks[2]
-	if want := `<p><img alt="src=&#34;images/" src="/books/b/images/1.png"/></p>`; image.HTML != want {
+	if want := `<p><img alt="src=&#34;images/" src="/books/b/images/1.png"/><img src="/books/b/pages/7?width=1200"/></p>`; image.HTML != want {
 		t.Errorf("image: got %s", image.HTML)
 	}
 	if last.Number != 3 || last.Start != 4 {
@@ -127,10 +128,10 @@ func TestImagesStayInTheBooksFolder(t *testing.T) {
 	}
 }
 
-// addPDF returns the id of the small PDF. It has 5 pages, and its second section holds pages 2 to 4.
+// addPDF returns the id of a PDF without text. It has 5 pages, and its second section holds pages 2 to 4.
 func addPDF(t *testing.T, l *Library) string {
 	t.Helper()
-	results, err := l.ImportBooks(t.Context(), []string{"../../testdata/books/small.pdf"}, ignoreProgress)
+	results, err := l.ImportBooks(t.Context(), []string{"../../testdata/books/no-copy.pdf"}, ignoreProgress)
 	if err != nil || results[0].Status != Added {
 		t.Fatalf("results = %+v, error = %v", results, err)
 	}
@@ -147,12 +148,15 @@ func TestOpenPDF(t *testing.T) {
 	if len(opened.Pages) != 5 || opened.CharCount != 5 || opened.Contents[1].Start != 3 {
 		t.Errorf("opened = %+v", opened)
 	}
+	if second := opened.Sections[1]; second.FirstPage != 2 || second.LastPage != 4 || opened.Sections[2].LastPage != 5 {
+		t.Errorf("sections = %+v", opened.Sections)
+	}
 	section, err := l.GetSection(t.Context(), opened.Sections[1].ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := PageBlock{Number: 2, Kind: book.Image, Start: 2, Page: 4}
-	if len(section.Blocks) != 3 || section.Blocks[2] != want {
+	want := PageBlock{Number: 2, Kind: book.Image, Start: 2, Page: 4, PageStarts: []int{}}
+	if len(section.Blocks) != 3 || !reflect.DeepEqual(section.Blocks[2], want) {
 		t.Errorf("blocks = %+v", section.Blocks)
 	}
 }
@@ -194,7 +198,7 @@ func TestRemoveBookClosesItsPDF(t *testing.T) {
 func TestDrawerKeepsFewImages(t *testing.T) {
 	l := newLibrary(t)
 	for width := range keptPageImages + 5 {
-		if _, err := l.drawer.draw("b", "../../testdata/books/small.pdf", 1, width+1); err != nil {
+		if _, err := l.drawer.draw("b", "../../testdata/books/no-copy.pdf", 1, width+1); err != nil {
 			t.Fatal(err)
 		}
 	}

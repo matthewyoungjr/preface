@@ -24,6 +24,10 @@ export function GetSection(sectionID: string): $CancellablePromise<library$0.Sec
     return $Call.ByID(1020431865, sectionID);
 }
 
+export function GetSettings(): $CancellablePromise<store$0.Settings> {
+    return $Call.ByID(548611299);
+}
+
 export function ImportBooks(paths: string[] | null): $CancellablePromise<library$0.ImportResult[] | null> {
     return $Call.ByID(3106700307, paths);
 }
@@ -52,4 +56,15 @@ export function RemoveBook(bookID: string): $CancellablePromise<void> {
  */
 export function SavePosition(bookID: string, place: book$0.Position): $CancellablePromise<void> {
     return $Call.ByID(126277620, bookID, place);
+}
+
+/**
+ * SaveSettings also paints the window, because its edge shows while it changes size.
+ */
+export function SaveSettings(settings: store$0.Settings): $CancellablePromise<void> {
+    return $Call.ByID(2626147002, settings);
+}
+
+export function SetLayout(bookID: string, layout: library$0.Layout): $CancellablePromise<void> {
+    return $Call.ByID(272296324, bookID, layout);
 }

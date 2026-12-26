@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -135,7 +136,7 @@ func TestBlocks(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			got := mustConvert(t, epubFiles(test.page)).Sections[0].Blocks
-			if !slices.Equal(got, test.want) {
+			if !reflect.DeepEqual(got, test.want) {
 				t.Errorf("got\n%s\nwant\n%s", describe(got), describe(test.want))
 			}
 		})
@@ -280,7 +281,7 @@ func TestImages(t *testing.T) {
 		{Kind: book.Text, HTML: "<p>BadRemoteFake</p>", Text: "BadRemoteFake"},
 		{Kind: book.Image, HTML: `<img src="images/0003.svg" alt=""/>`},
 	}
-	if got := result.Sections[0].Blocks; !slices.Equal(got, want) {
+	if got := result.Sections[0].Blocks; !reflect.DeepEqual(got, want) {
 		t.Errorf("got\n%s\nwant\n%s", describe(got), describe(want))
 	}
 	if result.Cover != "0001.png" {

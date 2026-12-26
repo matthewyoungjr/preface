@@ -15,7 +15,7 @@ import (
 )
 
 // Version changes when the output of the converter changes, so that old books can be converted again.
-const Version = 2
+const Version = 3
 
 // Progress reports how many files of the reading order are done.
 type Progress func(done, total int)

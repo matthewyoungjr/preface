@@ -88,3 +88,47 @@ func (s Section) findQuote(p Position) (Position, bool) {
 func distance(a, b int) int {
 	return max(a-b, b-a)
 }
+
+// FindFrom returns where a position of an older conversion is in this one.
+// When the quote is not there, the printed page is closer than the start of the section.
+func (b Book) FindFrom(old Book, p Position) Position {
+	found := b.Find(p)
+	page := old.pageAt(p)
+	if page == 0 || p.Quote != "" && found.Quote == p.Quote {
+		return found
+	}
+	return b.findPage(page)
+}
+
+// pageAt returns the printed page of a position, or 0.
+func (b Book) pageAt(p Position) int {
+	index := b.sectionIndex(p.SectionID)
+	if index < 0 || p.Block < 0 || p.Block >= len(b.Sections[index].Blocks) {
+		return 0
+	}
+	block := b.Sections[index].Blocks[p.Block]
+	page := block.Page
+	for _, start := range block.PageStarts {
+		if start <= p.Offset {
+			page++
+		}
+	}
+	return page
+}
+
+// findPage returns the first text of a printed page. When the page has no text, it uses the next one.
+func (b Book) findPage(page int) Position {
+	last := Position{}
+	for _, section := range b.Sections {
+		for i, block := range section.Blocks {
+			switch {
+			case block.Page >= page:
+				return NewPosition(section, i, 0)
+			case page <= block.Page+len(block.PageStarts):
+				return NewPosition(section, i, block.PageStarts[page-block.Page-1])
+			}
+			last = NewPosition(section, i, 0)
+		}
+	}
+	return last
+}

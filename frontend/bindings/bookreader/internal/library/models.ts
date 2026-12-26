@@ -46,6 +46,19 @@ export enum ImportStatus {
 };
 
 /**
+ * Layout is how the reader shows a book: its text, or images of its printed pages.
+ */
+export enum Layout {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    BookLayout = "book",
+    PrintedLayout = "printed",
+};
+
+/**
  * OpenedBook is what the reader needs before it loads the first section.
  * Every Start counts the characters of the book before that place.
  */
@@ -67,6 +80,17 @@ export interface OpenedBook {
      * Pages are the sizes of the printed pages. It is empty when the book has no page images.
      */
     "pages": book$0.PageSize[] | null;
+
+    /**
+     * Layouts are the ways that this book can be shown.
+     */
+    "layouts": Layout[] | null;
+    "layout": Layout;
+
+    /**
+     * Notice tells why the book opens as printed. It is empty after the first time.
+     */
+    "notice": string;
 }
 
 /**
@@ -83,6 +107,12 @@ export interface OpenedEntry {
 export interface OpenedSection {
     "id": string;
     "start": number;
+
+    /**
+     * FirstPage and LastPage are printed pages. They are 0 when the book has no page images.
+     */
+    "firstPage": number;
+    "lastPage": number;
 }
 
 /**
@@ -98,6 +128,16 @@ export interface PageBlock {
      * Page is the printed page, or 0.
      */
     "page": number;
+
+    /**
+     * PageStarts are the offsets where the block continues on the next printed pages.
+     */
+    "pageStarts": number[] | null;
+
+    /**
+     * Language is the name of the code language. It is empty when it is not known.
+     */
+    "language": string;
 }
 
 export interface SectionContent {

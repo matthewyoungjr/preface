@@ -18,3 +18,33 @@ export interface BookSummary {
     "quote": string;
     "chapter": string;
 }
+
+/**
+ * Settings apply to every book. The database refuses a value that is not listed here.
+ */
+export interface Settings {
+    /**
+     * Theme is "paper", "mist" or "night".
+     */
+    "theme": string;
+
+    /**
+     * TextSize is in pixels, from 15 to 28.
+     */
+    "textSize": number;
+
+    /**
+     * Typeface is "serif" or "sans".
+     */
+    "typeface": string;
+
+    /**
+     * Spacing is "tight", "normal" or "open".
+     */
+    "spacing": string;
+
+    /**
+     * Pages is how many pages a wide window shows, 1 or 2.
+     */
+    "pages": number;
+}

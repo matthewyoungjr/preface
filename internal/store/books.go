@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -51,14 +52,8 @@ func (s *Store) AddBook(ctx context.Context, b NewBook) error {
 	if err := insertBook(ctx, tx, b); err != nil {
 		return fmt.Errorf("add book: %w", err)
 	}
-	if err := insertSections(ctx, tx, b); err != nil {
-		return fmt.Errorf("add sections: %w", err)
-	}
-	if err := insertPages(ctx, tx, b); err != nil {
-		return fmt.Errorf("add pages: %w", err)
-	}
-	if err := insertContents(ctx, tx, b); err != nil {
-		return fmt.Errorf("add contents: %w", err)
+	if err := insertContent(ctx, tx, b.ID, b.Content); err != nil {
+		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit book: %w", err)
@@ -66,34 +61,51 @@ func (s *Store) AddBook(ctx context.Context, b NewBook) error {
 	return nil
 }
 
+func insertContent(ctx context.Context, tx *sql.Tx, bookID string, b book.Book) error {
+	if err := insertSections(ctx, tx, bookID, b.Sections); err != nil {
+		return fmt.Errorf("add sections: %w", err)
+	}
+	if err := insertPages(ctx, tx, bookID, b.Pages); err != nil {
+		return fmt.Errorf("add pages: %w", err)
+	}
+	if err := insertContents(ctx, tx, bookID, b.Contents); err != nil {
+		return fmt.Errorf("add contents: %w", err)
+	}
+	return nil
+}
+
 func insertBook(ctx context.Context, tx *sql.Tx, b NewBook) error {
 	_, err := tx.ExecContext(ctx, `
-		INSERT INTO books (id, sha256, title, author, language, source_format, source_path, cover_path, converter, char_count, added_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO books (id, sha256, title, author, language, source_format, source_path, cover_path, converter, char_count, printed_reason, added_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		b.ID, b.SHA256, b.Content.Title, b.Content.Author, b.Content.Language, b.SourceFormat, b.SourcePath,
-		b.CoverPath, b.Converter, b.Content.CharCount(), b.AddedAt.UTC().Format(time.RFC3339))
+		b.CoverPath, b.Converter, b.Content.CharCount(), b.Content.Printed, b.AddedAt.UTC().Format(time.RFC3339))
 	return err
 }
 
-func insertSections(ctx context.Context, tx *sql.Tx, b NewBook) error {
+func insertSections(ctx context.Context, tx *sql.Tx, bookID string, sections []book.Section) error {
 	insertBlock, err := tx.PrepareContext(ctx, `
-		INSERT INTO blocks (section_id, ordinal, kind, html, text, language, note_key, page)
-		VALUES (?, ?, ?, ?, ?, ?, ?, nullif(?, 0))`)
+		INSERT INTO blocks (section_id, ordinal, kind, html, text, language, note_key, page, page_starts)
+		VALUES (?, ?, ?, ?, ?, ?, ?, nullif(?, 0), ?)`)
 	if err != nil {
 		return err
 	}
 	defer insertBlock.Close()
 
-	for i, section := range b.Content.Sections {
-		id := sectionID(b.ID, i)
+	for i, section := range sections {
+		id := SectionID(bookID, i)
 		_, err := tx.ExecContext(ctx,
-			"INSERT INTO sections (id, book_id, ordinal, title, char_count) VALUES (?, ?, ?, ?, ?)",
-			id, b.ID, i, section.Title, section.CharCount())
+			"INSERT INTO sections (id, book_id, ordinal, title, char_count, page) VALUES (?, ?, ?, ?, ?, nullif(?, 0))",
+			id, bookID, i, section.Title, section.CharCount(), section.Page)
 		if err != nil {
 			return err
 		}
 		for j, block := range section.Blocks {
-			_, err := insertBlock.ExecContext(ctx, id, j, block.Kind, block.HTML, block.Text, block.Language, block.NoteKey, block.Page)
+			starts, err := json.Marshal(append([]int{}, block.PageStarts...))
+			if err != nil {
+				return err
+			}
+			_, err = insertBlock.ExecContext(ctx, id, j, block.Kind, block.HTML, block.Text, block.Language, block.NoteKey, block.Page, string(starts))
 			if err != nil {
 				return err
 			}
@@ -102,10 +114,10 @@ func insertSections(ctx context.Context, tx *sql.Tx, b NewBook) error {
 	return nil
 }
 
-func insertPages(ctx context.Context, tx *sql.Tx, b NewBook) error {
-	for i, page := range b.Content.Pages {
+func insertPages(ctx context.Context, tx *sql.Tx, bookID string, pages []book.PageSize) error {
+	for i, page := range pages {
 		_, err := tx.ExecContext(ctx, "INSERT INTO pages (book_id, number, width, height) VALUES (?, ?, ?, ?)",
-			b.ID, i+1, page.Width, page.Height)
+			bookID, i+1, page.Width, page.Height)
 		if err != nil {
 			return err
 		}
@@ -113,12 +125,12 @@ func insertPages(ctx context.Context, tx *sql.Tx, b NewBook) error {
 	return nil
 }
 
-func insertContents(ctx context.Context, tx *sql.Tx, b NewBook) error {
-	for i, entry := range b.Content.Contents {
+func insertContents(ctx context.Context, tx *sql.Tx, bookID string, contents []book.ContentsEntry) error {
+	for i, entry := range contents {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO toc_entries (book_id, ordinal, depth, title, section_id, block_ordinal)
 			VALUES (?, ?, ?, ?, ?, ?)`,
-			b.ID, i, entry.Depth, entry.Title, sectionID(b.ID, entry.Section), entry.Block)
+			bookID, i, entry.Depth, entry.Title, SectionID(bookID, entry.Section), entry.Block)
 		if err != nil {
 			return err
 		}
@@ -126,8 +138,8 @@ func insertContents(ctx context.Context, tx *sql.Tx, b NewBook) error {
 	return nil
 }
 
-// sectionID stays the same when a book is converted again, so saved positions still find their section.
-func sectionID(bookID string, ordinal int) string {
+// SectionID stays the same when a book is converted again, so saved positions still find their section.
+func SectionID(bookID string, ordinal int) string {
 	return fmt.Sprintf("%s-%d", bookID, ordinal)
 }
 

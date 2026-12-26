@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Bookmark, Highlight, OpenedBook } from "../api/reader";
-  import { chapterTitle } from "./chapters";
+  import { chapterTitle, sectionIndex } from "./chapters";
   import type { Marks } from "./marks.svelte";
   import PlainButton from "./PlainButton.svelte";
   import { comparePlaces } from "./span";
@@ -34,18 +34,14 @@
     ),
   );
 
-  function sectionIndex(id: string): number {
-    return book.sections!.findIndex((section) => section.id === id);
-  }
-
   function highlightItem(highlight: Highlight): Item {
     const { id, sectionId, startBlock: block, startOffset: offset } = highlight;
-    return { id, section: sectionIndex(sectionId), block, offset, highlight };
+    return { id, section: sectionIndex(book, sectionId), block, offset, highlight };
   }
 
   function bookmarkItem(bookmark: Bookmark): Item {
     const { id, sectionId, block, offset } = bookmark;
-    return { id, section: sectionIndex(sectionId), block, offset, bookmark };
+    return { id, section: sectionIndex(book, sectionId), block, offset, bookmark };
   }
 
   function go({ section, block, offset }: Item) {

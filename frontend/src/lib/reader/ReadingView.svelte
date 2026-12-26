@@ -6,7 +6,7 @@
   import { isLargerWithoutShift } from "../ui/macos";
   import { changeTextSize } from "../ui/settings.svelte";
   import BookText from "./BookText.svelte";
-  import { entryAt } from "./chapters";
+  import { entryAt, sectionIndex } from "./chapters";
   import Contents from "./Contents.svelte";
   import Enlarged from "./Enlarged.svelte";
   import Footer from "./Footer.svelte";
@@ -16,7 +16,6 @@
   import { Marks } from "./marks.svelte";
   import Notes from "./Notes.svelte";
   import Notice from "./Notice.svelte";
-  import type { Panel } from "./panel";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
   import { Ruler } from "./ruler.svelte";
@@ -24,7 +23,7 @@
   import SearchPanel from "./SearchPanel.svelte";
   import SidePanel from "./SidePanel.svelte";
   import TextSettings from "./TextSettings.svelte";
-  import Toolbar from "./Toolbar.svelte";
+  import Toolbar, { type Panel } from "./Toolbar.svelte";
 
   let { book, onclose }: { book: OpenedBook; onclose: () => void } = $props();
 
@@ -200,7 +199,7 @@
   }
 
   function goTo(sectionId: string, block: number, offset: number) {
-    void reading.goTo(book.sections!.findIndex((section) => section.id === sectionId), { block, offset });
+    void reading.goTo(sectionIndex(book, sectionId), { block, offset });
   }
 
   function changeLayout(next: string) {

@@ -105,7 +105,7 @@
 <Links {onlink} {onnote}>
   <!-- The up and down keys also move the ruler. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="area" bind:this={area} bind:clientWidth={width} bind:clientHeight={height} onpointermove={moveRuler}>
+  <div class="area" style:max-width="{widest}px" bind:this={area} bind:clientWidth={width} bind:clientHeight={height} onpointermove={moveRuler}>
     <!-- The handlers catch events from the links and wide blocks inside, which the keyboard can reach. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -138,7 +138,6 @@
   .area {
     position: relative;
     overflow: clip;
-    max-width: 1040px;
     height: 100%;
     margin: 0 auto;
   }

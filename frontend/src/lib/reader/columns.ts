@@ -1,8 +1,9 @@
+import { findFirst } from "./binary-search";
 import { toCodePoints, toIndex } from "./characters";
 import { gap, type Pages, type Place } from "./pages";
 import { joinLines, type Line } from "./ruler";
-import { findFirst } from "./search";
 import { sidewaysShift } from "./sideways";
+import { textNodesIn } from "./text-nodes";
 
 /** Lays out a section in CSS columns, one column for each page. The flow holds one element per block. */
 export function layOutColumns(flow: HTMLElement, width: number, height: number, visible: 1 | 2): Pages {
@@ -109,9 +110,8 @@ function rowStart(block: HTMLElement, index: number): number {
 /** Yields the box of each visible character from an index on. In a table it yields the box of the row. */
 function* boxesFrom(block: HTMLElement, index: number): Generator<DOMRect> {
   const range = document.createRange();
-  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   let skipped = 0;
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+  for (const node of textNodesIn(block)) {
     const row = node.parentElement?.closest("tr");
     for (let i = Math.max(0, index - skipped); i < node.length; i++) {
       range.setStart(node, i);
@@ -133,8 +133,7 @@ function lineBoxes(block: HTMLElement): DOMRect[] {
   }
   const boxes = [...block.querySelectorAll("img")].map((image) => image.getBoundingClientRect());
   const range = document.createRange();
-  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+  for (const node of textNodesIn(block)) {
     range.selectNodeContents(node);
     boxes.push(...range.getClientRects());
   }

@@ -1,5 +1,6 @@
 // Relative imports need the ending, because Node also runs this file in the tests.
 import { countCodePoints, toCodePoints, toIndex } from "./characters.ts";
+import { textNodesIn } from "./text-nodes.ts";
 
 /** A piece of text in the current section. The offsets count code points, and the end is not part of it. */
 export interface Span {
@@ -63,9 +64,8 @@ export function rangesOf(root: HTMLElement, span: Span): Range[] {
 
 function rangeIn(element: HTMLElement, from: number, to: number): Range {
   const range = document.createRange();
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   let start = 0;
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+  for (const node of textNodesIn(element)) {
     const end = start + node.length;
     if (from >= start && from < end) {
       range.setStart(node, from - start);

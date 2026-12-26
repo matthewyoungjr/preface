@@ -62,7 +62,7 @@
     align-items: center;
     gap: 20px;
     height: 56px;
-    padding: 0 50px 0 92px;
+    padding: 0 50px 0 var(--window-buttons);
     font-size: 13px;
   }
 

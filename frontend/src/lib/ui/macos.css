@@ -1,0 +1,4 @@
+/* The toolbar holds the red, yellow and green buttons of the window. This is the room that they need. */
+:root {
+  --window-buttons: 92px;
+}

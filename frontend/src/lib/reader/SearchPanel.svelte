@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Match, OpenedBook } from "../api/reader";
-  import { chapterTitle } from "./chapters";
+  import { chapterTitle, sectionIndex } from "./chapters";
   import type { Search } from "./search.svelte";
 
   interface Props {
@@ -32,8 +32,12 @@
         return "";
       case search.hasMore:
         return `First ${count} matches`;
+      case count === 0:
+        return "No matches";
+      case count === 1:
+        return "1 match";
       default:
-        return count === 0 ? "No matches" : count === 1 ? "1 match" : `${count} matches`;
+        return `${count} matches`;
     }
   });
 
@@ -50,8 +54,7 @@
   }
 
   function place(match: Match): string {
-    const section = book.sections!.findIndex((section) => section.id === match.sectionId);
-    const title = chapterTitle(book.contents ?? [], section, match.startBlock);
+    const title = chapterTitle(book.contents ?? [], sectionIndex(book, match.sectionId), match.startBlock);
     return [title, match.inNote && "Footnote"].filter(Boolean).join(", ");
   }
 </script>

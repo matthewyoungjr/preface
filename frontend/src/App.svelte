@@ -91,7 +91,7 @@
     align-items: center;
     justify-content: space-between;
     height: 56px;
-    padding: 0 32px 0 98px;
+    padding: 0 32px 0 calc(var(--window-buttons) + 6px);
   }
 
   header :global(button) {

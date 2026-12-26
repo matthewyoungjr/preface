@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findFirst } from "./search.ts";
+import { findFirst } from "./binary-search.ts";
 
 test("finds the first number that passes", () => {
   for (const count of [0, 1, 2, 7, 100]) {

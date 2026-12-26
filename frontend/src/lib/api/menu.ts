@@ -2,7 +2,7 @@ import { Events } from "@wailsio/runtime";
 import type { BookMenu } from "../../../bindings/bookreader/internal/app";
 import * as Service from "../../../bindings/bookreader/internal/app/service";
 
-/** menu.go has the names of the actions. */
+/** The menu in Go has the names of the actions. */
 export function onMenuAction(handle: (action: string) => void): () => void {
   return Events.On("menu-action", (event) => handle(event.data));
 }

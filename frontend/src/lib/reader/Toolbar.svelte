@@ -1,6 +1,10 @@
+<script module lang="ts">
+  /** What the buttons can open. */
+  export type Panel = "side" | "search" | "settings";
+</script>
+
 <script lang="ts">
   import Icon from "../ui/Icon.svelte";
-  import type { Panel } from "./panel";
 
   interface Props {
     faded: boolean;
@@ -65,7 +69,7 @@
     align-items: center;
     gap: 16px;
     height: 56px;
-    padding: 0 20px 0 92px;
+    padding: 0 20px 0 var(--window-buttons);
     transition: opacity 200ms;
   }
 

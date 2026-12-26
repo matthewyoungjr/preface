@@ -20,7 +20,7 @@ var frontend embed.FS
 
 const (
 	appName        = "Quire"
-	appDescription = "A quiet place to read"
+	appDescription = "Quire, a book reader for macOS"
 	libraryFile    = "library.db"
 )
 

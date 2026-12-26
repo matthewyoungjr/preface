@@ -4,7 +4,7 @@ info:
   companyName: "Matthew Young"
   productName: "Quire"
   productIdentifier: "dev.matthewyoung.quire"
-  description: "A quiet place to read"
+  description: "Quire, a book reader for macOS"
   copyright: "© 2026 Matthew Young"
   version: "0.1.0"
 

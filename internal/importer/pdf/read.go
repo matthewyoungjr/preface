@@ -3,6 +3,7 @@ package pdf
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"unicode/utf16"
 
@@ -234,4 +235,15 @@ func (p *page) addObject(kind enums.FPDF_PAGEOBJ, box rect) {
 	case enums.FPDF_PAGEOBJ_PATH, enums.FPDF_PAGEOBJ_SHADING:
 		p.paths = append(p.paths, box)
 	}
+}
+
+// isPicture is true when the page can only be shown as an image.
+func (p *page) isPicture() bool {
+	hasObjects := len(p.images)+len(p.forms)+len(p.paths) > 0
+	return p.turned || p.isScan() || len(p.rows) == 0 && hasObjects
+}
+
+// isScan is true when one image covers the page. Any text then comes from text recognition.
+func (p *page) isScan() bool {
+	return slices.ContainsFunc(p.images, func(r rect) bool { return r.area() > 0.7*p.box.area() })
 }

@@ -63,13 +63,6 @@ func (a *assembler) joinPrevious(drafts []draft, page int) []draft {
 	return append([]draft{joined}, drafts[1:]...)
 }
 
-func (d draft) lastPage() int {
-	if len(d.rows) == 0 {
-		return d.page
-	}
-	return d.lastRow().page
-}
-
 func continues(previous, first draft, page int) bool {
 	if previous.lastPage() != page-1 || first.item != nil || !haveSameStyle(previous, first) {
 		return false

@@ -1,9 +1,7 @@
 package epub
 
 import (
-	"bytes"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -243,113 +241,6 @@ func (s *splitter) wrap(content string) string {
 	return open + content + close
 }
 
-func (s *splitter) code(node *html.Node) error {
-	ids := allIDs(node)
-	language := codeLanguage(node)
-	code := newElement(atom.Code)
-	moveChildren(code, listingRoot(node))
-	for child := range code.Descendants() {
-		switch {
-		case child.Type == html.TextNode:
-			// Compilers reject the non-breaking spaces that some books use in code.
-			child.Data = strings.ReplaceAll(child.Data, "\u00a0", " ")
-		case child.DataAtom == atom.Code:
-			// The policy removes a span but keeps its content.
-			rename(child, atom.Span)
-		case child.DataAtom == atom.Br:
-			child.Type, child.Data, child.DataAtom = html.TextNode, "\n", 0
-		}
-	}
-	breakLines(code, true)
-	pre := newElement(atom.Pre)
-	pre.AppendChild(code)
-	content, err := render(pre)
-	if err != nil {
-		return err
-	}
-	return s.store(book.Block{Kind: book.Code, Language: language}, content, ids)
-}
-
-// listingRoot is the code element when a listing holds nothing else.
-// The white space around it belongs to the page, and would indent the first line.
-func listingRoot(pre *html.Node) *html.Node {
-	root := pre
-	for child := range pre.ChildNodes() {
-		switch {
-		case child.Type == html.TextNode && strings.Trim(child.Data, htmlSpace) == "":
-		case child.DataAtom == atom.Code && root == pre:
-			root = child
-		default:
-			return pre
-		}
-	}
-	return root
-}
-
-// breakLines puts each block element of a listing on its own line, as a browser does.
-// The element becomes a span, because the line break replaces it. It returns true when the text ends at the start of a line.
-func breakLines(parent *html.Node, atStart bool) bool {
-	var next *html.Node
-	for child := parent.FirstChild; child != nil; child = next {
-		next = child.NextSibling
-		isBlock := isBlockLevel(child)
-		if isBlock && !atStart {
-			parent.InsertBefore(newText("\n"), child)
-			atStart = true
-		}
-		if child.Type == html.TextNode && child.Data != "" {
-			atStart = strings.HasSuffix(child.Data, "\n")
-		}
-		atStart = breakLines(child, atStart)
-		if !isBlock {
-			continue
-		}
-		rename(child, atom.Span)
-		if !atStart {
-			parent.InsertBefore(newText("\n"), next)
-			atStart = true
-		}
-	}
-	return atStart
-}
-
-var languageName = regexp.MustCompile(`^[\w+#.-]+$`)
-
-// codeLanguage reads class="language-go", or the data attributes that some publishers use.
-func codeLanguage(pre *html.Node) string {
-	nodes := []*html.Node{pre}
-	for child := range pre.Descendants() {
-		if child.DataAtom == atom.Code {
-			nodes = append(nodes, child)
-		}
-	}
-	for _, node := range nodes {
-		language := strings.ToLower(declaredLanguage(node))
-		if languageName.MatchString(language) {
-			return language
-		}
-	}
-	return ""
-}
-
-func declaredLanguage(node *html.Node) string {
-	classes, _ := attribute(node, "class")
-	for class := range strings.FieldsSeq(classes) {
-		if language, ok := strings.CutPrefix(class, "language-"); ok {
-			return language
-		}
-	}
-	if language, ok := attribute(node, "data-code-language"); ok {
-		return language
-	}
-	// "programlisting" says that this is code, not which language it is in.
-	language, _ := attribute(node, "data-type")
-	if language == "programlisting" {
-		return ""
-	}
-	return language
-}
-
 // add stores an element as one block, inside the current lists and quotes.
 func (s *splitter) add(block book.Block, node *html.Node) error {
 	ids := allIDs(node)
@@ -400,55 +291,4 @@ func (s *splitter) claimIDs(block int) {
 		}
 	}
 	s.waiting = nil
-}
-
-// useKnownContainers renames elements such as section, because the policy would join their text.
-func useKnownContainers(root *html.Node) {
-	for node := range root.Descendants() {
-		switch node.DataAtom {
-		case atom.Address, atom.Article, atom.Aside, atom.Center, atom.Details, atom.Footer, atom.Form,
-			atom.Header, atom.Hgroup, atom.Main, atom.Nav, atom.Section, atom.Summary:
-			rename(node, atom.Div)
-		}
-	}
-}
-
-func render(node *html.Node) (string, error) {
-	var out bytes.Buffer
-	if err := html.Render(&out, node); err != nil {
-		return "", fmt.Errorf("render block: %w", err)
-	}
-	return out.String(), nil
-}
-
-// visibleText reads the clean HTML again, so that offsets match the text in the reader exactly.
-func visibleText(clean string) (string, error) {
-	nodes, err := html.ParseFragment(strings.NewReader(clean), newElement(atom.Body))
-	if err != nil {
-		return "", fmt.Errorf("parse block: %w", err)
-	}
-	var text strings.Builder
-	for _, node := range nodes {
-		text.WriteString(textContent(node))
-	}
-	return text.String(), nil
-}
-
-func ownIDs(node *html.Node) []string {
-	var ids []string
-	if id, ok := attribute(node, "id"); ok && id != "" {
-		ids = append(ids, id)
-	}
-	if name, ok := attribute(node, "name"); ok && name != "" && node.DataAtom == atom.A {
-		ids = append(ids, name)
-	}
-	return ids
-}
-
-func allIDs(node *html.Node) []string {
-	ids := ownIDs(node)
-	for child := range node.Descendants() {
-		ids = append(ids, ownIDs(child)...)
-	}
-	return ids
 }

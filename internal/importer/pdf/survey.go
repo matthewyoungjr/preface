@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"slices"
 	"strings"
 	"unicode"
+
+	"bookreader/internal/book"
 )
 
 // survey is the result of the first pass: what is normal in this book. Everything else is judged against it.
@@ -170,13 +171,35 @@ func (s *survey) isProse(l line) bool {
 	return math.Abs(l.size-s.bodySize) <= 1 && !l.isFixed() && wordCount(l.text, 3) >= 5
 }
 
-// isPicture is true when the page can only be shown as an image.
-func (p *page) isPicture() bool {
-	hasObjects := len(p.images)+len(p.forms)+len(p.paths) > 0
-	return p.turned || p.isScan() || len(p.rows) == 0 && hasObjects
+func (s *survey) textlessShare() float64 {
+	textless := 0
+	for _, p := range s.pages {
+		if p.textless {
+			textless++
+		}
+	}
+	return float64(textless) / float64(len(s.pages))
 }
 
-// isScan is true when one image covers the page. Any text then comes from text recognition.
-func (p *page) isScan() bool {
-	return slices.ContainsFunc(p.images, func(r rect) bool { return r.area() > 0.7*p.box.area() })
+// printedReason tells why a book should open as printed. The limits come from docs/pdf-trial.md.
+func (s *survey) printedReason(formulas int) book.PrintedReason {
+	switch {
+	case s.textlessShare() > 0.1:
+		return book.TextMissing
+	case s.unknown*1000 > s.characters:
+		return book.UnknownSymbols
+	case formulas*4 > len(s.pages):
+		return book.ManyFormulas
+	}
+	return ""
+}
+
+func (s *survey) withoutFurniture(p *page) []row {
+	var kept []row
+	for i, r := range p.rows {
+		if !s.furniture[p.number-1][i] {
+			kept = append(kept, r)
+		}
+	}
+	return kept
 }

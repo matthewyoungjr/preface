@@ -1,6 +1,7 @@
 package epub
 
 import (
+	"bytes"
 	"fmt"
 	"regexp"
 	"slices"
@@ -125,4 +126,55 @@ func isBlockLevel(node *html.Node) bool {
 
 func isNote(node *html.Node) bool {
 	return isBlockLevel(node) && hasRole(node, "footnote", "endnote", "rearnote")
+}
+
+// useKnownContainers renames elements such as section, because the policy would join their text.
+func useKnownContainers(root *html.Node) {
+	for node := range root.Descendants() {
+		switch node.DataAtom {
+		case atom.Address, atom.Article, atom.Aside, atom.Center, atom.Details, atom.Footer, atom.Form,
+			atom.Header, atom.Hgroup, atom.Main, atom.Nav, atom.Section, atom.Summary:
+			rename(node, atom.Div)
+		}
+	}
+}
+
+func render(node *html.Node) (string, error) {
+	var out bytes.Buffer
+	if err := html.Render(&out, node); err != nil {
+		return "", fmt.Errorf("render block: %w", err)
+	}
+	return out.String(), nil
+}
+
+// visibleText reads the clean HTML again, so that offsets match the text in the reader exactly.
+func visibleText(clean string) (string, error) {
+	nodes, err := html.ParseFragment(strings.NewReader(clean), newElement(atom.Body))
+	if err != nil {
+		return "", fmt.Errorf("parse block: %w", err)
+	}
+	var text strings.Builder
+	for _, node := range nodes {
+		text.WriteString(textContent(node))
+	}
+	return text.String(), nil
+}
+
+func ownIDs(node *html.Node) []string {
+	var ids []string
+	if id, ok := attribute(node, "id"); ok && id != "" {
+		ids = append(ids, id)
+	}
+	if name, ok := attribute(node, "name"); ok && name != "" && node.DataAtom == atom.A {
+		ids = append(ids, name)
+	}
+	return ids
+}
+
+func allIDs(node *html.Node) []string {
+	ids := ownIDs(node)
+	for child := range node.Descendants() {
+		ids = append(ids, ownIDs(child)...)
+	}
+	return ids
 }

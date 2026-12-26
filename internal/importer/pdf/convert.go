@@ -155,39 +155,6 @@ func pageImages(count int, reason book.PrintedReason) content {
 	return c
 }
 
-func (s *survey) textlessShare() float64 {
-	textless := 0
-	for _, p := range s.pages {
-		if p.textless {
-			textless++
-		}
-	}
-	return float64(textless) / float64(len(s.pages))
-}
-
-// printedReason tells why a book should open as printed. The limits come from docs/pdf-trial.md.
-func (s *survey) printedReason(formulas int) book.PrintedReason {
-	switch {
-	case s.textlessShare() > 0.1:
-		return book.TextMissing
-	case s.unknown*1000 > s.characters:
-		return book.UnknownSymbols
-	case formulas*4 > len(s.pages):
-		return book.ManyFormulas
-	}
-	return ""
-}
-
-func (s *survey) withoutFurniture(p *page) []row {
-	var kept []row
-	for i, r := range p.rows {
-		if !s.furniture[p.number-1][i] {
-			kept = append(kept, r)
-		}
-	}
-	return kept
-}
-
 // pageSize never fails: one broken page must not stop the import of a book.
 func (f *File) pageSize(index int) book.PageSize {
 	page, err := f.pdfium.FPDF_GetPageSizeByIndexF(&requests.FPDF_GetPageSizeByIndexF{Document: f.document, Index: index})

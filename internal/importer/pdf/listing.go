@@ -98,3 +98,56 @@ func withScripts(r row) string {
 	}
 	return strings.Join(strings.Fields(text.String()), " ")
 }
+
+func (c *pageConverter) code(rows []row) int {
+	used := 0
+	for used < len(rows) && rows[used].isFixed() && c.isListing(rows[used]) {
+		used++
+	}
+	if used == 0 || used == 1 && c.isTerm(rows) {
+		return 0
+	}
+	if hasUnknown(rows[:used]) {
+		c.addPrinted(rows[:used])
+		return used
+	}
+	c.addListing(rows[:used], false)
+	return used
+}
+
+// isListing keeps the last line of a paragraph out when it is only inline code.
+func (c *pageConverter) isListing(r row) bool {
+	previous := c.last()
+	continues := previous != nil && previous.kind == book.Text && previous.open &&
+		r.baseline-previous.region.y1 < 1.1*c.book.lineSpacing && math.Abs(r.box.x0-c.margins.left) < 3
+	return !continues
+}
+
+// isTerm is true for a name in a code font, with its description indented below it.
+func (c *pageConverter) isTerm(rows []row) bool {
+	if len(rows) < 2 || rows[1].isFixed() {
+		return false
+	}
+	isIndented := rows[1].left > rows[0].left+0.8*rows[0].size
+	return isIndented && rows[1].baseline-rows[0].baseline < 1.6*c.book.lineSpacing
+}
+
+func (c *pageConverter) addListing(rows []row, pseudo bool) {
+	d := draft{kind: book.Code, page: c.page.number, pseudo: pseudo, region: rows[0].box}
+	// The usual margin, not the one of this page, keeps the columns equal when a listing crosses pages.
+	margin := c.book.usual[c.side(rows[0].column)].left
+	for _, r := range rows {
+		d.rows = append(d.rows, draftRow{row: r, indent: r.left - margin, page: c.page.number})
+		d.region = d.region.union(r.box)
+	}
+	c.drafts = append(c.drafts, d)
+}
+
+// addPrinted shows rows as they are printed, because a wrong symbol can change what an algorithm does.
+func (c *pageConverter) addPrinted(rows []row) {
+	boxes := make([]rect, len(rows))
+	for i, r := range rows {
+		boxes[i] = r.box
+	}
+	c.addPicture(unionOf(boxes), "Listing")
+}

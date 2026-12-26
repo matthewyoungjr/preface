@@ -2,6 +2,8 @@ module bookreader
 
 go 1.26.7
 
+toolchain go1.27.5
+
 require (
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/golang-migrate/migrate/v4 v4.20.1

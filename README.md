@@ -21,9 +21,9 @@ Not affiliated with the Quire task management app.
 - Formulas in an EPUB can lose their shape. PDFs with many formulas open as printed pages.
 - A scanned PDF shows its pages only. It has no search, copy or highlights.
 - Files with copy protection or a password do not open.
-- Languages that read from right to left do not have the right page order yet.
+- Books that read from right to left turn their pages in the wrong direction.
 - A new highlight needs a mouse or a trackpad.
-- The library has no collections, no search over all books and no export yet.
+- The library has no collections, no search over all books and no export.
 
 ## Build from source
 

@@ -8,7 +8,6 @@
   let dialog: HTMLDialogElement;
   let content = $state<HTMLElement>();
   let caption = $state("");
-  let lineCount = $state(0);
 
   const isCode = $derived(block.kind === "code");
 
@@ -16,7 +15,6 @@
   $effect(() => {
     dialog.showModal();
     caption = content?.querySelector("figcaption")?.textContent.trim() ?? "";
-    lineCount = content?.textContent.replace(/\n$/, "").split("\n").length ?? 0;
   });
 </script>
 
@@ -31,11 +29,8 @@
   <!-- The keyboard can scroll a long listing only when it can reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="space" tabindex={isCode ? 0 : undefined}>
-    {#if isCode}
-      <pre class="numbers" aria-hidden="true">{Array.from({ length: lineCount }, (_, i) => i + 1).join("\n")}</pre>
-    {/if}
     <!-- Go has cleaned this HTML. -->
-    <div class="content" bind:this={content}>{@html block.html}</div>
+    <div class="content enlarged" bind:this={content}>{@html block.html}</div>
   </div>
 </dialog>
 
@@ -82,14 +77,16 @@
   .space {
     display: flex;
     flex: 1;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     overflow: auto;
     min-height: 0;
-    padding: 24px 40px 40px;
+    padding: 4px 40px 40px;
   }
 
   .code .space {
+    padding-top: 24px;
+    align-items: flex-start;
     justify-content: flex-start;
     outline-offset: -2px;
   }
@@ -100,25 +97,11 @@
     tab-size: 4;
   }
 
-  .numbers {
-    flex: none;
-    min-width: 60px;
-    padding-right: 24px;
-    color: var(--secondary-text);
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .content {
-    height: 100%;
-  }
-
   .content :global(:is(pre code, figure)) {
     font: inherit;
   }
 
   .content :global(figure) {
-    height: 100%;
     margin: 0;
   }
 
@@ -126,10 +109,11 @@
     display: none;
   }
 
-  /* The importer gives a figure its printed width. Here it takes all the space. */
+  /* The importer gives a figure its printed width. Here it takes the space that the design leaves for it. */
   .content :global(figure img) {
-    width: calc(100vw - 80px) !important;
-    height: 100%;
+    display: block;
+    width: 78vw !important;
+    height: 54vh;
     object-fit: contain;
   }
 </style>

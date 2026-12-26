@@ -17,12 +17,15 @@ type Settings struct {
 	Spacing string `json:"spacing"`
 	// Pages is how many pages a wide window shows, 1 or 2.
 	Pages int `json:"pages"`
+	// LongLines tells what a long line of code does, "scroll" or "wrap".
+	LongLines   string `json:"longLines"`
+	LineNumbers bool   `json:"lineNumbers"`
 }
 
 func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	var settings Settings
-	err := s.db.QueryRowContext(ctx, "SELECT theme, text_size, typeface, spacing, pages FROM settings").
-		Scan(&settings.Theme, &settings.TextSize, &settings.Typeface, &settings.Spacing, &settings.Pages)
+	err := s.db.QueryRowContext(ctx, "SELECT theme, text_size, typeface, spacing, pages, long_lines, line_numbers FROM settings").
+		Scan(&settings.Theme, &settings.TextSize, &settings.Typeface, &settings.Spacing, &settings.Pages, &settings.LongLines, &settings.LineNumbers)
 	if err != nil {
 		return Settings{}, fmt.Errorf("load settings: %w", err)
 	}
@@ -30,8 +33,9 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 }
 
 func (s *Store) SaveSettings(ctx context.Context, settings Settings) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE settings SET theme = ?, text_size = ?, typeface = ?, spacing = ?, pages = ?",
-		settings.Theme, settings.TextSize, settings.Typeface, settings.Spacing, settings.Pages)
+	_, err := s.db.ExecContext(ctx, `
+		UPDATE settings SET theme = ?, text_size = ?, typeface = ?, spacing = ?, pages = ?, long_lines = ?, line_numbers = ?`,
+		settings.Theme, settings.TextSize, settings.Typeface, settings.Spacing, settings.Pages, settings.LongLines, settings.LineNumbers)
 	if err != nil {
 		return fmt.Errorf("save settings: %w", err)
 	}

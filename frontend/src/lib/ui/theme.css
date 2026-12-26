@@ -61,6 +61,7 @@
   --on-colour: #ffffff;
   --shadow: rgb(28 35 38 / 18%);
   --backdrop: rgb(28 35 38 / 32%);
+  --page-brightness: 1;
 }
 
 [data-theme="mist"] {
@@ -98,6 +99,7 @@
   --on-colour: #14181a;
   --shadow: rgb(0 0 0 / 48%);
   --backdrop: rgb(0 0 0 / 52%);
+  --page-brightness: 0.8;
 }
 
 :root {

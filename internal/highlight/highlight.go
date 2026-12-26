@@ -1,4 +1,4 @@
-// Package highlight detects the language of code blocks and colours them.
+// Package highlight detects the language of code blocks, colours them and marks their lines.
 package highlight
 
 import (
@@ -25,6 +25,7 @@ func Colour(b *book.Book) {
 	languages := languagesOf(listings)
 	for i, block := range listings {
 		colour(block, languages[i])
+		block.HTML = markLines(block.HTML)
 	}
 }
 

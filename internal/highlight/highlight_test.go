@@ -81,7 +81,7 @@ func TestColourKeepsTheText(t *testing.T) {
 
 func TestUnknownLanguageStaysPlain(t *testing.T) {
 	block := colourOne("no-such-language", "a <b>")
-	if block.Language != "" || block.HTML != "<pre><code>a &lt;b&gt;</code></pre>" {
+	if block.Language != "" || block.HTML != `<pre><code><span class="line">a &lt;b&gt;</span></code></pre>` {
 		t.Errorf("got %+v", block)
 	}
 }
@@ -106,5 +106,24 @@ func TestMainLanguageOfTheBook(t *testing.T) {
 	Colour(&b)
 	if got := b.Sections[0].Blocks; got[10].Language != "Go" || got[11].Language != "" {
 		t.Errorf("got %q and %q", got[10].Language, got[11].Language)
+	}
+}
+
+func TestMarkLines(t *testing.T) {
+	const start, end = `<span class="line">`, `</span>`
+	tests := []struct{ name, code, want string }{
+		{"two lines", "a\nb", start + "a\n" + end + start + "b" + end},
+		{"last line ends", "a\n", start + "a\n" + end},
+		{"empty line", "a\n\nb", start + "a\n" + end + start + "\n" + end + start + "b" + end},
+		{"mark over two lines", `<span class="c">a` + "\n" + `b</span>`,
+			start + `<span class="c">a` + "\n" + `</span>` + end + start + `<span class="c">b</span>` + end},
+		{"image and escaped text", `<img src="images/1.png"/>a &lt; b`, start + `<img src="images/1.png"/>a &lt; b` + end},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := markLines("<pre><code>" + test.code + "</code></pre>"); got != "<pre><code>"+test.want+"</code></pre>" {
+				t.Errorf("got %s", got)
+			}
+		})
 	}
 }

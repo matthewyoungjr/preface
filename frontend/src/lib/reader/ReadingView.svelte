@@ -112,7 +112,7 @@
     {onclose}
   />
   {#if panel === "settings"}
-    <TextSettings layouts={book.layouts ?? []} {layout} onlayout={changeLayout} />
+    <TextSettings layouts={book.layouts ?? []} {layout} hasCode={book.hasCode} onlayout={changeLayout} />
   {/if}
   <div class="middle">
     {#if panel === "contents"}

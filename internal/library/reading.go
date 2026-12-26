@@ -32,6 +32,7 @@ type OpenedBook struct {
 	// Layouts are the ways that this book can be shown.
 	Layouts []Layout `json:"layouts"`
 	Layout  Layout   `json:"layout"`
+	HasCode bool     `json:"hasCode"`
 	// Notice tells why the book opens as printed. It is empty after the first time.
 	Notice string `json:"notice"`
 }
@@ -95,6 +96,7 @@ func describe(content book.Book) OpenedBook {
 		for _, block := range section.Blocks {
 			starts[i] = append(starts[i], opened.CharCount)
 			opened.CharCount += block.Length()
+			opened.HasCode = opened.HasCode || block.Kind == book.Code
 		}
 	}
 	for _, entry := range content.Contents {

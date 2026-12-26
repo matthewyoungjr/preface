@@ -106,5 +106,7 @@
     box-sizing: content-box;
     border: 1px solid var(--line);
     background: var(--panel);
+    /* A white page is too bright at night. */
+    filter: brightness(var(--page-brightness));
   }
 </style>

@@ -205,6 +205,33 @@
   font: inherit;
 }
 
+[data-long-lines="wrap"] .book-text pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Go puts each line of code in an element. The number is not part of the text, so Copy leaves it out. */
+pre .line {
+  display: block;
+}
+
+:is([data-line-numbers="on"] .book-text, .enlarged) .line {
+  padding-left: 2.6em;
+  counter-increment: line;
+}
+
+:is([data-line-numbers="on"] .book-text, .enlarged) .line::before {
+  content: counter(line) / "";
+  display: inline-block;
+  min-width: 2.6em;
+  margin-left: -2.6em;
+  color: var(--secondary-text);
+}
+
+:is(.book-text, .enlarged) pre {
+  counter-reset: line;
+}
+
 .book-text table {
   position: relative;
   border-collapse: collapse;

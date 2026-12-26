@@ -86,6 +86,7 @@ export interface OpenedBook {
      */
     "layouts": Layout[] | null;
     "layout": Layout;
+    "hasCode": boolean;
 
     /**
      * Notice tells why the book opens as printed. It is empty after the first time.

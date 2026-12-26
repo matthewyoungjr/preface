@@ -47,4 +47,10 @@ export interface Settings {
      * Pages is how many pages a wide window shows, 1 or 2.
      */
     "pages": number;
+
+    /**
+     * LongLines tells what a long line of code does, "scroll" or "wrap".
+     */
+    "longLines": string;
+    "lineNumbers": boolean;
 }

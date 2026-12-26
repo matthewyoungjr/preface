@@ -6,10 +6,11 @@
     /** The layouts of this book, "book" or "printed". */
     layouts: string[];
     layout: string;
+    hasCode: boolean;
     onlayout: (layout: string) => void;
   }
 
-  let { layouts, layout, onlayout }: Props = $props();
+  let { layouts, layout, hasCode, onlayout }: Props = $props();
   let panel: HTMLElement;
 
   const themes = { paper: "Paper", mist: "Mist", night: "Night" };
@@ -66,6 +67,20 @@
     value={String(settings.pages)}
     onchange={(pages) => changeSettings({ pages: Number(pages) })}
   />
+  {#if hasCode && layout === "book"}
+    <Choice
+      name="Long code lines"
+      options={{ scroll: "Scroll", wrap: "Wrap" }}
+      value={settings.longLines}
+      onchange={(longLines) => changeSettings({ longLines })}
+    />
+    <Choice
+      name="Line numbers"
+      options={{ off: "Off", on: "On" }}
+      value={settings.lineNumbers ? "on" : "off"}
+      onchange={(choice) => changeSettings({ lineNumbers: choice === "on" })}
+    />
+  {/if}
 </div>
 
 <style>

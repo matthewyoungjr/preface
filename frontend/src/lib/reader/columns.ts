@@ -73,7 +73,8 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
 
 /** A long line of code or a wide row can reach into the next column. Its start cannot. */
 function rowStart(block: HTMLElement, index: number): number {
-  if (block.dataset.kind !== "code" || index === 0) {
+  const listing = block.querySelector("pre");
+  if (!listing || index === 0 || getComputedStyle(listing).whiteSpace !== "pre") {
     return index;
   }
   return block.textContent.lastIndexOf("\n", index - 1) + 1;

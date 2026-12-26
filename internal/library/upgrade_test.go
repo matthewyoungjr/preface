@@ -215,15 +215,15 @@ func TestLayouts(t *testing.T) {
 func TestSettings(t *testing.T) {
 	l := newLibrary(t)
 	settings, err := l.Settings(t.Context())
-	want := store.Settings{Theme: "paper", TextSize: 19, Typeface: "serif", Spacing: "normal", Pages: 2}
+	want := store.Settings{Theme: "paper", TextSize: 19, Typeface: "serif", Spacing: "normal", Pages: 2, LongLines: "scroll"}
 	if err != nil || settings != want {
 		t.Errorf("got %+v, %v", settings, err)
 	}
-	changed := store.Settings{Theme: "night", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1}
+	changed := store.Settings{Theme: "night", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true}
 	if err := l.SaveSettings(t.Context(), changed); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []store.Settings{{}, {Theme: "night", TextSize: 29, Typeface: "sans", Spacing: "open", Pages: 1}} {
+	for _, bad := range []store.Settings{{}, {Theme: "night", TextSize: 29, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap"}} {
 		if err := l.SaveSettings(t.Context(), bad); err == nil {
 			t.Errorf("%+v was saved", bad)
 		}

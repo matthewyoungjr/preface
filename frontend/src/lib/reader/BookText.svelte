@@ -28,7 +28,9 @@
   let address = $state("");
 
   // The layout depends on each of these.
-  const look = $derived([settings.textSize, settings.typeface, settings.spacing].join());
+  const look = $derived(
+    [settings.textSize, settings.typeface, settings.spacing, settings.longLines, settings.lineNumbers].join(),
+  );
 
   $effect(() => {
     void look;

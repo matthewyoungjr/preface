@@ -150,21 +150,21 @@ func shapeOf(part *image.NRGBA) string {
 
 // isDrawing is true for few colours inside a white edge. A photo has many colours.
 func isDrawing(part *image.NRGBA) bool {
-	const mostColours = 60
+	const mostColors = 60
 	size := part.Bounds().Size()
 	// Three bits of each channel are enough to tell a photo from a drawing.
-	var colours [512]int
+	var colors [512]int
 	for i := 0; i < len(part.Pix); i += 4 {
 		red, green, blue := part.Pix[i], part.Pix[i+1], part.Pix[i+2]
-		colours[int(red>>5)<<6|int(green>>5)<<3|int(blue>>5)]++
+		colors[int(red>>5)<<6|int(green>>5)<<3|int(blue>>5)]++
 	}
 	common := 0
-	for _, count := range colours {
+	for _, count := range colors {
 		if count*2000 > size.X*size.Y {
 			common++
 		}
 	}
-	return common <= mostColours && hasWhiteEdge(part)
+	return common <= mostColors && hasWhiteEdge(part)
 }
 
 func hasWhiteEdge(part *image.NRGBA) bool {

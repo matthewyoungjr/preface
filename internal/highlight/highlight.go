@@ -3,6 +3,7 @@ package highlight
 
 import (
 	"html"
+	"log/slog"
 	"regexp"
 	"strings"
 
@@ -12,8 +13,8 @@ import (
 	"bookreader/internal/book"
 )
 
-// Colour names the language of every code block and marks its parts with classes. The text does not change.
-func Colour(b *book.Book) {
+// Color names the language of every code block and marks its parts with classes. The text does not change.
+func Color(b *book.Book) {
 	var listings []*book.Block
 	for i := range b.Sections {
 		for j := range b.Sections[i].Blocks {
@@ -24,7 +25,7 @@ func Colour(b *book.Book) {
 	}
 	languages := languagesOf(listings)
 	for i, block := range listings {
-		colour(block, languages[i])
+		colorBlock(block, languages[i])
 		block.HTML = markLines(block.HTML)
 	}
 }
@@ -32,28 +33,39 @@ func Colour(b *book.Book) {
 // languagesOf prefers what the book says, then what the listing shows, then the main language of the book.
 func languagesOf(listings []*book.Block) []string {
 	languages := make([]string, len(listings))
-	counts, known := map[string]int{}, 0
 	for i, block := range listings {
 		languages[i] = block.Language
 		if languages[i] == "" {
 			languages[i] = detect(block.Text)
 		}
-		if languages[i] != "" {
-			counts[languages[i]]++
-			known++
-		}
 	}
-	for language, count := range counts {
-		if count < 10 || count*2 < known {
-			continue
-		}
+	for _, main := range mainLanguages(languages) {
 		for i, block := range listings {
-			if languages[i] == "" && fits(block.Text, language) {
-				languages[i] = language
+			if languages[i] == "" && fits(block.Text, main) {
+				languages[i] = main
 			}
 		}
 	}
 	return languages
+}
+
+// mainLanguages returns each language of at least half of the known listings. There can be two.
+func mainLanguages(languages []string) []string {
+	const fewest = 10
+	counts, known := map[string]int{}, 0
+	for _, language := range languages {
+		if language != "" {
+			counts[language]++
+			known++
+		}
+	}
+	var main []string
+	for language, count := range counts {
+		if count >= fewest && count*2 >= known {
+			main = append(main, language)
+		}
+	}
+	return main
 }
 
 // fits is true when a listing has a sign of the language, and no other language has more.
@@ -74,17 +86,22 @@ var names = map[string]string{
 	"Bash": "Shell", "Bash Session": "Shell", "PowerShell": "PowerShell", "plaintext": "", "react": "JavaScript",
 }
 
-func colour(block *book.Block, language string) {
+func labelOf(lexer chroma.Lexer) string {
+	name := lexer.Config().Name
+	if label, ok := names[name]; ok {
+		return label
+	}
+	return name
+}
+
+func colorBlock(block *book.Block, language string) {
 	block.Language = ""
 	lexer := lexers.Get(language)
 	if language == "" || lexer == nil {
 		return
 	}
-	block.Language = lexer.Config().Name
-	if name, ok := names[block.Language]; ok {
-		block.Language = name
-	}
-	if block.Language == "" || !canColour(block.HTML) {
+	block.Language = labelOf(lexer)
+	if block.Language == "" || !canColor(block.HTML) {
 		return
 	}
 	if block.Language == "Shell" && startsWithPrompt.MatchString(block.Text) {
@@ -97,13 +114,14 @@ func colour(block *book.Block, language string) {
 
 var hasMeaning = regexp.MustCompile(`<(a|img)\b`)
 
-// canColour is false for a listing with links or images, because new marks would remove them.
-func canColour(content string) bool { return !hasMeaning.MatchString(content) }
+// canColor is false for a listing with links or images, because new marks would remove them.
+func canColor(content string) bool { return !hasMeaning.MatchString(content) }
 
 // mark returns the code as HTML. It fails when the lexer changes the text, because positions count in it.
 func mark(lexer chroma.Lexer, code string) (string, bool) {
 	tokens, err := chroma.Tokenise(lexer, &chroma.TokeniseOptions{State: "root"}, code)
 	if err != nil {
+		slog.Warn("colour code", "language", lexer.Config().Name, "error", err)
 		return "", false
 	}
 	var marked, text strings.Builder

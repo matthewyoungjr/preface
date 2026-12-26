@@ -34,16 +34,16 @@ func TestDetect(t *testing.T) {
 	}
 }
 
-func colourOne(language, code string) book.Block {
+func colorOne(language, code string) book.Block {
 	b := book.Book{Sections: []book.Section{{Blocks: []book.Block{{
 		Kind: book.Code, Language: language, Text: code, HTML: "<pre><code>" + html.EscapeString(code) + "</code></pre>",
 	}}}}}
-	Colour(&b)
+	Color(&b)
 	return b.Sections[0].Blocks[0]
 }
 
-func TestColour(t *testing.T) {
-	block := colourOne("go", "func run(n int) {\n\tsay(\"a<b\", 12) // go\n}")
+func TestColor(t *testing.T) {
+	block := colorOne("go", "func run(n int) {\n\tsay(\"a<b\", 12) // go\n}")
 	if block.Language != "Go" {
 		t.Errorf("language = %q", block.Language)
 	}
@@ -60,18 +60,18 @@ func TestColour(t *testing.T) {
 var tag = regexp.MustCompile(`<[^>]*>`)
 
 func TestSQLFunctions(t *testing.T) {
-	block := colourOne("sql", "SELECT COUNT(o.id)")
+	block := colorOne("sql", "SELECT COUNT(o.id)")
 	if !strings.Contains(block.HTML, `<span class="k">SELECT</span>`) || !strings.Contains(block.HTML, `<span class="f">COUNT</span>`) {
 		t.Errorf("got %s", block.HTML)
 	}
 }
 
 // Positions count characters, so colours must never change the text.
-func TestColourKeepsTheText(t *testing.T) {
+func TestColorKeepsTheText(t *testing.T) {
 	codes := []string{"a\r\nb", "\n\nx := 1\n\n", "\t\"open", "🙂 := \"é\"", "$ ls -la\ntotal 0\n$ ", "<b>&amp;</b>", "x\x00y"}
 	for _, code := range codes {
 		for _, language := range []string{"go", "python", "shell", "console", "html", "yaml", "ruby"} {
-			block := colourOne(language, code)
+			block := colorOne(language, code)
 			if got := html.UnescapeString(tag.ReplaceAllString(block.HTML, "")); got != code || block.Text != code {
 				t.Errorf("%s: %q became %q", language, code, got)
 			}
@@ -80,7 +80,7 @@ func TestColourKeepsTheText(t *testing.T) {
 }
 
 func TestUnknownLanguageStaysPlain(t *testing.T) {
-	block := colourOne("no-such-language", "a <b>")
+	block := colorOne("no-such-language", "a <b>")
 	if block.Language != "" || block.HTML != `<pre><code><span class="line">a &lt;b&gt;</span></code></pre>` {
 		t.Errorf("got %+v", block)
 	}
@@ -90,7 +90,7 @@ func TestLinksInCodeStay(t *testing.T) {
 	b := book.Book{Sections: []book.Section{{Blocks: []book.Block{{
 		Kind: book.Code, Language: "go", Text: "return x", HTML: `<pre><code>return <a href="https://a.test">x</a></code></pre>`,
 	}}}}}
-	Colour(&b)
+	Color(&b)
 	if block := b.Sections[0].Blocks[0]; block.Language != "Go" || !strings.Contains(block.HTML, "<a href") {
 		t.Errorf("got %+v", block)
 	}
@@ -103,7 +103,7 @@ func TestMainLanguageOfTheBook(t *testing.T) {
 	}
 	blocks = append(blocks, book.Block{Kind: book.Code, Text: "x := 1"}, book.Block{Kind: book.Code, Text: "Total: 12"})
 	b := book.Book{Sections: []book.Section{{Blocks: blocks}}}
-	Colour(&b)
+	Color(&b)
 	if got := b.Sections[0].Blocks; got[10].Language != "Go" || got[11].Language != "" {
 		t.Errorf("got %q and %q", got[10].Language, got[11].Language)
 	}

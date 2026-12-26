@@ -162,7 +162,7 @@ func (l *Library) convert(ctx context.Context, format importer.Format, original,
 	if err != nil {
 		return book.Book{}, err
 	}
-	highlight.Colour(&content)
+	highlight.Color(&content)
 	return content, nil
 }
 

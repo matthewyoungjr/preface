@@ -67,8 +67,13 @@ func isMarkAt(r row, start, end int, mark string) bool {
 	if end < len(r.glyphs) && isRaised(r.glyphs[end], r) {
 		return false
 	}
+	return isMark(r.glyphs[start:end], r, mark)
+}
+
+// isMark accepts a sign on the line, but a number only when all of it is raised.
+func isMark(glyphs []glyph, r row, mark string) bool {
 	text, isAllRaised := "", true
-	for _, g := range r.glyphs[start:end] {
+	for _, g := range glyphs {
 		text += g.text
 		isAllRaised = isAllRaised && isRaised(g, r)
 	}

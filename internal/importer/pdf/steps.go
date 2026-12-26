@@ -55,21 +55,18 @@ func (c *pageConverter) addListing(rows []row, pseudo bool) {
 
 // addPrinted shows rows as they are printed, because a wrong symbol can change what an algorithm does.
 func (c *pageConverter) addPrinted(rows []row) {
-	c.addPicture(unionOf(rows), "Listing")
-}
-
-func unionOf(rows []row) rect {
-	box := rows[0].box
-	for _, r := range rows {
-		box = box.union(r.box)
+	boxes := make([]rect, len(rows))
+	for i, r := range rows {
+		boxes[i] = r.box
 	}
-	return box
+	c.addPicture(unionOf(boxes), "Listing")
 }
 
 func (c *pageConverter) addPicture(box rect, description string) {
 	saved, err := c.pictures.save(c.page, box.grow(3))
 	if err != nil {
 		c.fail(err)
+		return
 	}
 	if saved != nil {
 		c.drafts = append(c.drafts, draft{
@@ -194,22 +191,18 @@ func (c *pageConverter) addPseudocode(rows []row) {
 
 func (c *pageConverter) heading(rows []row) int {
 	first := rows[0]
-	depth, entry := c.takeTitle(first.text)
-	isTitle := entry >= 0 || c.looksLikeHeading(rows)
-	if !isTitle || isTooLong(first) {
+	title := c.takeTitle(first.text)
+	if title == nil && !c.looksLikeHeading(rows) || isTooLong(first) {
 		return 0
 	}
-	text, used := first.text, 1
-	for used < len(rows) && entry < 0 && continuesHeading(rows[used-1], rows[used]) {
-		text += " " + rows[used].text
-		depth, entry = c.takeTitle(text)
-		used++
+	used := 1
+	if title == nil {
+		title, used = c.takeLongTitle(rows)
 	}
 	d := draft{kind: book.Heading}
-	if entry >= 0 {
-		d.entries = []int{entry}
-	} else {
-		depth = c.depthBySize(first.size)
+	depth := c.depthBySize(first.size)
+	if title != nil {
+		depth, d.entries = title.depth, []int{title.index}
 	}
 	d.tag = fmt.Sprintf("h%d", min(depth, 5)+1)
 	c.start(d, first)
@@ -219,6 +212,16 @@ func (c *pageConverter) heading(rows []row) int {
 	return used
 }
 
+// takeLongTitle joins the rows of a heading until they are a title in the contents. It also returns how many rows it joined.
+func (c *pageConverter) takeLongTitle(rows []row) (title *titleEntry, used int) {
+	text := rows[0].text
+	for used = 1; title == nil && used < len(rows) && continuesHeading(rows[used-1], rows[used]); used++ {
+		text += " " + rows[used].text
+		title = c.takeTitle(text)
+	}
+	return title, used
+}
+
 // isTooLong also finds a formula, because it can be as large as a heading.
 func isTooLong(r row) bool { return len(r.text) > 160 || r.mathShare() > 0.5 }
 
@@ -226,15 +229,15 @@ func continuesHeading(previous, next row) bool {
 	return next.size == previous.size && next.baseline-previous.baseline < 1.6*previous.size && next.mainFont() == previous.mainFont()
 }
 
-// takeTitle returns the contents entry with this title, or -1.
-func (c *pageConverter) takeTitle(text string) (depth, entry int) {
+// takeTitle returns the contents entry with this title, or nil. Each entry is found once.
+func (c *pageConverter) takeTitle(text string) *titleEntry {
 	key := squash(text)
 	found := c.titles[key]
 	if len(found) == 0 {
-		return 0, -1
+		return nil
 	}
 	c.titles[key] = found[1:]
-	return found[0].depth, found[0].index
+	return &found[0]
 }
 
 func (c *pageConverter) looksLikeHeading(rows []row) bool {

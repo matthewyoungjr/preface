@@ -64,15 +64,15 @@ func isMarkAt(r row, start, end int, mark string) bool {
 	if start == 0 || end > len(r.glyphs) || r.glyphs[start].note != "" || !canHaveMark(r.glyphs[start-1], r) {
 		return false
 	}
-	isNumber := unicode.IsDigit([]rune(mark)[0])
-	text := ""
-	for _, g := range r.glyphs[start:end] {
-		if isNumber && !isRaised(g, r) {
-			return false
-		}
-		text += g.text
+	if end < len(r.glyphs) && isRaised(r.glyphs[end], r) {
+		return false
 	}
-	return text == mark && (end == len(r.glyphs) || !isRaised(r.glyphs[end], r))
+	text, isAllRaised := "", true
+	for _, g := range r.glyphs[start:end] {
+		text += g.text
+		isAllRaised = isAllRaised && isRaised(g, r)
+	}
+	return text == mark && (isAllRaised || !unicode.IsDigit([]rune(mark)[0]))
 }
 
 // canHaveMark is false for a digit or a variable, because a number after it is a power.

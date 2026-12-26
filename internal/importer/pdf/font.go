@@ -90,13 +90,8 @@ func (f *font) advance(size float64) float64 { return f.advances[sizeKey(size)] 
 
 // decide draws the conclusions after the last page.
 func (f *font) decide() {
-	// Many files do not flag their code fonts. In a fixed-width font, a narrow letter takes as much room as a wide one.
-	if len(f.narrow) >= 5 && len(f.wide) >= 5 {
-		f.fixed = f.fixed || math.Abs(median(f.narrow)-median(f.wide)) < 0.02
-	}
-	// A formula font almost never spells a word.
-	rare := f.letters >= 30 && float64(f.inWords) < 0.15*float64(f.letters)
-	f.math = !f.fixed && (mathName.MatchString(f.name) || rare)
+	f.fixed = f.fixed || f.hasEqualWidths()
+	f.math = !f.fixed && (mathName.MatchString(f.name) || f.rarelySpellsWords())
 	// A sound font never returns control characters. If one does, no symbol of that font can be trusted.
 	f.broken = f.hasControl && f.name != ""
 	if f.broken {
@@ -107,6 +102,17 @@ func (f *font) decide() {
 		f.advances[size] = median(steps)
 	}
 	f.narrow, f.wide, f.steps = nil, nil, nil
+}
+
+// hasEqualWidths is true when a narrow letter takes as much room as a wide one. Many files do not flag their code fonts.
+func (f *font) hasEqualWidths() bool {
+	const fewest = 5
+	return len(f.narrow) >= fewest && len(f.wide) >= fewest && math.Abs(median(f.narrow)-median(f.wide)) < 0.02
+}
+
+// rarelySpellsWords finds a formula font.
+func (f *font) rarelySpellsWords() bool {
+	return f.letters >= 30 && float64(f.inWords) < 0.15*float64(f.letters)
 }
 
 func countLetterRuns(glyphs []glyph) {

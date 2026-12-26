@@ -12,9 +12,9 @@ import (
 )
 
 // finishListing rebuilds the spaces of a listing from the horizontal positions.
-func (b *survey) finishListing(d draft) book.Block {
+func (s *survey) finishListing(d draft) book.Block {
 	base := slices.MinFunc(d.rows, func(a, b draftRow) int { return cmp.Compare(a.indent, b.indent) }).indent
-	spacing := b.codeSpacing(d.rows)
+	spacing := s.codeSpacing(d.rows)
 	var text strings.Builder
 	var starts []int
 	for i, r := range d.rows {
@@ -37,7 +37,7 @@ func (b *survey) finishListing(d draft) book.Block {
 	return book.Block{Kind: book.Code, Text: listing, HTML: "<pre><code>" + html.EscapeString(listing) + "</code></pre>", PageStarts: starts}
 }
 
-func (b *survey) codeSpacing(rows []draftRow) float64 {
+func (s *survey) codeSpacing(rows []draftRow) float64 {
 	gaps := map[float64]int{}
 	for i := 1; i < len(rows); i++ {
 		if gap := rows[i].baseline - rows[i-1].baseline; gap > 0 {
@@ -45,7 +45,7 @@ func (b *survey) codeSpacing(rows []draftRow) float64 {
 		}
 	}
 	if len(gaps) == 0 {
-		return max(b.lineSpacing, 1)
+		return max(s.lineSpacing, 1)
 	}
 	smallest := math.Inf(1)
 	for gap, count := range gaps {
@@ -71,9 +71,13 @@ func fixedLine(r draftRow, base float64) string {
 				text = append(text, ' ')
 			}
 		}
-		text = append(text, []rune(strings.ReplaceAll(withoutControls(g.text), hyphen, "-"))...)
+		text = append(text, []rune(visibleText(g))...)
 	}
 	return string(text)
+}
+
+func visibleText(g glyph) string {
+	return strings.ReplaceAll(withoutControls(g.text), hyphen, "-")
 }
 
 // withScripts writes x with a small 1 as x_1, because a listing has no markup.
@@ -90,7 +94,7 @@ func withScripts(r row) string {
 			text.WriteString(marks[script])
 		}
 		previous = script
-		text.WriteString(strings.ReplaceAll(withoutControls(g.text), hyphen, "-"))
+		text.WriteString(visibleText(g))
 	}
 	return strings.Join(strings.Fields(text.String()), " ")
 }

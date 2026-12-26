@@ -121,19 +121,14 @@ func (c *pageConverter) isText(r row) bool {
 
 // objectsIn joins the drawings and images in a band, with the labels that touch them.
 func (c *pageConverter) objectsIn(rows []row, band rect) (rect, bool) {
-	var box rect
-	found := false
-	for _, object := range c.objects() {
-		if !band.grow(1).containsCentre(object) || object.height() > band.height()+8 || isInlineMark(object) {
-			continue
-		}
-		if !found {
-			box, found = object, true
-			continue
-		}
-		box = box.union(object)
+	objects := slices.DeleteFunc(c.objects(), func(o rect) bool {
+		return !band.grow(1).containsCentre(o) || o.height() > band.height()+8 || isInlineMark(o)
+	})
+	if len(objects) == 0 {
+		return rect{}, false
 	}
-	if !found || box.width() < 40 || box.height() < 20 {
+	box := unionOf(objects)
+	if box.width() < 40 || box.height() < 20 {
 		return rect{}, false
 	}
 	box = c.addLabels(box, rows, band)
@@ -177,8 +172,8 @@ func (c *pageConverter) addUnnamed(rows []row, figures []figure) []figure {
 			found = append(found, c.addLabels(box, rows, box.grow(2*c.book.bodySize)))
 		}
 	}
-	for _, box := range mergeRects(found, 6) {
-		figures = append(figures, figure{box: box})
+	for _, group := range groupRects(found, 6) {
+		figures = append(figures, figure{box: group.rect})
 	}
 	return figures
 }
@@ -196,28 +191,13 @@ func findImages(p *page) []rect {
 // findDrawings groups paths that touch. A frame or a table rule alone is not a drawing.
 func findDrawings(p *page) []rect {
 	const fewest = 10
-	var groups []rect
-	var counts []int
-	for _, path := range p.paths {
-		if path.area() > 0.6*p.box.area() || isInlineMark(path) {
-			continue
-		}
-		merged, count := path, 1
-		for i := 0; i < len(groups); {
-			if !groups[i].grow(8).overlaps(merged) {
-				i++
-				continue
-			}
-			merged, count = merged.union(groups[i]), count+counts[i]
-			groups, counts = slices.Delete(groups, i, i+1), slices.Delete(counts, i, i+1)
-			i = 0
-		}
-		groups, counts = append(groups, merged), append(counts, count)
-	}
+	paths := slices.DeleteFunc(slices.Clone(p.paths), func(path rect) bool {
+		return path.area() > 0.6*p.box.area() || isInlineMark(path)
+	})
 	var found []rect
-	for i, group := range groups {
-		if counts[i] >= fewest && group.height() > 30 && group.width() > 40 {
-			found = append(found, group)
+	for _, group := range groupRects(paths, 8) {
+		if group.count >= fewest && group.height() > 30 && group.width() > 40 {
+			found = append(found, group.rect)
 		}
 	}
 	return found
@@ -288,7 +268,7 @@ func hasWideGap(r row) bool {
 	return false
 }
 
-// rulesFrom returns the wide lines and bars below a height, from top to bottom. The parts of a broken line are joined.
+// rulesFrom returns the wide lines and bars below a height, from top to bottom.
 func (c *pageConverter) rulesFrom(y float64) []rect {
 	var parts []rect
 	for _, path := range c.page.paths {
@@ -296,6 +276,11 @@ func (c *pageConverter) rulesFrom(y float64) []rect {
 			parts = append(parts, path)
 		}
 	}
+	return slices.DeleteFunc(joinBroken(parts), func(r rect) bool { return r.width() < 100 })
+}
+
+// joinBroken puts the parts of each broken line together.
+func joinBroken(parts []rect) []rect {
 	slices.SortFunc(parts, func(a, b rect) int { return cmp.Or(cmp.Compare(a.y0, b.y0), cmp.Compare(a.x0, b.x0)) })
 	var rules []rect
 	for _, part := range parts {
@@ -306,5 +291,5 @@ func (c *pageConverter) rulesFrom(y float64) []rect {
 		}
 		rules = append(rules, part)
 	}
-	return slices.DeleteFunc(rules, func(r rect) bool { return r.width() < 100 })
+	return rules
 }

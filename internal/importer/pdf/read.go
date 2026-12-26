@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"fmt"
+	"log/slog"
 	"strings"
 	"unicode/utf16"
 
@@ -57,6 +58,7 @@ func (r *pageReader) read(number int) (p *page, err error) {
 	loaded, err := pdf.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: r.file.document, Index: number - 1})
 	if err != nil {
 		// One broken page must not stop the import of a book.
+		slog.Warn("load page", "page", number, "error", err)
 		return &page{number: number, box: rect{x1: defaultWidth, y1: defaultHeight}, turned: true}, nil
 	}
 	defer pdf.FPDF_ClosePage(&requests.FPDF_ClosePage{Page: loaded.Page})
@@ -102,21 +104,26 @@ func (r *pageReader) readGlyphs(p *page, ref references.FPDF_PAGE) error {
 	if err != nil {
 		return err
 	}
+	return r.addGlyphs(p, text.TextPage, structured.Chars)
+}
+
+// addGlyphs leaves out sideways text, such as a stamp in the margin.
+func (r *pageReader) addGlyphs(p *page, text references.FPDF_TEXTPAGE, chars []*responses.GetPageTextStructuredChar) error {
 	sideways := 0
 	var firstHalf rune
-	for i, char := range structured.Chars {
+	for i, char := range chars {
 		if char.Angle > 0.1 && char.Angle < 6.18 {
 			sideways++
 			continue
 		}
-		isHalf, err := r.joinHalves(&firstHalf, text.TextPage, i, char)
+		isHalf, err := r.joinHalves(&firstHalf, text, i, char)
 		if err != nil {
 			return err
 		}
 		if isHalf {
 			continue
 		}
-		g, err := r.readGlyph(text.TextPage, i, char, p)
+		g, err := r.readGlyph(text, i, char, p)
 		if err != nil {
 			return err
 		}

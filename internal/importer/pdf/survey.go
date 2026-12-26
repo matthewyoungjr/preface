@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -45,7 +46,7 @@ func (r *pageReader) survey(ctx context.Context, count int, progress func(done i
 		}
 		p, err := r.read(number)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("page %d: %w", number, err)
 		}
 		study(p.glyphs)
 		s.add(p)

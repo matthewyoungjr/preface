@@ -69,26 +69,26 @@ func (d draft) after() string {
 
 func (d draft) lastRow() draftRow { return d.rows[len(d.rows)-1] }
 
-func (b *survey) finish(d draft) book.Block {
+func (s *survey) finish(d draft) book.Block {
 	var block book.Block
 	switch d.kind {
 	case book.Image:
-		block = book.Block{Kind: book.Image, HTML: d.html, Text: d.captionText(b)}
+		block = book.Block{Kind: book.Image, HTML: d.html, Text: d.captionText(s)}
 	case book.Code:
-		block = b.finishListing(d)
+		block = s.finishListing(d)
 	default:
-		block = b.finishText(d)
+		block = s.finishText(d)
 	}
 	block.Page = d.page
 	return block
 }
 
 // captionText is the text of a figure. The rows of a picture are its caption.
-func (d draft) captionText(b *survey) string {
+func (d draft) captionText(s *survey) string {
 	if len(d.rows) == 0 {
 		return ""
 	}
-	return b.newParagraph(d.rows).text()
+	return s.newParagraph(d.rows).text()
 }
 
 // titles holds the contents entries that lead to one page and are not found yet.
@@ -171,8 +171,8 @@ func (c *pageConverter) isPicturePage() bool {
 		return true
 	}
 	covered, words := 0.0, 0
-	for _, box := range mergeRects(append(findImages(c.page), findDrawings(c.page)...), 6) {
-		covered += box.area()
+	for _, group := range groupRects(append(findImages(c.page), findDrawings(c.page)...), 6) {
+		covered += group.area()
 	}
 	for _, r := range c.page.rows {
 		words += wordCount(r.text, 2)
@@ -451,6 +451,7 @@ func (c *pageConverter) insertFigure(f figure) {
 	saved, err := c.pictures.save(c.page, f.box.grow(3))
 	if err != nil {
 		c.fail(err)
+		return
 	}
 	if saved == nil {
 		return

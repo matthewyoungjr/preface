@@ -28,15 +28,7 @@ func findFurniture(pages []surveyPage) []map[int]bool {
 	for i, p := range pages {
 		edges[i] = edgeLines(p)
 	}
-	// This counts how often each height holds a page number or a repeated text.
-	known := map[float64]int{}
-	for i := range edges {
-		for _, e := range edges[i] {
-			if pageNumber.MatchString(e.text) || repeatsNearby(edges, i, e) {
-				known[height(e)]++
-			}
-		}
-	}
+	known := countHeights(edges)
 	found := make([]map[int]bool, len(pages))
 	for i := range edges {
 		found[i] = map[int]bool{}
@@ -47,6 +39,19 @@ func findFurniture(pages []surveyPage) []map[int]bool {
 		}
 	}
 	return found
+}
+
+// countHeights counts how often each height holds a page number or a repeated text.
+func countHeights(edges [][]edgeLine) map[float64]int {
+	counts := map[float64]int{}
+	for i := range edges {
+		for _, e := range edges[i] {
+			if pageNumber.MatchString(e.text) || repeatsNearby(edges, i, e) {
+				counts[height(e)]++
+			}
+		}
+	}
+	return counts
 }
 
 func height(e edgeLine) float64 { return math.Round(e.baseline/2) * 2 }

@@ -28,8 +28,8 @@ type run struct {
 	note string
 }
 
-func (b *survey) newParagraph(rows []draftRow) *paragraph {
-	p := &paragraph{book: b}
+func (s *survey) newParagraph(rows []draftRow) *paragraph {
+	p := &paragraph{book: s}
 	for i, r := range rows {
 		if i > 0 {
 			p.joinLine(r.row)
@@ -179,17 +179,17 @@ func (p *paragraph) tagOfFirst(r row) string {
 }
 
 // isOneWord uses the words of the book. Two halves that are both common words, such as "stored-program", keep their hyphen.
-func (b *survey) isOneWord(first, rest string) bool {
-	joined := b.words[bareWord(first+rest)]
-	hyphenated := b.words[bareWord(first+"-"+rest)]
+func (s *survey) isOneWord(first, rest string) bool {
+	joined := s.words[bareWord(first+rest)]
+	hyphenated := s.words[bareWord(first+"-"+rest)]
 	if joined == 0 && hyphenated == 0 {
-		return len(first) < 3 || b.words[bareWord(first)] < 3 || b.words[bareWord(rest)] < 3
+		return len(first) < 3 || s.words[bareWord(first)] < 3 || s.words[bareWord(rest)] < 3
 	}
 	return joined >= hyphenated
 }
 
-func (b *survey) finishText(d draft) book.Block {
-	p := b.newParagraph(d.rows)
+func (s *survey) finishText(d draft) book.Block {
+	p := s.newParagraph(d.rows)
 	block := book.Block{Kind: d.kind, Text: p.text(), PageStarts: p.starts, NoteKey: d.note}
 	switch {
 	case d.kind == book.Heading:

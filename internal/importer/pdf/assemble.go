@@ -71,11 +71,14 @@ func (d draft) lastPage() int {
 }
 
 func continues(previous, first draft, page int) bool {
-	if previous.lastPage() != page-1 || previous.kind != first.kind || previous.pseudo != first.pseudo ||
-		math.Abs(previous.size-first.size) > 0.6 || previous.tag != first.tag || first.item != nil {
+	if previous.lastPage() != page-1 || first.item != nil || !haveSameStyle(previous, first) {
 		return false
 	}
 	return first.kind == book.Code || first.kind == book.Text && first.tag == "p" && continuesOverPage(previous, first)
+}
+
+func haveSameStyle(a, b draft) bool {
+	return a.kind == b.kind && a.pseudo == b.pseudo && a.tag == b.tag && math.Abs(a.size-b.size) <= 0.6
 }
 
 func continuesOverPage(previous, first draft) bool {

@@ -24,21 +24,36 @@ func (r rect) containsCentre(o rect) bool {
 	return x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1
 }
 
-// mergeRects joins the areas that are closer than distance.
-func mergeRects(rects []rect, distance float64) []rect {
-	var merged []rect
+func unionOf(rects []rect) rect {
+	box := rects[0]
+	for _, r := range rects[1:] {
+		box = box.union(r)
+	}
+	return box
+}
+
+// rectGroup is the area of some rects that are close together.
+type rectGroup struct {
+	rect
+	count int
+}
+
+// groupRects joins the rects that are closer than distance.
+func groupRects(rects []rect, distance float64) []rectGroup {
+	var groups []rectGroup
 	for _, r := range rects {
-		for i := 0; i < len(merged); {
-			if !merged[i].grow(distance).overlaps(r) {
+		joined := rectGroup{rect: r, count: 1}
+		for i := 0; i < len(groups); {
+			if !groups[i].grow(distance).overlaps(joined.rect) {
 				i++
 				continue
 			}
-			r = r.union(merged[i])
-			merged = slices.Delete(merged, i, i+1)
+			joined.rect, joined.count = joined.union(groups[i].rect), joined.count+groups[i].count
+			groups = slices.Delete(groups, i, i+1)
 			// The larger area can now touch one that it missed before.
 			i = 0
 		}
-		merged = append(merged, r)
+		groups = append(groups, joined)
 	}
-	return merged
+	return groups
 }

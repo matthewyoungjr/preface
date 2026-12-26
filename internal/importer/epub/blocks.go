@@ -247,16 +247,20 @@ func (s *splitter) code(node *html.Node) error {
 	ids := allIDs(node)
 	language := codeLanguage(node)
 	code := newElement(atom.Code)
-	moveChildren(code, node)
+	moveChildren(code, listingRoot(node))
 	for child := range code.Descendants() {
-		switch child.DataAtom {
-		case atom.Code:
+		switch {
+		case child.Type == html.TextNode:
+			// Compilers reject the non-breaking spaces that some books use in code.
+			child.Data = strings.ReplaceAll(child.Data, "\u00a0", " ")
+		case child.DataAtom == atom.Code:
 			// The policy removes a span but keeps its content.
 			rename(child, atom.Span)
-		case atom.Br:
+		case child.DataAtom == atom.Br:
 			child.Type, child.Data, child.DataAtom = html.TextNode, "\n", 0
 		}
 	}
+	breakLines(code, true)
 	pre := newElement(atom.Pre)
 	pre.AppendChild(code)
 	content, err := render(pre)
@@ -264,6 +268,49 @@ func (s *splitter) code(node *html.Node) error {
 		return err
 	}
 	return s.store(book.Block{Kind: book.Code, Language: language}, content, ids)
+}
+
+// listingRoot is the code element when a listing holds nothing else.
+// The white space around it belongs to the page, and would indent the first line.
+func listingRoot(pre *html.Node) *html.Node {
+	root := pre
+	for child := range pre.ChildNodes() {
+		switch {
+		case child.Type == html.TextNode && strings.Trim(child.Data, htmlSpace) == "":
+		case child.DataAtom == atom.Code && root == pre:
+			root = child
+		default:
+			return pre
+		}
+	}
+	return root
+}
+
+// breakLines puts each block element of a listing on its own line, as a browser does.
+// The element becomes a span, because the line break replaces it. It returns true when the text ends at the start of a line.
+func breakLines(parent *html.Node, atStart bool) bool {
+	var next *html.Node
+	for child := parent.FirstChild; child != nil; child = next {
+		next = child.NextSibling
+		isBlock := isBlockLevel(child)
+		if isBlock && !atStart {
+			parent.InsertBefore(newText("\n"), child)
+			atStart = true
+		}
+		if child.Type == html.TextNode && child.Data != "" {
+			atStart = strings.HasSuffix(child.Data, "\n")
+		}
+		atStart = breakLines(child, atStart)
+		if !isBlock {
+			continue
+		}
+		rename(child, atom.Span)
+		if !atStart {
+			parent.InsertBefore(newText("\n"), next)
+			atStart = true
+		}
+	}
+	return atStart
 }
 
 var languageName = regexp.MustCompile(`^[\w+#.-]+$`)

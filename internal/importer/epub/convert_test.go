@@ -111,6 +111,21 @@ func TestBlocks(t *testing.T) {
 		{"code keeps its spaces", "<pre class='language-Go'><code>if x {\n\t  y()  \n\n}<br/>z &lt; 1\n</code></pre>", []book.Block{
 			{Kind: book.Code, Language: "go", HTML: "<pre><code>if x {\n\t  y()  \n\n}\nz &lt; 1\n</code></pre>", Text: "if x {\n\t  y()  \n\n}\nz < 1\n"},
 		}},
+		{"code with non-breaking spaces", "<pre>DROP&#160;TABLE a;\n&#160; b</pre>", []book.Block{
+			{Kind: book.Code, HTML: "<pre><code>DROP TABLE a;\n  b</code></pre>", Text: "DROP TABLE a;\n  b"},
+		}},
+		{"page white space around code", "<pre>\n   <code>a:\n  b\n</code>\n </pre>", []book.Block{
+			{Kind: book.Code, HTML: "<pre><code>a:\n  b\n</code></pre>", Text: "a:\n  b\n"},
+		}},
+		{"code elements on their own lines", "<pre><code>a:</code>\n  <code>b</code></pre>", []book.Block{
+			{Kind: book.Code, HTML: "<pre><code>a:\n  b</code></pre>", Text: "a:\n  b"},
+		}},
+		{"a block for each line of code", "<pre><code><div>a:</div><div>  b</div><div><br/></div><div>c</div></code></pre>", []book.Block{
+			{Kind: book.Code, HTML: "<pre><code>a:\n  b\n\nc\n</code></pre>", Text: "a:\n  b\n\nc\n"},
+		}},
+		{"line blocks that have line breaks", "<pre><div>a:\n</div><div><span>  b</span>\n</div></pre>", []book.Block{
+			{Kind: book.Code, HTML: "<pre><code>a:\n  b\n</code></pre>", Text: "a:\n  b\n"},
+		}},
 		{"code language in a data attribute", "<pre data-type='programlisting' data-code-language='java'>a</pre><pre data-type='programlisting'>b</pre><pre data-type='python'>c</pre>", []book.Block{
 			{Kind: book.Code, Language: "java", HTML: "<pre><code>a</code></pre>", Text: "a"},
 			{Kind: book.Code, HTML: "<pre><code>b</code></pre>", Text: "b"},

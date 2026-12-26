@@ -2,33 +2,51 @@ package store
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"strings"
-	"unicode"
 	"unicode/utf8"
+
+	"modernc.org/sqlite"
+
+	"bookreader/internal/book"
 )
 
-// FoundBlock is a block with matches. Matched has a MatchStart and a MatchEnd around each match.
+// The migrations also use this function.
+func init() {
+	sqlite.MustRegisterDeterministicScalarFunction("search_text", 1, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+		text, ok := args[0].(string)
+		if !ok {
+			return nil, fmt.Errorf("search_text needs text, not %T", args[0])
+		}
+		return book.Fold(text), nil
+	})
+}
+
+// FoundBlock is a block with at least one match.
 type FoundBlock struct {
 	SectionID string
 	Block     int
 	NoteKey   string
-	Matched   string
+	Text      string
 }
 
-// Control characters are never in the text of a book.
-const (
-	MatchStart = "\x02"
-	MatchEnd   = "\x03"
-)
+// The index holds groups of three letters, so it cannot find fewer.
+const indexedLetters = 3
 
-// Search returns the blocks of a book that contain the words next to each other, in reading order.
+// Search returns the blocks of a book that contain the words, in reading order.
 func (s *Store) Search(ctx context.Context, bookID, words string, limit int) ([]FoundBlock, error) {
+	words = book.Fold(words)
+	condition := "instr(f.text, ?) > 0"
+	if utf8.RuneCountInString(words) >= indexedLetters {
+		condition = "blocks_fts MATCH ?"
+		words = `"` + strings.ReplaceAll(words, `"`, `""`) + `"`
+	}
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT f.section_id, f.ordinal, b.note_key, highlight(blocks_fts, 0, ?, ?)
+		SELECT f.section_id, f.ordinal, b.note_key, b.text
 		FROM blocks_fts f JOIN blocks b ON b.section_id = f.section_id AND b.ordinal = f.ordinal
-		WHERE blocks_fts MATCH ? AND f.book_id = ?
-		ORDER BY f.rowid LIMIT ?`, MatchStart, MatchEnd, phrase(words), bookID, limit)
+		WHERE f.book_id = ? AND `+condition+`
+		ORDER BY f.rowid LIMIT ?`, bookID, words, limit)
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}
@@ -36,22 +54,12 @@ func (s *Store) Search(ctx context.Context, bookID, words string, limit int) ([]
 	var found []FoundBlock
 	for rows.Next() {
 		var f FoundBlock
-		if err := rows.Scan(&f.SectionID, &f.Block, &f.NoteKey, &f.Matched); err != nil {
+		if err := rows.Scan(&f.SectionID, &f.Block, &f.NoteKey, &f.Text); err != nil {
 			return nil, fmt.Errorf("read match: %w", err)
 		}
 		found = append(found, f)
 	}
 	return found, rows.Err()
-}
-
-// phrase makes a query of any text. The reader can still be typing the last word, so its start is enough.
-func phrase(words string) string {
-	quoted := `"` + strings.ReplaceAll(words, `"`, `""`) + `"`
-	last, _ := utf8.DecodeLastRuneInString(words)
-	if unicode.IsLetter(last) || unicode.IsDigit(last) {
-		return quoted + " *"
-	}
-	return quoted
 }
 
 // NoteMarks returns the HTML of the blocks that have a mark of a footnote.

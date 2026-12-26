@@ -39,13 +39,19 @@ func TestSearch(t *testing.T) {
 		want  []string
 	}{
 		{"resignation", []string{"Une [résignation], une Resignation.", "Une résignation, une [Resignation]."}},
-		{"RÉSIGN", []string{"Une [résignation], une Resignation.", "Une résignation, une [Resignation]."}},
+		{"RÉSIGN", []string{"Une [résign]ation, une Resignation.", "Une résignation, une [Resign]ation."}},
 		{"the pier", []string{"…it, Many words come before it, [the pier], and more words follow, and more words follow, and more…"}},
 		{"pier the", nil},
 		{"lighthouse", []string{"A [lighthouse]."}},
-		{`"id"`, []string{"SELECT \"[id]\"\nFROM users;"}},
+		{`"id"`, []string{"SELECT [\"id\"]\nFROM users;"}},
 		{`" OR text:*`, nil},
-		{"  p ", nil},
+		{"signat", []string{"Une ré[signat]ion, une Resignation.", "Une résignation, une Re[signat]ion."}},
+		{"id\" from", []string{"SELECT \"[id\"\nFROM] users;"}},
+		{" Â& ", nil},
+		{"r&", []string{"🙂 Sa [r&]d2"}},
+		{"d2", []string{"🙂 Sa r&[d2]"}},
+		{"🙂", []string{"[🙂] Sa r&d2"}},
+		{"%", nil},
 		{"", nil},
 	}
 	for _, test := range tests {

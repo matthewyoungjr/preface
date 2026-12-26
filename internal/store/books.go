@@ -121,7 +121,7 @@ func insertSections(ctx context.Context, tx *sql.Tx, bookID string, sections []b
 func insertSearchText(ctx context.Context, tx *sql.Tx, bookID string) error {
 	_, err := tx.ExecContext(ctx, `
 		INSERT INTO blocks_fts (text, book_id, section_id, ordinal)
-		SELECT b.text, s.book_id, s.id, b.ordinal
+		SELECT search_text(b.text), s.book_id, s.id, b.ordinal
 		FROM blocks b JOIN sections s ON s.id = b.section_id
 		WHERE s.book_id = ? AND b.text != ''
 		ORDER BY s.ordinal, b.ordinal`, bookID)

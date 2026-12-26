@@ -20,7 +20,7 @@ export class Search {
       const { matches, hasMore } = await searchBook(this.#bookId, query);
       // The reader can type faster than the answers come.
       if (query === this.query) {
-        this.#show(matches ?? [], hasMore, query.trim().length < 2 ? "idle" : "done");
+        this.#show(matches ?? [], hasMore, query.trim() === "" ? "idle" : "done");
       }
     } catch (error) {
       console.error("search", error);

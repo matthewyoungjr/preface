@@ -13,10 +13,9 @@ import (
 )
 
 const (
-	maxMatches     = 200
-	minQueryLength = 2
-	textBefore     = 34
-	textAfter      = 60
+	maxMatches = 200
+	textBefore = 34
+	textAfter  = 60
 )
 
 type SearchResult struct {
@@ -33,11 +32,11 @@ type Match struct {
 	InNote bool   `json:"inNote"`
 }
 
-// Search ignores accents and case. It finds whole words, and the start of the last one.
+// Search ignores accents and case. It also finds text inside words.
 func (l *Library) Search(ctx context.Context, bookID, query string) (SearchResult, error) {
 	result := SearchResult{Matches: []Match{}}
 	query = strings.TrimSpace(query)
-	if utf8.RuneCountInString(query) < minQueryLength {
+	if book.Fold(query) == "" {
 		return result, nil
 	}
 	found, err := l.store.Search(ctx, bookID, query, maxMatches+1)
@@ -49,7 +48,7 @@ func (l *Library) Search(ctx context.Context, bookID, query string) (SearchResul
 		return result, err
 	}
 	for _, block := range found {
-		result.Matches = append(result.Matches, matchesIn(block, marks)...)
+		result.Matches = append(result.Matches, matchesIn(block, query, marks)...)
 	}
 	if len(result.Matches) > maxMatches {
 		result.Matches, result.HasMore = result.Matches[:maxMatches], true
@@ -57,18 +56,15 @@ func (l *Library) Search(ctx context.Context, bookID, query string) (SearchResul
 	return result, nil
 }
 
-func matchesIn(block store.FoundBlock, marks map[string]book.Passage) []Match {
+func matchesIn(block store.FoundBlock, query string, marks map[string]book.Passage) []Match {
 	mark, isMarked := marks[block.NoteKey]
 	if block.NoteKey != "" && !isMarked {
 		return nil
 	}
 	var matches []Match
-	parts := strings.Split(block.Matched, store.MatchStart)
-	text := []rune(strings.NewReplacer(store.MatchStart, "", store.MatchEnd, "").Replace(block.Matched))
-	start := utf8.RuneCountInString(parts[0])
-	for _, part := range parts[1:] {
-		quote, rest, _ := strings.Cut(part, store.MatchEnd)
-		end := start + utf8.RuneCountInString(quote)
+	text := []rune(block.Text)
+	for _, at := range book.FindAll(block.Text, query) {
+		start, end := at[0], at[1]
 		match := Match{
 			Passage: book.Passage{SectionID: block.SectionID, StartBlock: block.Block, StartOffset: start, EndBlock: block.Block, EndOffset: end},
 			Before:  before(text[:start]),
@@ -78,9 +74,8 @@ func matchesIn(block store.FoundBlock, marks map[string]book.Passage) []Match {
 		if isMarked {
 			match.Passage = mark
 		}
-		match.Quote = quote
+		match.Quote = string(text[start:end])
 		matches = append(matches, match)
-		start = end + utf8.RuneCountInString(rest)
 	}
 	return matches
 }

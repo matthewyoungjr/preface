@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Layout, openLink, saveLayout, type OpenedBook, type PageBlock } from "../api/reader";
+  import { getNote, Layout, openLink, saveLayout, type OpenedBook, type PageBlock } from "../api/reader";
   import Icon from "../ui/Icon.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt } from "./chapters";
   import Contents from "./Contents.svelte";
   import Enlarged from "./Enlarged.svelte";
   import Footer from "./Footer.svelte";
+  import Footnote from "./Footnote.svelte";
   import Notice from "./Notice.svelte";
   import type { Panel } from "./panel";
   import PrintedPages from "./PrintedPages.svelte";
@@ -24,6 +25,7 @@
   let layout = $state(untrack(() => book.layout));
   let notice = $state(untrack(() => book.notice));
   let enlarged = $state.raw<PageBlock>();
+  let footnote = $state.raw<{ html: string; mark: HTMLElement }>();
   let toolbarFaded = $state(false);
   let toolbar: Toolbar;
 
@@ -32,12 +34,26 @@
   function turn(step: 1 | -1) {
     toolbarFaded = true;
     notice = "";
+    footnote = undefined;
     void (step === 1 ? reading.next() : reading.previous());
   }
 
   function closePanel() {
     toolbar.focusButton(panel!);
     panel = undefined;
+  }
+
+  async function openNote(key: string, mark: HTMLElement) {
+    try {
+      footnote = { html: await getNote(book.id, key), mark };
+    } catch (error) {
+      console.error("open note", error);
+    }
+  }
+
+  function closeNote() {
+    footnote?.mark.focus({ preventScroll: true });
+    footnote = undefined;
   }
 
   function changeLayout(next: string) {
@@ -66,6 +82,9 @@
       case event.key === "ArrowLeft":
         turn(-1);
         break;
+      case event.key === "Escape" && footnote !== undefined:
+        closeNote();
+        break;
       case event.key === "Escape" && panel !== undefined:
         closePanel();
         break;
@@ -82,15 +101,20 @@
     }
   }
 
-  /** A click beside the Aa panel closes it. Its own button also does. */
+  /** A click beside the Aa panel or a pop-up closes it. The button of the panel also does. */
   function handlePress(event: PointerEvent) {
-    const isInside = (event.target as Element).closest("[role='dialog'], header");
-    if (panel === "settings" && !isInside) {
+    const target = event.target as Element;
+    if (target.closest("[role='dialog']")) {
+      return;
+    }
+    footnote = undefined;
+    if (panel === "settings" && !target.closest("header")) {
       panel = undefined;
     }
   }
 
   function followLink(href: string) {
+    footnote = undefined;
     const inside = /^#(\d+)\.(\d+)$/.exec(href);
     if (inside) {
       void reading.goTo(Number(inside[1]), { block: Number(inside[2]), offset: 0 });
@@ -100,7 +124,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} />
+<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={() => (footnote = undefined)} />
 
 <div class="reader">
   <Toolbar
@@ -131,7 +155,7 @@
       {:else if layout === Layout.PrintedLayout}
         <PrintedPages {reading} sizes={book.pages ?? []} />
       {:else}
-        <BookText {reading} language={book.language} onlink={followLink} onenlarge={(block) => (enlarged = block)} />
+        <BookText {reading} language={book.language} onlink={followLink} onnote={openNote} onenlarge={(block) => (enlarged = block)} />
       {/if}
       {#if notice}
         <Notice text={notice} />
@@ -143,6 +167,9 @@
   </div>
   <Footer {reading} />
 </div>
+{#if footnote}
+  <Footnote html={footnote.html} anchor={footnote.mark.getBoundingClientRect()} onlink={followLink} onclose={closeNote} />
+{/if}
 {#if enlarged}
   <Enlarged block={enlarged} onclose={() => (enlarged = undefined)} />
 {/if}

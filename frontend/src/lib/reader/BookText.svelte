@@ -2,8 +2,8 @@
   import type { PageBlock } from "../api/reader";
   import { settings } from "../ui/settings.svelte";
   import { layOutColumns, placeOf } from "./columns";
-  import LinkAddress from "./LinkAddress.svelte";
   import Figure from "./Figure.svelte";
+  import Links from "./Links.svelte";
   import Listing from "./Listing.svelte";
   import { pagesInWidth } from "./pages";
   import type { Reading } from "./reading.svelte";
@@ -14,10 +14,11 @@
     reading: Reading;
     language: string;
     onlink: (href: string) => void;
+    onnote: (key: string, mark: HTMLElement) => void;
     onenlarge: (block: PageBlock) => void;
   }
 
-  let { reading, language, onlink, onenlarge }: Props = $props();
+  let { reading, language, onlink, onnote, onenlarge }: Props = $props();
 
   const widest = 1040;
   const keyStep = 60;
@@ -25,7 +26,6 @@
   let width = $state(0);
   let height = $state(0);
   let flow: HTMLElement;
-  let address = $state("");
 
   // The layout depends on each of these.
   const look = $derived(
@@ -43,7 +43,6 @@
       if (!stale) {
         reading.arrange(layOutColumns(flow, ...size));
         updateWideBlocks(flow);
-        removeNoteLinks();
       }
     });
     return () => (stale = true);
@@ -55,31 +54,8 @@
     await Promise.all(loading.map((image) => new Promise((done) => (image.onload = image.onerror = done))));
   }
 
-  // P1 shows notes in a pop-up. Until then, a marker must not look like a link that works.
-  function removeNoteLinks() {
-    flow.querySelectorAll("a[data-note]").forEach((marker) => marker.removeAttribute("href"));
-  }
-
-  function linkAt(event: Event): HTMLAnchorElement | null {
-    return event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-  }
-
-  function handleClick(event: MouseEvent) {
-    const link = linkAt(event);
-    if (link) {
-      event.preventDefault();
-      onlink(link.getAttribute("href")!);
-    }
-  }
-
-  function showAddress(event: Event) {
-    const href = linkAt(event)?.getAttribute("href") ?? "";
-    address = href.startsWith("#") ? "" : href;
-  }
-
   /** The Tab key can reach a link or a block on another page. Then that page must show. */
   function handleFocus(event: FocusEvent) {
-    showAddress(event);
     const place = placeOf(event.target as Element);
     if (place) {
       reading.showPlace(place);
@@ -108,37 +84,31 @@
   }
 </script>
 
-<div class="area" bind:clientWidth={width} bind:clientHeight={height}>
-  <!-- The handlers catch events from the links and wide blocks inside, which the keyboard can reach. -->
-  <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-  <div
-    class={["book-text", { ready: reading.pages }]}
-    lang={language || undefined}
-    bind:this={flow}
-    onclick={handleClick}
-    onauxclick={handleClick}
-    onpointerover={showAddress}
-    onpointerleave={() => (address = "")}
-    onfocusin={handleFocus}
-    onfocusout={() => (address = "")}
-    onwheel={handleWheel}
-    onkeydown={handleKey}
-  >
-    {#each reading.blocks as block (block)}
-      {#if block.kind === "code"}
-        <Listing {block} onenlarge={() => onenlarge(block)} />
-      {:else if block.html.startsWith("<figure")}
-        <Figure {block} onenlarge={() => onenlarge(block)} />
-      {:else}
-        <!-- Go has cleaned this HTML. -->
-        <div data-block={block.number} data-kind={block.kind}>{@html block.html}</div>
-      {/if}
-    {/each}
+<Links {onlink} {onnote}>
+  <div class="area" bind:clientWidth={width} bind:clientHeight={height}>
+    <!-- The handlers catch events from the links and wide blocks inside, which the keyboard can reach. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class={["book-text", { ready: reading.pages }]}
+      lang={language || undefined}
+      bind:this={flow}
+      onfocusin={handleFocus}
+      onwheel={handleWheel}
+      onkeydown={handleKey}
+    >
+      {#each reading.blocks as block (block)}
+        {#if block.kind === "code"}
+          <Listing {block} onenlarge={() => onenlarge(block)} />
+        {:else if block.html.startsWith("<figure")}
+          <Figure {block} onenlarge={() => onenlarge(block)} />
+        {:else}
+          <!-- Go has cleaned this HTML. -->
+          <div data-block={block.number} data-kind={block.kind}>{@html block.html}</div>
+        {/if}
+      {/each}
+    </div>
   </div>
-</div>
-{#if address}
-  <LinkAddress {address} />
-{/if}
+</Links>
 
 <style>
   /* Clip and not hidden: a hidden box can still scroll when the focus moves, and then the pages shift. */

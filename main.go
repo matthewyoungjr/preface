@@ -141,7 +141,11 @@ func openWindow(reader *application.App, background application.RGBA) *applicati
 		URL:              "/",
 		BackgroundColour: background,
 		EnableFileDrop:   true,
-		Mac:              application.MacWindow{TitleBar: application.MacTitleBarHiddenInset},
+		Mac: application.MacWindow{
+			TitleBar: application.MacTitleBarHiddenInset,
+			// Links and the marks of footnotes must work from the keyboard.
+			WebviewPreferences: application.MacWebviewPreferences{TabFocusesLinks: application.Enabled},
+		},
 	})
 	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		reader.Event.Emit(filesDropped, event.Context().DroppedFiles())

@@ -6,8 +6,9 @@
 
 <style>
   p {
-    position: absolute;
-    bottom: 0;
+    position: fixed;
+    z-index: 2;
+    bottom: 60px;
     left: 32px;
     max-width: calc(100% - 64px);
     padding: 6px 10px;

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"bookreader/internal/book"
 )
@@ -39,9 +40,13 @@ func (p placeIndex) findOrFileStart(l link) (place, bool) {
 
 var linkToken = regexp.MustCompile(`<a href="#link-(\d+)">`)
 
+// noteMark is a link with only a number or a sign, such as "[1]" or "*".
+var noteMark = regexp.MustCompile(`<a href="#link-(\d+)">(?:<[a-z]+>)*(\[?(?:\d{1,3}|[*†‡§]{1,3})\]?)(?:</[a-z]+>)*</a>`)
+
 // resolveLinks replaces the tokens with "#section.block". Without a target only the text stays,
 // in an anchor that leads nowhere.
 func (c *converter) resolveLinks() {
+	c.findPlainNotes()
 	usedNotes := map[place]bool{}
 	for s := range c.sections {
 		for b := range c.sections[s].Blocks {
@@ -56,21 +61,55 @@ func (c *converter) resolveLinks() {
 }
 
 func (c *converter) resolveLink(token string, here place, usedNotes map[place]bool) string {
-	number, err := strconv.Atoi(linkToken.FindStringSubmatch(token)[1])
-	if err != nil || number >= len(c.links) {
-		return "<a>"
-	}
-	at, ok := c.places[c.links[number]]
+	at, ok := c.targetOf(linkToken.FindStringSubmatch(token)[1])
 	if !ok {
 		return "<a>"
 	}
 	href := fmt.Sprintf(`href="#%d.%d"`, at.section, at.block)
 	destination := c.sections[at.section].Blocks[at.block]
-	if destination.Kind != book.Note || at == here {
+	if destination.NoteKey == "" || at == here {
 		return "<a " + href + ">"
 	}
 	usedNotes[at] = true
-	return fmt.Sprintf(`<a data-note="%s" %s>`, destination.NoteKey, href)
+	return fmt.Sprintf(`<a data-note="%[1]s" href="#%[1]s">`, destination.NoteKey)
+}
+
+// findPlainNotes finds the notes of older books, which have no name for them. The mark and its note link to each other.
+// Such a note stays in the page flow, because it can be part of a chapter with notes.
+func (c *converter) findPlainNotes() {
+	for s := range c.sections {
+		for b, block := range c.sections[s].Blocks {
+			for _, match := range noteMark.FindAllStringSubmatch(block.HTML, -1) {
+				at, ok := c.targetOf(match[1])
+				// The note itself starts with the same mark.
+				if !ok || strings.HasPrefix(strings.TrimSpace(block.Text), match[2]) || !c.linksTo(at, place{section: s, block: b}) {
+					continue
+				}
+				if note := &c.sections[at.section].Blocks[at.block]; note.Kind == book.Text {
+					c.noteCount++
+					note.NoteKey = "n" + strconv.Itoa(c.noteCount)
+				}
+			}
+		}
+	}
+}
+
+func (c *converter) targetOf(linkNumber string) (place, bool) {
+	number, err := strconv.Atoi(linkNumber)
+	if err != nil || number >= len(c.links) {
+		return place{}, false
+	}
+	at, ok := c.places[c.links[number]]
+	return at, ok
+}
+
+func (c *converter) linksTo(from, to place) bool {
+	for _, match := range linkToken.FindAllStringSubmatch(c.sections[from.section].Blocks[from.block].HTML, -1) {
+		if at, ok := c.targetOf(match[1]); ok && at == to {
+			return true
+		}
+	}
+	return false
 }
 
 // showUnusedNotes puts notes without a marker into the page flow. Otherwise nobody could read them.

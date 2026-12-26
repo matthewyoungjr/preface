@@ -125,6 +125,24 @@ func TestParagraphContinuesOnTheNextPage(t *testing.T) {
 	}
 }
 
+func TestFootnotes(t *testing.T) {
+	page := new(sheet).lines(500, prose...).lines(300, "Harbours are older than most towns")
+	page.text("Serif", 6, 205, 304, "1").text("Serif", 10, 212, 300, "and it shows.")
+	page.text("Serif", 8, 50, 80, "1 See the chapter on towns.").text("Serif", 8, 50, 66, "2 Nothing leads to this one.")
+	result, _ := convertFile(t, writePDF(t, page, new(sheet).lines(500, prose...)))
+	blocks := blocksOf(result)
+	if text := findText(t, blocks, "Harbours"); !strings.Contains(text.HTML, `<sup><a data-note="n1-0" href="#n1-0">1</a></sup>`) {
+		t.Errorf("mark = %s", text.HTML)
+	}
+	note := findText(t, blocks, "See the chapter")
+	if note.Kind != book.Note || note.NoteKey != "n1-0" || note.HTML != "<p>See the chapter on towns.</p>" {
+		t.Errorf("note = %+v", note)
+	}
+	if rest := findText(t, blocks, "2 Nothing"); rest.Kind != book.Text || rest.HTML != "<p><small>2 Nothing leads to this one.</small></p>" {
+		t.Errorf("a note without a mark must stay in the text: %+v", rest)
+	}
+}
+
 func TestListing(t *testing.T) {
 	page := new(sheet).lines(500, prose...)
 	for i, line := range []string{"func main() {", "    if ok {", "        run(1, 2)", "    }", "", "    stop()", "}"} {

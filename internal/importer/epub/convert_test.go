@@ -178,7 +178,7 @@ func TestLinksAndNotes(t *testing.T) {
 		`<p>first</p><section id="deep"><p>second <a href="p1.xhtml">back</a></p></section>`,
 	))
 	blocks := result.Sections[0].Blocks
-	want := `<p><a href="#1.1">go</a> <a>lost</a> <a href="https://example.com/">web</a><a data-note="n1" href="#0.1">1</a></p>`
+	want := `<p><a href="#1.1">go</a> <a>lost</a> <a href="https://example.com/">web</a><a data-note="n1" href="#n1">1</a></p>`
 	if blocks[0].HTML != want {
 		t.Errorf("got  %s\nwant %s", blocks[0].HTML, want)
 	}
@@ -190,6 +190,21 @@ func TestLinksAndNotes(t *testing.T) {
 	}
 	if got := result.Sections[1].Blocks[1].HTML; got != `<p>second <a href="#0.0">back</a></p>` {
 		t.Errorf("back link = %s", got)
+	}
+}
+
+func TestNotesWithoutAName(t *testing.T) {
+	result := mustConvert(t, epubFiles(
+		`<p>Text.<a id="m1" href="p2.xhtml#n1"><sup>[1]</sup></a> <a href="p2.xhtml#far">2</a></p>`,
+		`<h2 id="far"><a href="p1.xhtml">Notes</a></h2><p id="n1"><a href="p1.xhtml#m1">1</a> The note.</p>`,
+	))
+	want := `<p>Text.<a data-note="n1" href="#n1"><sup>[1]</sup></a> <a href="#1.0">2</a></p>`
+	if got := result.Sections[0].Blocks[0].HTML; got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	note := result.Sections[1].Blocks[1]
+	if note.Kind != book.Text || note.NoteKey != "n1" || note.HTML != `<p><a href="#0.0">1</a> The note.</p>` {
+		t.Errorf("note = %+v", note)
 	}
 }
 

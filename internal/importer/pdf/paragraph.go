@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"fmt"
 	"html"
 	"regexp"
 	"strings"
@@ -23,6 +24,8 @@ type run struct {
 	tag     string
 	text    string
 	picture string
+	// note is the key of the footnote that the text leads to.
+	note string
 }
 
 func (b *survey) newParagraph(rows []draftRow) *paragraph {
@@ -54,6 +57,9 @@ func (p *paragraph) html() string {
 	var markup strings.Builder
 	for _, r := range p.runs {
 		content := r.picture + html.EscapeString(strings.ReplaceAll(r.text, hyphen, "-"))
+		if r.note != "" && !p.plain {
+			content = fmt.Sprintf(`<a data-note="%[1]s" href="#%[1]s">%[2]s</a>`, r.note, content)
+		}
 		if r.tag != "" && !p.plain {
 			content = "<" + r.tag + ">" + content + "</" + r.tag + ">"
 		}
@@ -81,25 +87,25 @@ func (p *paragraph) add(r row) {
 			p.runs = append(p.runs, run{tag: tag, picture: g.picture.inlineHTML(r.size)})
 			continue
 		}
-		p.write(tag, withoutControls(g.text))
+		p.write(run{tag: tag, text: withoutControls(g.text), note: g.note})
 	}
 }
 
 func (p *paragraph) addSpace(next string) {
-	if last := len(p.runs) - 1; last >= 0 && p.runs[last].tag == next {
-		p.write(next, " ")
+	if last := len(p.runs) - 1; last >= 0 && p.runs[last].tag == next && p.runs[last].note == "" {
+		p.write(run{tag: next, text: " "})
 		return
 	}
-	p.write("", " ")
+	p.write(run{text: " "})
 }
 
-func (p *paragraph) write(tag, text string) {
+func (p *paragraph) write(next run) {
 	last := len(p.runs) - 1
-	if last >= 0 && p.runs[last].tag == tag && p.runs[last].picture == "" {
-		p.runs[last].text += text
+	if last >= 0 && p.runs[last].tag == next.tag && p.runs[last].note == next.note && p.runs[last].picture == "" {
+		p.runs[last].text += next.text
 		return
 	}
-	p.runs = append(p.runs, run{tag: tag, text: text})
+	p.runs = append(p.runs, next)
 }
 
 // withoutControls keeps the text equal to what a browser reads from the HTML.
@@ -184,14 +190,11 @@ func (b *survey) isOneWord(first, rest string) bool {
 
 func (b *survey) finishText(d draft) book.Block {
 	p := b.newParagraph(d.rows)
-	block := book.Block{Kind: d.kind, Text: p.text(), PageStarts: p.starts}
+	block := book.Block{Kind: d.kind, Text: p.text(), PageStarts: p.starts, NoteKey: d.note}
 	switch {
 	case d.kind == book.Heading:
 		p.plain = true
 		block.HTML = wrap(d.tag, p.html())
-	case d.kind == book.Note:
-		// The pop-up for footnotes does not exist yet, so a note stays in the text.
-		block.Kind, block.HTML = book.Text, "<p><small>"+p.html()+"</small></p>"
 	default:
 		block.HTML = d.before() + p.html() + d.after()
 	}

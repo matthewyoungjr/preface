@@ -23,6 +23,11 @@ export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
   return (await Service.GetSection(sectionId)).blocks ?? [];
 }
 
+/** The HTML of a footnote. Go has cleaned it. */
+export function getNote(bookId: string, key: string): Promise<string> {
+  return Service.GetNote(bookId, key);
+}
+
 /** Go adds the quote from the stored text and saves a moment later. */
 export function savePosition(bookId: string, sectionId: string, block: number, offset: number): Promise<void> {
   return Service.SavePosition(bookId, { sectionId, block, offset, quote: "" });

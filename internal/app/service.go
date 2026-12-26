@@ -43,6 +43,10 @@ func (s *Service) GetSection(ctx context.Context, sectionID string) (library.Sec
 	return s.library.GetSection(ctx, sectionID)
 }
 
+func (s *Service) GetNote(ctx context.Context, bookID, key string) (string, error) {
+	return s.library.GetNote(ctx, bookID, key)
+}
+
 func (s *Service) SetLayout(ctx context.Context, bookID string, layout library.Layout) error {
 	return s.library.SetLayout(ctx, bookID, layout)
 }

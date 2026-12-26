@@ -20,6 +20,10 @@ import * as library$0 from "../library/models.js";
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
 
+export function GetNote(bookID: string, key: string): $CancellablePromise<string> {
+    return $Call.ByID(314761042, bookID, key);
+}
+
 export function GetSection(sectionID: string): $CancellablePromise<library$0.SectionContent> {
     return $Call.ByID(1020431865, sectionID);
 }

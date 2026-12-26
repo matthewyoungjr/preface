@@ -29,6 +29,8 @@ type draft struct {
 	item *listItem
 	// html is ready for a picture.
 	html string
+	// note is the key of a footnote.
+	note string
 	// entries are the lines of the contents that lead here.
 	entries []int
 }
@@ -142,6 +144,7 @@ func (c *pageConverter) convert() error {
 	rows, notes := c.takeNotes(rows)
 	c.addSymbolPictures(rows)
 	c.addSymbolPictures(notes)
+	c.linkNotes(rows, notes)
 	for len(rows) > 0 {
 		end := slices.IndexFunc(rows, func(r row) bool { return r.column != rows[0].column })
 		if end < 0 {
@@ -225,36 +228,6 @@ func isUnknown(g glyph) bool { return (g.broken || g.font.broken) && !isBlank(g)
 
 func hasUnknown(rows []row) bool {
 	return slices.ContainsFunc(rows, func(r row) bool { return slices.ContainsFunc(r.glyphs, isUnknown) })
-}
-
-// takeNotes removes the small rows at the bottom of the page.
-func (c *pageConverter) takeNotes(rows []row) (left, notes []row) {
-	start := len(rows)
-	for start > 0 {
-		r := rows[start-1]
-		if r.size > 0.92*c.book.bodySize || r.isFixed() || r.baseline < c.page.box.height()/3 {
-			break
-		}
-		start--
-	}
-	// Other small print can also end the page. A note starts with its mark.
-	for start < len(rows) && !noteMark.MatchString(rows[start].text) {
-		start++
-	}
-	return rows[:start], rows[start:]
-}
-
-var noteMark = regexp.MustCompile(`^(\d{1,3}|[*†‡§])\s?\pL`)
-
-func (c *pageConverter) addNotes(rows []row) {
-	c.margins = c.book.usual[c.side(rows[0].column)]
-	for i, r := range rows {
-		if i > 0 && !noteMark.MatchString(r.text) {
-			c.appendRow(&c.drafts[len(c.drafts)-1], r)
-			continue
-		}
-		c.start(draft{kind: book.Note, tag: "p"}, r)
-	}
 }
 
 func (c *pageConverter) side(column int) pageSide {

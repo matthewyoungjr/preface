@@ -27,6 +27,8 @@ type glyph struct {
 	broken bool
 	// picture shows a broken glyph as it is printed.
 	picture *picture
+	// note is the key of the footnote that this mark leads to.
+	note string
 }
 
 // page holds everything that one printed page shows. Only one page is in memory at a time.

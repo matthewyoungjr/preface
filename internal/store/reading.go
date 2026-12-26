@@ -11,7 +11,10 @@ import (
 	"bookreader/internal/book"
 )
 
-var ErrNoSection = errors.New("no such section")
+var (
+	ErrNoSection = errors.New("no such section")
+	ErrNoNote    = errors.New("no such note")
+)
 
 // LoadText returns the book with all its text, but without HTML and images.
 func (s *Store) LoadText(ctx context.Context, bookID string) (book.Book, error) {
@@ -133,6 +136,21 @@ func (s *Store) LoadSection(ctx context.Context, id string) (bookID string, sect
 		return "", book.Section{}, fmt.Errorf("load blocks: %w", err)
 	}
 	return bookID, section, nil
+}
+
+// Note returns the HTML of a footnote.
+func (s *Store) Note(ctx context.Context, bookID, key string) (string, error) {
+	var html string
+	err := s.db.QueryRowContext(ctx, `
+		SELECT b.html FROM blocks b JOIN sections s ON s.id = b.section_id
+		WHERE s.book_id = ? AND b.note_key = ? AND b.note_key != ''`, bookID, key).Scan(&html)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNoNote
+	}
+	if err != nil {
+		return "", fmt.Errorf("load note: %w", err)
+	}
+	return html, nil
 }
 
 func (s *Store) loadBlocks(ctx context.Context, sectionID string) ([]book.Block, error) {

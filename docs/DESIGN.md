@@ -39,7 +39,7 @@ Pictures are in `docs/design/`, one per screen. They show a 1280 × 832 window, 
 
 ## Phases
 
-The app is built in phases. P1 is the current one. A screen shows only the controls that work today.
+The app is built in phases. P2 is the current one. A screen shows only the controls that work today.
 
 | Phase | Result | Specification |
 |---|---|---|
@@ -76,6 +76,7 @@ The app is built in phases. P1 is the current one. A screen shows only the contr
 - Toolbar, left to right: Library, Contents. On the right: Search, Listen, Recap, Bookmark, Aa.
 - Only one panel or pop-up is open at a time. Escape closes it and returns focus to the button that opened it.
 - The reading ruler covers one column and snaps to whole lines. It never cuts through a line. It follows the pointer, and the up and down arrow keys move it.
+- Themes: Paper, Mist, Night, or "Match system", which is Paper in light mode and Night in dark mode. The theme applies to the whole app.
 - Aa rows: theme, size, typeface, spacing, pages, reading ruler. Books with code add long lines and line numbers. Books with page images add layout. As printed hides the rows that cannot apply to an image.
 
 ## Library and the rest
@@ -91,7 +92,7 @@ The app is built in phases. P1 is the current one. A screen shows only the contr
 | `finished` | Shown once, at the end of a book | P2 |
 | `notebook` | All highlights, with export and review | P2 |
 | `words` | Looked-up words and flashcards | P2 |
-| `settings`, `shortcuts` | Settings by topic | P2 |
+| `settings`, `shortcuts` | Settings by topic. It shows only the settings and the keys that work today | P2 |
 | `find-books` | Your library and free catalogues | P3 |
 | `reading-log` | Time read, goal and streak | P3 |
 | `clubs` | Discussions locked by progress | Later |
@@ -109,6 +110,7 @@ The app is built in phases. P1 is the current one. A screen shows only the contr
 | Listen | ⌥⌘L |
 | Back to library | ⌘L |
 | Add books | ⌘O |
+| Settings | ⌘, |
 
 Put these in the macOS menu bar too, so they can be found and reassigned.
 

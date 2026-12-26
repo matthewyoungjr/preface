@@ -10,10 +10,11 @@ Not affiliated with the Quire task management app.
 
 - **EPUB and PDF in the same view.** Quire converts the text of a PDF, so it follows your size, typeface and theme. You can switch to the printed pages at any time.
 - **Code.** Listings keep their exact spaces. Quire detects the language, colours the code, and has Copy, Enlarge, line numbers and wrapping.
-- **Reading.** Three themes, two typefaces, one or two pages, footnotes in a pop-up, figures that enlarge, and a reading ruler.
+- **Reading.** Two typefaces, one or two pages, footnotes in a pop-up, figures that enlarge, and a reading ruler.
 - **Marks.** Highlights in three colours, notes and bookmarks. They stay on the same words when you change the text size.
 - **Search in a book.** It ignores accents and case, and finds text inside words, such as "Uint" in `ReadUint16`.
-- **Your place.** Each book opens at the sentence where you stopped.
+- **Settings.** Three themes for the whole app, or match macOS. A live sample shows your text and code settings.
+- **Your place.** Each book opens at the sentence where you stopped. Quire can open your last book at the start.
 
 ## Limits
 
@@ -66,7 +67,8 @@ quire/
 │           ├── api/       Typed calls to Go
 │           ├── library/   Library and import screens
 │           ├── reader/    The reading view and its panels
-│           └── ui/        Theme, settings and shared controls
+│           ├── settings/  The Settings screen
+│           └── ui/        Themes, saved settings and shared controls
 ├── build/                 App icon, version details and packaging tasks
 │   └── darwin/            Files for the macOS app bundle
 ├── docs/                  Design and specifications

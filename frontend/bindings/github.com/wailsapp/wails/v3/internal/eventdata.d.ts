@@ -12,9 +12,9 @@ import type * as library$0 from "../../../../../bookreader/internal/library/mode
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
-            "add-books": void;
             "files-dropped": string[] | null;
             "import-progress": library$0.ImportProgress;
+            "menu-action": string;
         }
     }
 }

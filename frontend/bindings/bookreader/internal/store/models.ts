@@ -69,4 +69,9 @@ export interface Settings {
      */
     "longLines": string;
     "lineNumbers": boolean;
+
+    /**
+     * ReadingRuler dims all lines but three.
+     */
+    "readingRuler": boolean;
 }

@@ -1,5 +1,6 @@
 import { toCodePoints, toIndex } from "./characters";
 import { gap, type Pages, type Place } from "./pages";
+import { joinLines, type Line } from "./ruler";
 import { findFirst } from "./search";
 import { sidewaysShift } from "./sideways";
 
@@ -64,6 +65,23 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
       return { block: number, offset: toCodePoints(text, index) };
     },
 
+    linesOn(page: number): Line[] {
+      const { top } = flow.getBoundingClientRect();
+      const boxes: Line[] = [];
+      for (let i = findFirst(blocks.length, (i) => lastColumn(blocks[i]) >= page); i < blocks.length; i++) {
+        if (firstColumn(blocks[i]) > page) {
+          break;
+        }
+        const shift = sidewaysShift(blocks[i]);
+        for (const box of lineBoxes(blocks[i])) {
+          if (columnAt(box.left + shift) === page) {
+            boxes.push({ top: box.top - top, bottom: box.bottom - top });
+          }
+        }
+      }
+      return joinLines(boxes);
+    },
+
     show(page: number, animate: boolean): void {
       flow.style.transitionProperty = animate ? "transform" : "none";
       flow.style.transform = `translateX(${-page * step}px)`;
@@ -97,6 +115,22 @@ function* boxesFrom(block: HTMLElement, index: number): Generator<DOMRect> {
     }
     skipped += node.length;
   }
+}
+
+/** Returns the boxes of the text and images in a block. A line of code or a row of a table is one box, because it can be wider than the page. */
+function lineBoxes(block: HTMLElement): DOMRect[] {
+  const rows = [...block.querySelectorAll(".line, tr")];
+  if (rows.length > 0) {
+    return rows.flatMap((row) => [...row.getClientRects()]).filter((box) => box.height > 0);
+  }
+  const boxes = [...block.querySelectorAll("img")].map((image) => image.getBoundingClientRect());
+  const range = document.createRange();
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    boxes.push(...range.getClientRects());
+  }
+  return boxes.filter((box) => box.width > 0 && box.height > 0);
 }
 
 /** Returns the place where an element of the text starts. */

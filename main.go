@@ -23,7 +23,6 @@ var frontend embed.FS
 const (
 	importProgress = "import-progress"
 	filesDropped   = "files-dropped"
-	addBooks       = "add-books"
 )
 
 // The window shows its own colour before the page loads and while it changes size.
@@ -36,7 +35,7 @@ var backgrounds = map[string]application.RGBA{
 func init() {
 	application.RegisterEvent[library.ImportProgress](importProgress)
 	application.RegisterEvent[[]string](filesDropped)
-	application.RegisterEvent[application.Void](addBooks)
+	application.RegisterEvent[string](menuAction)
 }
 
 func main() {
@@ -91,10 +90,12 @@ func makeAppDir(parent func() (string, error)) (string, error) {
 
 func newApp(books *store.Store, lib *library.Library, stop func(), background application.RGBA) *application.App {
 	var window *application.WebviewWindow
+	var showBookMenu func(app.BookMenu)
 	service := app.NewService(lib,
 		func(address string) error { return application.Get().Browser.OpenURL(address) },
 		func(progress library.ImportProgress) { application.Get().Event.Emit(importProgress, progress) },
 		func(theme string) { window.SetBackgroundColour(backgrounds[theme]) },
+		func(state app.BookMenu) { showBookMenu(state) },
 	)
 	reader := application.New(application.Options{
 		Name:        "Book Reader",
@@ -114,23 +115,11 @@ func newApp(books *store.Store, lib *library.Library, stop func(), background ap
 			}
 		},
 	})
-	reader.Menu.SetApplicationMenu(newMenu(reader))
+	menu, show := newMenu(reader)
+	showBookMenu = show
+	reader.Menu.SetApplicationMenu(menu)
 	window = openWindow(reader, background)
 	return reader
-}
-
-func newMenu(reader *application.App) *application.Menu {
-	menu := application.NewMenu()
-	menu.AddRole(application.AppMenu)
-	file := menu.AddSubmenu("File")
-	file.Add("Add Books…").SetAccelerator("CmdOrCtrl+O").OnClick(func(*application.Context) {
-		reader.Event.Emit(addBooks)
-	})
-	file.AddSeparator()
-	file.AddRole(application.CloseWindow)
-	menu.AddRole(application.EditMenu)
-	menu.AddRole(application.WindowMenu)
-	return menu
 }
 
 func openWindow(reader *application.App, background application.RGBA) *application.WebviewWindow {

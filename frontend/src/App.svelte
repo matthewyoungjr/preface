@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { chooseFiles, onAddBooks, onFilesDropped, onImportProgress } from "./lib/api/library";
+  import { chooseFiles, onFilesDropped, onImportProgress } from "./lib/api/library";
+  import { onMenuAction } from "./lib/api/menu";
   import AddBooks from "./lib/library/AddBooks.svelte";
   import FirstRun from "./lib/library/FirstRun.svelte";
   import { imports } from "./lib/library/imports.svelte";
@@ -37,7 +38,7 @@
     void library.load();
     const stopListening = [
       onFilesDropped(addFiles),
-      onAddBooks(choose),
+      onMenuAction((action) => action === "add-books" && void choose()),
       onImportProgress((progress) => imports.showProgress(progress)),
     ];
     return () => stopListening.forEach((stop) => stop());

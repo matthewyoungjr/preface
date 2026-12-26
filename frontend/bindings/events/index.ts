@@ -9,11 +9,6 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
- * Name of the custom event "add-books".
- */
-export const AddBooks = "add-books";
-
-/**
  * Name of the custom event "files-dropped".
  */
 export const FilesDropped = "files-dropped";
@@ -22,4 +17,9 @@ export const FilesDropped = "files-dropped";
  * Name of the custom event "import-progress".
  */
 export const ImportProgress = "import-progress";
+
+/**
+ * Name of the custom event "menu-action".
+ */
+export const MenuAction = "menu-action";
 

@@ -1,7 +1,7 @@
 import { getSettings, saveSettings, type Settings } from "../api/settings";
 
-export const smallestText = 15;
-export const largestText = 28;
+const smallestText = 15;
+const largestText = 28;
 
 /** The settings of every book. Change them only with changeSettings. */
 export const settings = $state<Settings>({
@@ -12,6 +12,7 @@ export const settings = $state<Settings>({
   pages: 2,
   longLines: "scroll",
   lineNumbers: false,
+  readingRuler: false,
 });
 
 // One save at a time, so the last change also arrives last.
@@ -27,6 +28,10 @@ export function changeSettings(change: Partial<Settings>): void {
   apply();
   const next = { ...settings };
   saving = saving.then(() => saveSettings(next)).catch((error) => console.error("save settings", error));
+}
+
+export function changeTextSize(step: number): void {
+  changeSettings({ textSize: Math.min(Math.max(settings.textSize + step, smallestText), largestText) });
 }
 
 /** theme.css and book-text.css have rules for these attributes. */

@@ -18,10 +18,18 @@ type Service struct {
 	openURL func(address string) error
 	report  func(library.ImportProgress)
 	paint   func(theme string)
+	menu    func(BookMenu)
 }
 
-func NewService(l *library.Library, openURL func(address string) error, report func(library.ImportProgress), paint func(theme string)) *Service {
-	return &Service{library: l, openURL: openURL, report: report, paint: paint}
+// BookMenu tells which items of the Book menu work now.
+type BookMenu struct {
+	IsOpen    bool `json:"isOpen"`
+	CanSearch bool `json:"canSearch"`
+	CanResize bool `json:"canResize"`
+}
+
+func NewService(l *library.Library, openURL func(address string) error, report func(library.ImportProgress), paint func(theme string), menu func(BookMenu)) *Service {
+	return &Service{library: l, openURL: openURL, report: report, paint: paint, menu: menu}
 }
 
 func (s *Service) ImportBooks(ctx context.Context, paths []string) ([]library.ImportResult, error) {
@@ -75,6 +83,10 @@ func (s *Service) Search(ctx context.Context, bookID, query string) (library.Sea
 
 func (s *Service) GetPageText(ctx context.Context, sectionID string, page int) ([]pdf.Word, error) {
 	return s.library.PageText(ctx, sectionID, page)
+}
+
+func (s *Service) ShowBookMenu(state BookMenu) {
+	s.menu(state)
 }
 
 func (s *Service) SetLayout(ctx context.Context, bookID string, layout library.Layout) error {

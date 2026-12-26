@@ -23,6 +23,10 @@ import * as library$0 from "../library/models.js";
 // @ts-ignore: Unused imports
 import * as store$0 from "../store/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 export function AddBookmark(bookID: string, place: book$0.Position): $CancellablePromise<store$0.Bookmark> {
     return $Call.ByID(334524077, bookID, place);
 }
@@ -105,4 +109,8 @@ export function Search(bookID: string, query: string): $CancellablePromise<libra
 
 export function SetLayout(bookID: string, layout: library$0.Layout): $CancellablePromise<void> {
     return $Call.ByID(272296324, bookID, layout);
+}
+
+export function ShowBookMenu(state: $models.BookMenu): $CancellablePromise<void> {
+    return $Call.ByID(3304741997, state);
 }

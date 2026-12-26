@@ -13,6 +13,11 @@
   let field: HTMLInputElement;
   let timer: number | undefined;
 
+  export function focus() {
+    field.focus();
+    field.select();
+  }
+
   $effect(() => {
     field.focus();
     return () => clearTimeout(timer);

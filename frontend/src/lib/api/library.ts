@@ -40,7 +40,3 @@ export function onImportProgress(handle: (progress: ImportProgress) => void): ()
 export function onFilesDropped(handle: (paths: string[]) => void): () => void {
   return Events.On("files-dropped", (event) => handle(event.data ?? []));
 }
-
-export function onAddBooks(handle: () => void): () => void {
-  return Events.On("add-books", handle);
-}

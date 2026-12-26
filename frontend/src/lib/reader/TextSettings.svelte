@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { changeSettings, largestText, settings, smallestText } from "../ui/settings.svelte";
+  import { changeSettings, changeTextSize, settings } from "../ui/settings.svelte";
   import Choice from "./Choice.svelte";
 
   interface Props {
@@ -16,10 +16,6 @@
   const themes = { paper: "Paper", mist: "Mist", night: "Night" };
 
   $effect(() => panel.querySelector<HTMLElement>("input:checked")?.focus());
-
-  function resize(step: number) {
-    changeSettings({ textSize: Math.min(Math.max(settings.textSize + step, smallestText), largestText) });
-  }
 </script>
 
 <div class="panel" role="dialog" aria-label="Text and theme" bind:this={panel}>
@@ -44,9 +40,9 @@
   {#if layout === "book"}
     <div class="size" role="group" aria-label="Size">
       <span>Size</span>
-      <button type="button" class="smaller" aria-label="Smaller text" onclick={() => resize(-1)}>A</button>
+      <button type="button" class="smaller" aria-label="Smaller text" onclick={() => changeTextSize(-1)}>A</button>
       <output aria-label="Text size">{settings.textSize}</output>
-      <button type="button" class="larger" aria-label="Larger text" onclick={() => resize(1)}>A</button>
+      <button type="button" class="larger" aria-label="Larger text" onclick={() => changeTextSize(1)}>A</button>
     </div>
     <Choice
       name="Typeface"
@@ -67,7 +63,15 @@
     value={String(settings.pages)}
     onchange={(pages) => changeSettings({ pages: Number(pages) })}
   />
-  {#if hasCode && layout === "book"}
+  {#if layout === "book"}
+    <Choice
+      name="Reading ruler"
+      options={{ off: "Off", on: "On" }}
+      value={settings.readingRuler ? "on" : "off"}
+      onchange={(choice) => changeSettings({ readingRuler: choice === "on" })}
+    />
+  {/if}
+  {#if layout === "book" && hasCode}
     <Choice
       name="Long code lines"
       options={{ scroll: "Scroll", wrap: "Wrap" }}

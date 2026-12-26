@@ -5,27 +5,33 @@
   import Figure from "./Figure.svelte";
   import Links from "./Links.svelte";
   import Listing from "./Listing.svelte";
-  import { pagesInWidth } from "./pages";
+  import { gap, pagesInWidth } from "./pages";
   import type { Reading } from "./reading.svelte";
+  import type { Ruler } from "./ruler.svelte";
   import { moveSideways, updateWideBlocks, wideBlocks } from "./sideways";
   import "./book-text.css";
 
   interface Props {
     reading: Reading;
+    ruler: Ruler;
     language: string;
     onlink: (href: string) => void;
     onnote: (key: string, mark: HTMLElement) => void;
     onenlarge: (block: PageBlock) => void;
   }
 
-  let { reading, language, onlink, onnote, onenlarge }: Props = $props();
+  let { reading, ruler, language, onlink, onnote, onenlarge }: Props = $props();
 
   const widest = 1040;
   const keyStep = 60;
 
   let width = $state(0);
   let height = $state(0);
+  let area: HTMLElement;
   let flow: HTMLElement;
+
+  // From the start of one column to the start of the next.
+  const columnStep = $derived((Math.min(width, widest) + gap) / pagesInWidth(width, settings.pages));
 
   // The layout depends on each of these.
   const look = $derived(
@@ -62,6 +68,18 @@
     }
   }
 
+  /** The hand on the mouse shakes a little, also when it only turns a page. */
+  function moveRuler(event: PointerEvent) {
+    if (reading.pages && Math.hypot(event.movementX, event.movementY) > 1) {
+      const { left, top } = area.getBoundingClientRect();
+      ruler.follow(Math.floor((event.clientX - left + gap / 2) / columnStep), event.clientY - top);
+    }
+  }
+
+  function clearStyle({ column, top, bottom }: NonNullable<Ruler["clear"]>): string {
+    return `left: ${column * columnStep}px; width: ${columnStep - gap}px; top: ${top}px; height: ${bottom - top}px`;
+  }
+
   function wideBlockAt(event: Event): HTMLElement | null {
     return (event.target as Element).closest<HTMLElement>(wideBlocks);
   }
@@ -85,7 +103,9 @@
 </script>
 
 <Links {onlink} {onnote}>
-  <div class="area" bind:clientWidth={width} bind:clientHeight={height}>
+  <!-- The up and down keys also move the ruler. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="area" bind:this={area} bind:clientWidth={width} bind:clientHeight={height} onpointermove={moveRuler}>
     <!-- The handlers catch events from the links and wide blocks inside, which the keyboard can reach. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -107,12 +127,16 @@
         {/if}
       {/each}
     </div>
+    {#if ruler.clear}
+      <div class="clear" style={clearStyle(ruler.clear)}></div>
+    {/if}
   </div>
 </Links>
 
 <style>
   /* Clip and not hidden: a hidden box can still scroll when the focus moves, and then the pages shift. */
   .area {
+    position: relative;
     overflow: clip;
     max-width: 1040px;
     height: 100%;
@@ -127,6 +151,13 @@
   .locked {
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  /* The shadow dims everything around the clear lines. */
+  .clear {
+    position: absolute;
+    box-shadow: 0 0 0 200vmax var(--veil);
+    pointer-events: none;
   }
 
   .ready {

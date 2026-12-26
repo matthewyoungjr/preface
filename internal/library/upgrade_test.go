@@ -219,7 +219,7 @@ func TestSettings(t *testing.T) {
 	if err != nil || settings != want {
 		t.Errorf("got %+v, %v", settings, err)
 	}
-	changed := store.Settings{Theme: "night", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true}
+	changed := store.Settings{Theme: "night", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true, ReadingRuler: true}
 	if err := l.SaveSettings(t.Context(), changed); err != nil {
 		t.Fatal(err)
 	}

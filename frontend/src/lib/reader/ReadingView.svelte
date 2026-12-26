@@ -1,7 +1,9 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { getNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
+  import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
+  import { changeTextSize } from "../ui/settings.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt } from "./chapters";
   import Contents from "./Contents.svelte";
@@ -16,6 +18,7 @@
   import type { Panel } from "./panel";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
+  import { Ruler } from "./ruler.svelte";
   import { Search } from "./search.svelte";
   import SearchPanel from "./SearchPanel.svelte";
   import SidePanel from "./SidePanel.svelte";
@@ -25,6 +28,7 @@
   let { book, onclose }: { book: OpenedBook; onclose: () => void } = $props();
 
   const reading = new Reading(untrack(() => book));
+  const ruler = new Ruler(reading);
   const marks = new Marks(untrack(() => book));
   const search = new Search(untrack(() => book.id));
   const entries = $derived(book.contents ?? []);
@@ -44,19 +48,68 @@
   let pageTexts = $state(0);
   let toolbarFaded = $state(false);
   let toolbar: Toolbar;
+  let searchPanel = $state<SearchPanel>();
 
   const highlights = $derived(marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
   const found = $derived(search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
+  // menu.go has the same names.
+  const menuActions: Record<string, () => void> = {
+    next: () => void turn(1),
+    previous: () => void turn(-1),
+    side: () => pressPanel("side"),
+    search: () => (searchPanel ? searchPanel.focus() : pressPanel("search")),
+    settings: () => pressPanel("settings"),
+    bookmark: toggleBookmark,
+    larger: () => changeTextSize(1),
+    smaller: () => changeTextSize(-1),
+    library: () => {
+      closePopup();
+      onclose();
+    },
+    "add-books": closePopup,
+  };
+
   $effect(() => void reading.open());
 
-  function turn(step: 1 | -1) {
+  $effect(() =>
+    onMenuAction((action) => {
+      enlarged = undefined;
+      menuActions[action]?.();
+    }),
+  );
+
+  $effect(() => showBookMenu({ isOpen: true, canSearch: book.canCopy, canResize: layout === Layout.BookLayout }));
+  $effect(() => () => showBookMenu({ isOpen: false, canSearch: false, canResize: false }));
+
+  /** The ruler starts at the first lines of the new pages, or at the last ones when rulerStep is -1. */
+  async function turn(step: 1 | -1, rulerStep: 1 | -1 = 1) {
     toolbarFaded = true;
     notice = "";
     closePopup();
-    void (step === 1 ? reading.next() : reading.previous());
+    const { section, page } = reading;
+    await (step === 1 ? reading.next() : reading.previous());
+    if (section !== reading.section || page !== reading.page) {
+      ruler.start(rulerStep);
+    }
+  }
+
+  function moveRuler(step: 1 | -1) {
+    if (!ruler.move(step)) {
+      void turn(step, step);
+    }
+  }
+
+  /** The keyboard opens a panel, and closes it again. */
+  function pressPanel(button: Panel) {
+    closePopup();
+    if (panel === button) {
+      closePanel();
+    } else {
+      togglePanel(button);
+    }
   }
 
   function closePanel() {
@@ -163,18 +216,35 @@
     return !event.defaultPrevented && !isShortcut && !enlarged && !isField;
   }
 
+  /** The menu bar has ⌘+, which needs Shift on many keyboards. */
+  function resizeWithoutShift(event: KeyboardEvent) {
+    if (event.metaKey && !event.altKey && event.key === "=" && layout === Layout.BookLayout) {
+      event.preventDefault();
+      changeTextSize(1);
+    }
+  }
+
   function handleKey(event: KeyboardEvent) {
+    resizeWithoutShift(event);
     if (!isForPages(event)) {
       return;
     }
-    // Space already presses a focused button.
-    const isPressing = event.target instanceof Element && event.target.closest("button, a");
+    const target = event.target instanceof Element ? event.target : document.body;
+    // Space already presses a focused button, and the up and down keys scroll a panel.
+    const isPressing = target.closest("button, a");
+    const canMoveRuler = ruler.clear && !target.closest("aside, [role='dialog']");
     switch (true) {
       case event.key === "ArrowRight" || (event.key === " " && !isPressing):
-        turn(1);
+        void turn(1);
         break;
       case event.key === "ArrowLeft":
-        turn(-1);
+        void turn(-1);
+        break;
+      case event.key === "ArrowDown" && canMoveRuler:
+        moveRuler(1);
+        break;
+      case event.key === "ArrowUp" && canMoveRuler:
+        moveRuler(-1);
         break;
       case event.key === "Escape" && (footnote || picked) !== undefined:
         closeWithKeyboard();
@@ -250,7 +320,7 @@
         {/snippet}
       </SidePanel>
     {:else if panel === "search"}
-      <SearchPanel {book} {search} ongo={goToMatch} />
+      <SearchPanel bind:this={searchPanel} {book} {search} ongo={goToMatch} />
     {/if}
     <main>
       <button type="button" class="previous" aria-label="Previous page" onclick={() => turn(-1)}>
@@ -271,7 +341,7 @@
           {#if layout === Layout.PrintedLayout}
             <PrintedPages {reading} sizes={book.pages ?? []} ontext={() => pageTexts++} />
           {:else}
-            <BookText {reading} language={book.language} onlink={followLink} onnote={openNote} onenlarge={(block) => (enlarged = block)} />
+            <BookText {reading} {ruler} language={book.language} onlink={followLink} onnote={openNote} onenlarge={(block) => (enlarged = block)} />
           {/if}
         </MarkedText>
       {/if}

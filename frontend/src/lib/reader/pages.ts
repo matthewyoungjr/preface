@@ -1,3 +1,5 @@
+import type { Line } from "./ruler.ts";
+
 /** The space between two pages, in pixels. */
 export const gap = 88;
 
@@ -28,5 +30,7 @@ export interface Pages {
   pageOf(place: Place): number;
   /** Returns the first place on a page. */
   placeAt(page: number): Place;
+  /** Returns the lines of text on a page, or nothing for an image. */
+  linesOn(page: number): Line[];
   show(page: number, animate: boolean): void;
 }

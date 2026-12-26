@@ -67,6 +67,8 @@ export function layOutPrinted(
       return { block: block.number, offset };
     },
 
+    linesOn: () => [],
+
     show(page: number, animate: boolean): void {
       track.style.transitionProperty = animate ? "transform" : "none";
       track.style.transform = `translateX(${-page * step}px)`;

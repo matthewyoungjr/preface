@@ -71,6 +71,7 @@
   --shadow: rgb(28 35 38 / 18%);
   --backdrop: rgb(28 35 38 / 32%);
   --page-brightness: 1;
+  --veil: color-mix(in srgb, var(--background) 76%, transparent);
 }
 
 [data-theme="mist"] {

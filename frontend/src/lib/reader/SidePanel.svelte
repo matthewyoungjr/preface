@@ -2,10 +2,13 @@
   import type { Snippet } from "svelte";
 
   let { contents, notes }: { contents: Snippet; notes: Snippet } = $props();
+  let panel: HTMLElement;
   let tab = $state<"contents" | "notes">("contents");
+
+  $effect(() => panel.querySelector("button")?.focus());
 </script>
 
-<aside aria-label="Contents and notes">
+<aside aria-label="Contents and notes" bind:this={panel}>
   <div class="tabs">
     <button type="button" aria-pressed={tab === "contents"} onclick={() => (tab = "contents")}>Contents</button>
     <button type="button" aria-pressed={tab === "notes"} onclick={() => (tab = "notes")}>Notes</button>

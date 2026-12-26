@@ -10,7 +10,7 @@ Question: can we turn the owner's PDFs into the internal book well enough to rea
 - Build **As printed** first. It works for every file that opens, and drawing a page takes under 10 ms, or about 100 ms for a scan.
 - Then build the **Book layout**. Open a PDF in it by default only when the rule below says so.
 
-The trial code is in `cmd/pdftrial`. It is a test of the idea, not the P1 importer.
+The trial code was in `cmd/pdftrial`. The importer in `internal/importer/pdf` replaced it, and the folder is gone. The commit before "chore: remove the PDF trial command" still has it.
 
 ## Files
 

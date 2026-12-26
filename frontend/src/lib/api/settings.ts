@@ -10,3 +10,7 @@ export function getSettings(): Promise<Settings> {
 export function saveSettings(settings: Settings): Promise<void> {
   return Service.SaveSettings(settings);
 }
+
+export function paintWindow(theme: string): Promise<void> {
+  return Service.PaintWindow(theme);
+}

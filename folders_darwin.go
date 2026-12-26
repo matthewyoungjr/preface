@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
+
 	"bookreader/internal/store"
 )
 
@@ -36,6 +38,10 @@ func makeCacheDir() (string, error) {
 		return "", fmt.Errorf("create cache folder: %w", err)
 	}
 	return dir, nil
+}
+
+func openInFinder(folder string) error {
+	return application.Get().Env.OpenFileManager(folder, false)
 }
 
 // openDataDir returns the folder with the library, inside parent.

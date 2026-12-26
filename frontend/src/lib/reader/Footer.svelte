@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Layout } from "../api/reader";
+  import { settings } from "../ui/settings.svelte";
   import { chapterAt, findChapters, minutesLeft, shareRead } from "./chapters";
   import type { Reading } from "./reading.svelte";
 
@@ -13,7 +14,7 @@
   const hasText = $derived(book.layouts?.includes(Layout.BookLayout));
 
   const timeLeft = $derived.by(() => {
-    if (!hasText || !chapter || !reading.pages) {
+    if (!settings.showMinutesLeft || !hasText || !chapter || !reading.pages) {
       return "";
     }
     const isEnd = chapter.start + chapter.length <= reading.screenEnd;

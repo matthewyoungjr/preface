@@ -9,7 +9,7 @@ export interface Chapter {
   length: number;
 }
 
-const wordsPerMinute = 230;
+export const wordsPerMinute = 230;
 // An average for European languages, with the space.
 const charactersPerWord = 6;
 

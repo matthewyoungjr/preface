@@ -270,23 +270,23 @@ pre .line {
 }
 
 /* Go marks the parts of the code with these classes. */
-pre .k {
+[data-color-code="on"] pre .k {
   color: var(--code-keyword);
 }
 
-pre .s {
+[data-color-code="on"] pre .s {
   color: var(--code-string);
 }
 
-pre .n {
+[data-color-code="on"] pre .n {
   color: var(--code-number);
 }
 
-pre .f {
+[data-color-code="on"] pre .f {
   color: var(--code-function);
 }
 
-pre .c {
+[data-color-code="on"] pre .c {
   color: var(--secondary-text);
   font-style: italic;
 }

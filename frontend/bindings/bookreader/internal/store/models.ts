@@ -40,7 +40,7 @@ export interface Bookmark {
  */
 export interface Settings {
     /**
-     * Theme is "paper", "mist" or "night".
+     * Theme is "system", "paper", "mist" or "night". With "system" the frontend follows macOS.
      */
     "theme": string;
 
@@ -74,4 +74,16 @@ export interface Settings {
      * ReadingRuler dims all lines but three.
      */
     "readingRuler": boolean;
+    "colorCode": boolean;
+
+    /**
+     * OpenLastBook skips the library at the start.
+     */
+    "openLastBook": boolean;
+
+    /**
+     * HideControls fades the toolbar when a page turns.
+     */
+    "hideControls": boolean;
+    "showMinutesLeft": boolean;
 }

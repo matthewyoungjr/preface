@@ -77,6 +77,13 @@ export function OpenLink(address: string): $CancellablePromise<void> {
     return $Call.ByID(3588191322, address);
 }
 
+/**
+ * PaintWindow gives the window the colour of a theme, because its edge shows while it changes size.
+ */
+export function PaintWindow(theme: string): $CancellablePromise<void> {
+    return $Call.ByID(2610320554, theme);
+}
+
 export function RemoveBook(bookID: string, withHighlights: boolean): $CancellablePromise<void> {
     return $Call.ByID(2150482803, bookID, withHighlights);
 }
@@ -96,9 +103,6 @@ export function SavePosition(bookID: string, place: book$0.Position): $Cancellab
     return $Call.ByID(126277620, bookID, place);
 }
 
-/**
- * SaveSettings also paints the window, because its edge shows while it changes size.
- */
 export function SaveSettings(settings: store$0.Settings): $CancellablePromise<void> {
     return $Call.ByID(2626147002, settings);
 }
@@ -113,4 +117,18 @@ export function SetLayout(bookID: string, layout: library$0.Layout): $Cancellabl
 
 export function ShowBookMenu(state: $models.BookMenu): $CancellablePromise<void> {
     return $Call.ByID(3304741997, state);
+}
+
+/**
+ * ShowLibraryFolder opens the folder of the library in the file manager.
+ */
+export function ShowLibraryFolder(): $CancellablePromise<void> {
+    return $Call.ByID(407332058);
+}
+
+/**
+ * SpaceUsed returns the size of the library, in bytes.
+ */
+export function SpaceUsed(): $CancellablePromise<number> {
+    return $Call.ByID(1667413025);
 }

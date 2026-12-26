@@ -8,6 +8,8 @@
   }
 
   let { name, options, value, onchange }: Props = $props();
+  // Two rows with the same name can be in the window, one in Settings and one in the Aa panel.
+  const group = $props.id();
 </script>
 
 <!-- Radio buttons give the arrow keys and VoiceOver their usual behaviour. -->
@@ -15,7 +17,7 @@
   <span class="name">{name}</span>
   {#each Object.entries(options) as [option, label] (option)}
     <label>
-      <input class="visually-hidden" type="radio" {name} checked={option === value} onchange={() => onchange(option)} />
+      <input class="visually-hidden" type="radio" name={group} checked={option === value} onchange={() => onchange(option)} />
       {label}
     </label>
   {/each}

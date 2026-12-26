@@ -3,7 +3,14 @@
   import Button from "../ui/Button.svelte";
   import ReadingView from "./ReadingView.svelte";
 
-  let { bookId, onclose }: { bookId: string; onclose: () => void } = $props();
+  interface Props {
+    bookId: string;
+    /** False when Settings covers the reader. */
+    active: boolean;
+    onclose: () => void;
+  }
+
+  let { bookId, active, onclose }: Props = $props();
 
   // The first layout must already use the book fonts, or the text would move.
   const sans = ["", "italic ", "bold "].map((style) => `${style}19px Atkinson Hyperlegible`);
@@ -18,7 +25,7 @@
 {#await open(bookId)}
   <p class="wait" role="status">Preparing this book…</p>
 {:then book}
-  <ReadingView {book} {onclose} />
+  <ReadingView {book} {active} {onclose} />
 {:catch}
   <div role="alert">
     <p>This book couldn't be opened.</p>

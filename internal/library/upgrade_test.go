@@ -218,11 +218,11 @@ func TestLayouts(t *testing.T) {
 func TestSettings(t *testing.T) {
 	l := newLibrary(t)
 	settings, err := l.Settings(t.Context())
-	want := store.Settings{Theme: "paper", TextSize: 19, Typeface: "serif", Spacing: "normal", Pages: 2, LongLines: "scroll"}
+	want := store.Settings{Theme: "paper", TextSize: 19, Typeface: "serif", Spacing: "normal", Pages: 2, LongLines: "scroll", ColorCode: true, HideControls: true, ShowMinutesLeft: true}
 	if err != nil || settings != want {
 		t.Errorf("got %+v, %v", settings, err)
 	}
-	changed := store.Settings{Theme: "night", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true, ReadingRuler: true}
+	changed := store.Settings{Theme: "system", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true, ReadingRuler: true, OpenLastBook: true}
 	if err := l.SaveSettings(t.Context(), changed); err != nil {
 		t.Fatal(err)
 	}

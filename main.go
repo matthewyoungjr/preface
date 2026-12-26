@@ -32,11 +32,22 @@ const (
 	menuAction = "menu-action"
 )
 
-// The window shows its own colour before the page loads and while it changes size.
+// These colours are the backgrounds of the themes.
 var backgrounds = map[string]application.RGBA{
 	"paper": application.NewRGB(0xFA, 0xFB, 0xFB),
 	"mist":  application.NewRGB(0xDD, 0xE4, 0xE3),
 	"night": application.NewRGB(0x14, 0x18, 0x1A),
+}
+
+// backgroundOf returns the colour of the window before the page loads and while it changes size.
+func backgroundOf(theme string, isDark bool) application.RGBA {
+	switch {
+	case theme != "system":
+		return backgrounds[theme]
+	case isDark:
+		return backgrounds["night"]
+	}
+	return backgrounds["paper"]
 }
 
 func init() {
@@ -74,7 +85,7 @@ func run(ctx context.Context) error {
 	}
 	stopUpgrade := upgradeBooks(ctx, lib)
 	defer stopUpgrade()
-	return newApp(books, lib, stopUpgrade, backgrounds[settings.Theme]).Run()
+	return newApp(books, lib, stopUpgrade, settings.Theme).Run()
 }
 
 // upgradeBooks converts old books again in the background, until the returned function is called.
@@ -99,11 +110,12 @@ func showProblem(problem error) error {
 	return reader.Run()
 }
 
-func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), background application.RGBA) *application.App {
+func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme string) *application.App {
 	var window *application.WebviewWindow
 	var showBookMenu func(app.BookMenu)
 	service := app.NewService(lib, app.Desktop{
 		OpenURL:      openInBrowser,
+		OpenFolder:   openInFinder,
 		ReportImport: func(progress library.ImportProgress) { application.Get().Event.Emit(importProgress, progress) },
 		PaintWindow:  func(theme string) { window.SetBackgroundColour(backgrounds[theme]) },
 		ShowBookMenu: func(state app.BookMenu) { showBookMenu(state) },
@@ -128,7 +140,11 @@ func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), backgr
 	menu, show := newMenu(reader)
 	showBookMenu = show
 	reader.Menu.SetApplicationMenu(menu)
-	window = openWindow(reader, background)
+	window = openWindow(reader, backgroundOf(theme, false))
+	// Before the start, the app does not know if macOS is in dark mode.
+	reader.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		window.SetBackgroundColour(backgroundOf(theme, reader.Env.IsDarkMode()))
+	})
 	return reader
 }
 

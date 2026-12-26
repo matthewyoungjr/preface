@@ -14,6 +14,15 @@ export function removeBook(id: string, withHighlights: boolean): Promise<void> {
   return Service.RemoveBook(id, withHighlights);
 }
 
+/** The size of the library in bytes. */
+export function getSpaceUsed(): Promise<number> {
+  return Service.SpaceUsed();
+}
+
+export function showLibraryFolder(): Promise<void> {
+  return Service.ShowLibraryFolder();
+}
+
 /** Starts the import of one file. Cancel the promise to stop it. */
 export function importBook(path: string) {
   return Service.ImportBooks([path]);

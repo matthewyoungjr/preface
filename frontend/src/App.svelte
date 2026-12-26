@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick, untrack } from "svelte";
   import { chooseFiles, onFilesDropped, onImportProgress } from "./lib/api/library";
   import { onMenuAction } from "./lib/api/menu";
   import AddBooks from "./lib/library/AddBooks.svelte";
@@ -7,26 +8,42 @@
   import { library } from "./lib/library/library.svelte";
   import Shelf from "./lib/library/Shelf.svelte";
   import Reader from "./lib/reader/Reader.svelte";
+  import Settings from "./lib/settings/Settings.svelte";
   import Button from "./lib/ui/Button.svelte";
+  import { settings } from "./lib/ui/settings.svelte";
+  import TopBar from "./lib/ui/TopBar.svelte";
 
   let screen = $state<"library" | "add-books" | "reader">("library");
   let openBookId = $state("");
+  // Settings covers the screen. The screen stays in place below it, on the same page.
+  let showsSettings = $state(false);
+  let settingsOpener: Element | null = null;
+
+  const menuActions: Record<string, () => void> = {
+    "add-books": () => void choose(),
+    "open-settings": openSettings,
+  };
+
+  function show(next: typeof screen) {
+    screen = next;
+    showsSettings = false;
+  }
 
   function addFiles(paths: string[]) {
     if (paths.length === 0) {
       return;
     }
-    screen = "add-books";
+    show("add-books");
     imports.add(paths);
   }
 
   function openBook(id: string) {
     openBookId = id;
-    screen = "reader";
+    show("reader");
   }
 
-  function closeBook() {
-    screen = "library";
+  function goToLibrary() {
+    show("library");
     void library.load();
   }
 
@@ -34,11 +51,37 @@
     addFiles(await chooseFiles());
   }
 
+  function openSettings() {
+    if (showsSettings) {
+      return;
+    }
+    // An open dialog would lie on top of Settings.
+    document.querySelectorAll("dialog").forEach((dialog) => dialog.close());
+    settingsOpener = document.activeElement;
+    showsSettings = true;
+  }
+
+  async function closeSettings() {
+    showsSettings = false;
+    await tick();
+    if (settingsOpener instanceof HTMLElement) {
+      settingsOpener.focus({ preventScroll: true });
+    }
+  }
+
+  async function start() {
+    await library.load();
+    const last = library.books[0];
+    if (settings.openLastBook && last?.started && screen === "library") {
+      openBook(last.id);
+    }
+  }
+
   $effect(() => {
-    void library.load();
+    void untrack(start);
     const stopListening = [
       onFilesDropped(addFiles),
-      onMenuAction((action) => action === "add-books" && void choose()),
+      onMenuAction((action) => menuActions[action]?.()),
       onImportProgress((progress) => imports.showProgress(progress)),
     ];
     return () => stopListening.forEach((stop) => stop());
@@ -46,24 +89,24 @@
 </script>
 
 <div class="window" data-file-drop-target>
-  {#if screen === "reader"}
-    <Reader bookId={openBookId} onclose={closeBook} />
-  {:else}
-    {@render shell()}
+  <div class={["screen", { covered: showsSettings }]}>
+    {#if screen === "reader"}
+      <Reader bookId={openBookId} active={!showsSettings} onclose={goToLibrary} />
+    {:else}
+      {@render shell()}
+    {/if}
+  </div>
+  {#if showsSettings}
+    <Settings onclose={closeSettings} onlibrary={goToLibrary} />
   {/if}
 </div>
 
 {#snippet shell()}
-  <header>
-    <nav>
-      <button type="button" aria-current={screen === "library" ? "page" : undefined} onclick={() => (screen = "library")}>
-        Library
-      </button>
-    </nav>
+  <TopBar current={screen === "library" ? "library" : undefined} onlibrary={goToLibrary} onsettings={openSettings}>
     {#if screen === "library" && library.books.length > 0}
-      <Button onclick={() => (screen = "add-books")}>Add books</Button>
+      <Button onclick={() => show("add-books")}>Add books</Button>
     {/if}
-  </header>
+  </TopBar>
   <main>
     {#if screen === "add-books"}
       <AddBooks onchoose={choose} onopen={openBook} />
@@ -79,39 +122,18 @@
 
 <style>
   .window {
-    display: flex;
-    flex-direction: column;
+    position: relative;
     height: 100vh;
   }
 
-  header {
-    --wails-draggable: drag;
+  .screen {
     display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    height: 56px;
-    padding: 0 32px 0 calc(var(--window-buttons) + 6px);
+    flex-direction: column;
+    height: 100%;
   }
 
-  header :global(button) {
-    --wails-draggable: no-drag;
-  }
-
-  nav button {
-    padding: 4px 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--secondary-text);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: default;
-  }
-
-  nav button[aria-current] {
-    color: var(--ink);
+  .covered {
+    visibility: hidden;
   }
 
   main {

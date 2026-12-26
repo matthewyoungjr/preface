@@ -160,6 +160,7 @@
   }
 
   .ready {
-    visibility: visible;
+    /* Settings can cover the reader, and then this text must stay hidden too. */
+    visibility: inherit;
   }
 </style>

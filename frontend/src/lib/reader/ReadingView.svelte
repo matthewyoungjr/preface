@@ -4,7 +4,7 @@
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
   import { isLargerWithoutShift } from "../ui/macos";
-  import { changeTextSize } from "../ui/settings.svelte";
+  import { changeTextSize, settings } from "../ui/settings.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt, sectionIndex } from "./chapters";
   import Contents from "./Contents.svelte";
@@ -25,7 +25,7 @@
   import TextSettings from "./TextSettings.svelte";
   import Toolbar, { type Panel } from "./Toolbar.svelte";
 
-  let { book, onclose }: { book: OpenedBook; onclose: () => void } = $props();
+  let { book, active, onclose }: { book: OpenedBook; active: boolean; onclose: () => void } = $props();
 
   const reading = new Reading(untrack(() => book));
   const ruler = new Ruler(reading);
@@ -70,6 +70,7 @@
       onclose();
     },
     "add-books": closePopup,
+    "open-settings": closePopup,
   };
 
   $effect(() => void reading.open());
@@ -81,12 +82,18 @@
     }),
   );
 
-  $effect(() => showBookMenu({ isOpen: true, canSearch: book.canCopy, canResize: layout === Layout.BookLayout }));
+  $effect(() =>
+    showBookMenu({
+      isOpen: active,
+      canSearch: active && book.canCopy,
+      canResize: active && layout === Layout.BookLayout,
+    }),
+  );
   $effect(() => () => showBookMenu({ isOpen: false, canSearch: false, canResize: false }));
 
   /** The ruler starts at the first lines of the new pages, or at the last ones when rulerStep is -1. */
   async function turn(step: 1 | -1, rulerStep: 1 | -1 = 1) {
-    toolbarFaded = true;
+    toolbarFaded = settings.hideControls;
     notice = "";
     closePopup();
     const { section, page } = reading;
@@ -217,6 +224,9 @@
   }
 
   function handleKey(event: KeyboardEvent) {
+    if (!active) {
+      return;
+    }
     if (isLargerWithoutShift(event) && layout === Layout.BookLayout) {
       event.preventDefault();
       changeTextSize(1);
@@ -263,7 +273,7 @@
   /** A click beside the Aa panel or a pop-up closes it. The button of the panel also does. */
   function handlePress(event: PointerEvent) {
     const target = event.target as Element;
-    if (target.closest("[role='dialog']")) {
+    if (!active || target.closest("[role='dialog']")) {
       return;
     }
     closePopup();

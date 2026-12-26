@@ -21,6 +21,7 @@ type Service struct {
 // Desktop is what the service needs from the window and the system.
 type Desktop struct {
 	OpenURL      func(address string) error
+	OpenFolder   func(path string) error
 	ReportImport func(library.ImportProgress)
 	PaintWindow  func(theme string)
 	ShowBookMenu func(BookMenu)
@@ -102,12 +103,25 @@ func (s *Service) GetSettings(ctx context.Context) (store.Settings, error) {
 	return s.library.Settings(ctx)
 }
 
-// SaveSettings also paints the window, because its edge shows while it changes size.
 func (s *Service) SaveSettings(ctx context.Context, settings store.Settings) error {
-	if err := s.library.SaveSettings(ctx, settings); err != nil {
-		return err
+	return s.library.SaveSettings(ctx, settings)
+}
+
+// PaintWindow gives the window the colour of a theme, because its edge shows while it changes size.
+func (s *Service) PaintWindow(theme string) {
+	s.desktop.PaintWindow(theme)
+}
+
+// SpaceUsed returns the size of the library, in bytes.
+func (s *Service) SpaceUsed() (int64, error) {
+	return s.library.SpaceUsed()
+}
+
+// ShowLibraryFolder opens the folder of the library in the file manager.
+func (s *Service) ShowLibraryFolder() error {
+	if err := s.desktop.OpenFolder(s.library.Folder()); err != nil {
+		return fmt.Errorf("show library folder: %w", err)
 	}
-	s.desktop.PaintWindow(settings.Theme)
 	return nil
 }
 

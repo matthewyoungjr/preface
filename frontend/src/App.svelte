@@ -7,14 +7,16 @@
   import { imports } from "./lib/library/imports.svelte";
   import { library } from "./lib/library/library.svelte";
   import Shelf from "./lib/library/Shelf.svelte";
+  import Notebook from "./lib/notebook/Notebook.svelte";
   import Reader from "./lib/reader/Reader.svelte";
   import Settings from "./lib/settings/Settings.svelte";
   import Button from "./lib/ui/Button.svelte";
   import { settings } from "./lib/ui/settings.svelte";
   import TopBar from "./lib/ui/TopBar.svelte";
 
-  let screen = $state<"library" | "add-books" | "reader">("library");
+  let screen = $state<"library" | "add-books" | "notebook" | "reader">("library");
   let openBookId = $state("");
+  let openHighlightId = $state<string>();
   // Settings covers the screen. The screen stays in place below it, on the same page.
   let showsSettings = $state(false);
   let settingsOpener: Element | null = null;
@@ -37,8 +39,9 @@
     imports.add(paths);
   }
 
-  function openBook(id: string) {
+  function openBook(id: string, highlightId?: string) {
     openBookId = id;
+    openHighlightId = highlightId;
     show("reader");
   }
 
@@ -91,22 +94,35 @@
 <div class="window" data-file-drop-target>
   <div class={["screen", { covered: showsSettings }]}>
     {#if screen === "reader"}
-      <Reader bookId={openBookId} active={!showsSettings} onclose={goToLibrary} />
+      <Reader bookId={openBookId} highlightId={openHighlightId} active={!showsSettings} onclose={goToLibrary} />
     {:else}
       {@render shell()}
     {/if}
   </div>
   {#if showsSettings}
-    <Settings onclose={closeSettings} onlibrary={goToLibrary} />
+    <Settings onclose={closeSettings} onlibrary={goToLibrary} onnotebook={() => show("notebook")} />
   {/if}
 </div>
 
 {#snippet shell()}
-  <TopBar current={screen === "library" ? "library" : undefined} onlibrary={goToLibrary} onsettings={openSettings}>
+  <TopBar
+    current={screen === "add-books" || screen === "reader" ? undefined : screen}
+    onlibrary={goToLibrary}
+    onnotebook={() => show("notebook")}
+    onsettings={openSettings}
+  >
     {#if screen === "library" && library.books.length > 0}
       <Button onclick={() => show("add-books")}>Add books</Button>
     {/if}
   </TopBar>
+  {#if screen === "notebook"}
+    <Notebook onopen={openBook} />
+  {:else}
+    {@render libraryPage()}
+  {/if}
+{/snippet}
+
+{#snippet libraryPage()}
   <main>
     {#if screen === "add-books"}
       <AddBooks onchoose={choose} onopen={openBook} />

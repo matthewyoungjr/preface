@@ -105,6 +105,27 @@ export interface Match {
 }
 
 /**
+ * Notebook holds the highlights of all books, also of removed ones.
+ */
+export interface Notebook {
+    /**
+     * Books are all books with highlights, by title.
+     */
+    "books": NotebookBook[] | null;
+
+    /**
+     * Entries are the highlights that match the search, the newest first.
+     */
+    "entries": store$0.NotebookEntry[] | null;
+}
+
+export interface NotebookBook {
+    "id": string;
+    "title": string;
+    "removed": boolean;
+}
+
+/**
  * OpenedBook is what the reader needs before it loads the first section.
  * Every Start counts the characters of the book before that place.
  */

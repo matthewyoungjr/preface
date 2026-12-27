@@ -66,6 +66,13 @@ export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
     return $Call.ByID(1018610632);
 }
 
+/**
+ * Notebook returns the highlights of all books that match the query.
+ */
+export function Notebook(query: string): $CancellablePromise<library$0.Notebook> {
+    return $Call.ByID(2804983963, query);
+}
+
 export function OpenBook(bookID: string): $CancellablePromise<library$0.OpenedBook> {
     return $Call.ByID(3234528919, bookID);
 }

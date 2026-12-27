@@ -1,0 +1,132 @@
+<script lang="ts">
+  import { onMenuAction } from "../api/menu";
+  import type { NotebookEntry } from "../api/notebook";
+  import HighlightPopup from "../reader/HighlightPopup.svelte";
+  import SearchField from "../ui/SearchField.svelte";
+  import SideList from "../ui/SideList.svelte";
+  import SidePage from "../ui/SidePage.svelte";
+  import Entry from "./Entry.svelte";
+  import { NotebookEntries } from "./entries.svelte";
+
+  let { onopen }: { onopen: (bookId: string, highlightId: string) => void } = $props();
+
+  const notebook = new NotebookEntries();
+  let problem = $state("");
+  let edited = $state.raw<{ entry: NotebookEntry; button: HTMLElement }>();
+  let popup = $state<HighlightPopup>();
+
+  const bookItems = $derived([
+    { id: "", name: "All books" },
+    ...notebook.books.map(({ id, title, removed }) => ({ id, name: title, hint: removed ? "Removed" : undefined })),
+  ]);
+
+  $effect(() => void notebook.load());
+  $effect(() => onMenuAction(closePopup));
+
+  /** A changed note is saved, as in the reader. */
+  function closePopup() {
+    if (popup?.hasNewNote()) {
+      popup.save();
+    }
+    edited = undefined;
+  }
+
+  function save(color: string, note: string) {
+    const { entry, button } = edited!;
+    edited = undefined;
+    button.focus({ preventScroll: true });
+    void tryTo(notebook.change(entry.id, color, note));
+  }
+
+  function remove(entry: NotebookEntry) {
+    edited = undefined;
+    void tryTo(notebook.remove(entry.id));
+  }
+
+  async function tryTo(change: Promise<void>) {
+    problem = "";
+    try {
+      await change;
+    } catch (error) {
+      console.error("change notebook", error);
+      problem = "This change couldn’t be saved. Try again.";
+    }
+  }
+
+  /** The pop-up does not move with the page. */
+  function closeFromOutside(event: Event) {
+    if (!(event.target instanceof Element && event.target.closest("[role='dialog']"))) {
+      closePopup();
+    }
+  }
+
+  function handleKey(event: KeyboardEvent) {
+    if (event.key === "Escape" && edited) {
+      event.preventDefault();
+      edited.button.focus({ preventScroll: true });
+      edited = undefined;
+    }
+  }
+</script>
+
+<svelte:window onkeydown={handleKey} onpointerdown={closeFromOutside} onscrollcapture={closeFromOutside} onresize={closePopup} />
+
+<SidePage title="Notebook">
+  {#snippet side()}
+    <div class="search">
+      <SearchField label="Search notes" bind:value={notebook.query} onsearch={() => void notebook.load()} />
+    </div>
+    <SideList label="Books" items={bookItems} current={notebook.bookId} onselect={(id) => (notebook.bookId = id)} />
+  {/snippet}
+
+  {#if problem}
+    <p class="problem" role="alert">{problem}</p>
+  {/if}
+  {#if notebook.status === "failed"}
+    <p role="alert">Your notes couldn’t be loaded. Quit the app and open it again.</p>
+  {:else if notebook.status === "ready" && notebook.books.length === 0}
+    <p>Select text in a book to highlight it or to add a note. Your highlights from all books show here.</p>
+  {:else if notebook.status === "ready" && notebook.entries.length === 0}
+    <p role="status">No matches</p>
+  {/if}
+  <ul>
+    {#each notebook.entries as entry (entry.id)}
+      <Entry
+        {entry}
+        onopen={() => onopen(entry.bookId, entry.id)}
+        onedit={(button) => (edited = { entry, button })}
+        onremove={() => remove(entry)}
+      />
+    {/each}
+  </ul>
+</SidePage>
+{#if edited}
+  <HighlightPopup
+    bind:this={popup}
+    anchor={edited.button.getBoundingClientRect()}
+    text={(edited.entry.parts ?? []).map((part) => part.text).join("\n")}
+    highlight={edited.entry}
+    takesFocus
+    onsave={save}
+    onremove={() => remove(edited!.entry)}
+  />
+{/if}
+
+<style>
+  .search {
+    margin-bottom: 12px;
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  p {
+    padding: 8px 0;
+    color: var(--secondary-text);
+  }
+
+  .problem {
+    color: var(--danger);
+  }
+</style>

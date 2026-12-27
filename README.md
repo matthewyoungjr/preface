@@ -34,6 +34,7 @@ You do this once for each version that you download. The button stays for about 
 - **EPUB and PDF look the same.** The text of a PDF follows your size, typeface and theme. You can switch to the printed pages at any time.
 - **Your place is safe.** Each book opens at the sentence where you stopped.
 - **Highlights, notes and bookmarks.** Three colours. They stay on the same words when you change the text size.
+- **One Notebook.** Your highlights and notes from all books, with search. A click opens the book at that place. They stay when you remove a book, unless you delete them too.
 - **Search in a book.** It ignores accents and capital letters, and finds parts of words.
 - **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
@@ -82,6 +83,7 @@ quire/
 │       └── lib/
 │           ├── api/       Calls from the screens to the app
 │           ├── library/   The library and Add books
+│           ├── notebook/  Highlights and notes from all books
 │           ├── reader/    The reading view and its panels
 │           ├── settings/  The Settings screen
 │           └── ui/        Themes and shared controls

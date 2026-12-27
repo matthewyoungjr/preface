@@ -11,6 +11,8 @@ export type {
     ImportProgress,
     ImportResult,
     Match,
+    Notebook,
+    NotebookBook,
     OpenedBook,
     OpenedEntry,
     OpenedSection,

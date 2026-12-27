@@ -1,4 +1,4 @@
-import { getBlocks, savePosition, type OpenedBook, type PageBlock } from "../api/reader";
+import { getBlocks, savePosition, type Highlight, type OpenedBook, type PageBlock } from "../api/reader";
 import { sectionEnd, type Pages, type Place } from "./pages";
 
 /** The book that is open, and the place in it. */
@@ -17,6 +17,8 @@ export class Reading {
   #place = $state.raw<Place>({ block: 0, offset: 0 });
   #sections = new Map<number, Promise<PageBlock[]>>();
   #loading = false;
+  // A look at a highlight does not change the saved place. The next page turn does.
+  #isVisit = false;
 
   constructor(book: OpenedBook) {
     this.book = book;
@@ -59,8 +61,13 @@ export class Reading {
     return this.#characterAt(this.pages.placeAt(after));
   }
 
-  open(): Promise<void> {
-    const { sectionId, block, offset } = this.book.position;
+  /** Opens the saved place, or a highlight. */
+  open(highlight?: Highlight): Promise<void> {
+    const { position } = this.book;
+    this.#isVisit = highlight !== undefined;
+    const sectionId = highlight?.sectionId ?? position.sectionId;
+    const block = highlight?.startBlock ?? position.block;
+    const offset = highlight?.startOffset ?? position.offset;
     const section = this.#ids.indexOf(sectionId);
     return this.#load(Math.max(section, 0), { block, offset }, 1);
   }
@@ -75,7 +82,10 @@ export class Reading {
     }
     if (isNew) {
       this.#loading = false;
-      this.#save();
+      if (!this.#isVisit) {
+        this.#save();
+      }
+      this.#isVisit = false;
     }
   }
 

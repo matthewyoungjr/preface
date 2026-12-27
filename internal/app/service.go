@@ -75,6 +75,11 @@ func (s *Service) RemoveHighlight(ctx context.Context, id string) error {
 	return s.library.RemoveHighlight(ctx, id)
 }
 
+// Notebook returns the highlights of all books that match the query.
+func (s *Service) Notebook(ctx context.Context, query string) (library.Notebook, error) {
+	return s.library.Notebook(ctx, query)
+}
+
 func (s *Service) AddBookmark(ctx context.Context, bookID string, place book.Position) (store.Bookmark, error) {
 	return s.library.AddBookmark(ctx, bookID, place)
 }

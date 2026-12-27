@@ -51,6 +51,7 @@ coverage.*
 *.provisionprofile
 
 # Personal files
+/docs/
 .claude/
 CLAUDE.md
 CLAUDE.local.md

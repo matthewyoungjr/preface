@@ -6,7 +6,7 @@
 
 Quire opens novels and programming books, EPUB and PDF, in one calm reading view that you can set to your own taste.
 
-<!-- SCREENSHOT: the reader with an open book. Save it as docs/screenshots/reader.png, then replace this line with: ![A book open in Quire](docs/screenshots/reader.png) -->
+<!-- SCREENSHOT: the reader with an open book. Save it as screenshots/reader.png, then replace this line with: ![A book open in Quire](screenshots/reader.png) -->
 
 ## Download
 
@@ -39,13 +39,13 @@ You do this once for each version that you download. The button stays for about 
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
 - **Three themes.** Paper, Mist and Night, or match your Mac. One or two pages, two typefaces.
 
-<!-- SCREENSHOT: the library. Save it as docs/screenshots/library.png, then replace this line with: ![The library](docs/screenshots/library.png) -->
+<!-- SCREENSHOT: the library. Save it as screenshots/library.png, then replace this line with: ![The library](screenshots/library.png) -->
 
-<!-- SCREENSHOT: a page with code in the Night theme. Save it as docs/screenshots/code.png, then replace this line with: ![Code in the Night theme](docs/screenshots/code.png) -->
+<!-- SCREENSHOT: a page with code in the Night theme. Save it as screenshots/code.png, then replace this line with: ![Code in the Night theme](screenshots/code.png) -->
 
-<!-- SCREENSHOT: highlights with the notes panel open. Save it as docs/screenshots/notes.png, then replace this line with: ![Highlights and notes](docs/screenshots/notes.png) -->
+<!-- SCREENSHOT: highlights with the notes panel open. Save it as screenshots/notes.png, then replace this line with: ![Highlights and notes](screenshots/notes.png) -->
 
-<!-- SCREENSHOT: Settings, Appearance. Save it as docs/screenshots/settings.png, then replace this line with: ![Settings](docs/screenshots/settings.png) -->
+<!-- SCREENSHOT: Settings, Appearance. Save it as screenshots/settings.png, then replace this line with: ![Settings](screenshots/settings.png) -->
 
 ## Privacy
 
@@ -87,8 +87,6 @@ quire/
 │           └── ui/        Themes and shared controls
 ├── build/                 The app icon
 │   └── darwin/            Files for the macOS app
-├── docs/                  Design and plans
-│   └── design/            A picture of each planned screen
 ├── scripts/               Checks and packaging
 ├── testdata/books/        Small books for the tests
 └── .github/workflows/     Automatic checks and releases

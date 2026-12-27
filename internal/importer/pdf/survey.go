@@ -181,7 +181,7 @@ func (s *survey) textlessShare() float64 {
 	return float64(textless) / float64(len(s.pages))
 }
 
-// printedReason tells why a book should open as printed. The limits come from docs/pdf-trial.md.
+// printedReason tells why a book should open as printed. The limits come from a trial with real books.
 func (s *survey) printedReason(formulas int) book.PrintedReason {
 	switch {
 	case s.textlessShare() > 0.1:

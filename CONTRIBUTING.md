@@ -2,12 +2,12 @@
 
 Bug reports and ideas are welcome. Please open an issue.
 
-Code contributions are not accepted for now, so please do not open a pull request. The rules below explain how the code is written, for everyone who reads it or builds their own version.
+Code contributions are not accepted for now, so please do not open a pull request. The rules below explain how the code is written, for everyone who reads it.
 
 ## Reporting a bug
 
 - Say what you did, what you expected and what happened.
-- Add your macOS version, and the commit that you built.
+- Add your macOS version and your Quire version. Quire > About Quire shows it.
 - If a book causes the problem, name it. Do not attach a book that you may not share.
 
 ## Rules that shape the code

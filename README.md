@@ -1,97 +1,103 @@
-# Quire, a book reader for macOS
+<p align="center"><img src="build/appicon.png" width="128" alt="The Quire icon"></p>
 
-Quire reads novels and programming books, from EPUB and PDF files, in one calm reading view. Your books, highlights and notes stay on your Mac. The app has no account and makes no network requests.
+<h1 align="center">Quire</h1>
 
-<!-- Screenshot: add docs/screenshot.png and show it here. -->
+<p align="center">A book reader for macOS</p>
 
-Not affiliated with the Quire task management app.
+Quire opens novels and programming books, EPUB and PDF, in one calm reading view that you can set to your own taste.
 
-## What works today
+<!-- SCREENSHOT: the reader with an open book. Save it as docs/screenshots/reader.png, then replace this line with: ![A book open in Quire](docs/screenshots/reader.png) -->
 
-- **EPUB and PDF in the same view.** Quire converts the text of a PDF, so it follows your size, typeface and theme. You can switch to the printed pages at any time.
-- **Code.** Listings keep their exact spaces. Quire detects the language, colours the code, and has Copy, Enlarge, line numbers and wrapping.
-- **Reading.** Two typefaces, one or two pages, footnotes in a pop-up, figures that enlarge, and a reading ruler.
-- **Marks.** Highlights in three colours, notes and bookmarks. They stay on the same words when you change the text size.
-- **Search in a book.** It ignores accents and case, and finds text inside words, such as "Uint" in `ReadUint16`.
-- **Settings.** Three themes for the whole app, or match macOS. A live sample shows your text and code settings.
-- **Your place.** Each book opens at the sentence where you stopped. Quire can open your last book at the start.
+## Download
 
-## Limits
+**[Download the latest version](https://github.com/matthewyoungjr/quire/releases/latest)**
 
-- There is no ready-made app to download. You build it from source.
+macOS 14.2 or later, Apple Silicon and Intel. Windows and Linux are coming soon.
+
+## Install
+
+1. Open the `.dmg` file.
+2. Drag Quire to Applications.
+3. Open Quire from Applications.
+
+The first time, macOS shows a warning that Apple could not check Quire for malware. Apple checks an app only when its developer has a paid Apple developer account, and Quire does not have this check yet. To open it:
+
+1. Click **Done** in the warning. Do not move Quire to the Trash.
+2. Open **System Settings** and choose **Privacy & Security**.
+3. Scroll down to **Security**. Next to the message about Quire, click **Open Anyway**.
+4. Click **Open Anyway** again, and enter your password if macOS asks for it.
+
+You do this once for each version that you download. The button stays for about an hour after you try to open Quire.
+
+## Features
+
+- **EPUB and PDF look the same.** The text of a PDF follows your size, typeface and theme. You can switch to the printed pages at any time.
+- **Your place is safe.** Each book opens at the sentence where you stopped.
+- **Highlights, notes and bookmarks.** Three colours. They stay on the same words when you change the text size.
+- **Search in a book.** It ignores accents and capital letters, and finds parts of words.
+- **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
+- **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
+- **Three themes.** Paper, Mist and Night, or match your Mac. One or two pages, two typefaces.
+
+<!-- SCREENSHOT: the library. Save it as docs/screenshots/library.png, then replace this line with: ![The library](docs/screenshots/library.png) -->
+
+<!-- SCREENSHOT: a page with code in the Night theme. Save it as docs/screenshots/code.png, then replace this line with: ![Code in the Night theme](docs/screenshots/code.png) -->
+
+<!-- SCREENSHOT: highlights with the notes panel open. Save it as docs/screenshots/notes.png, then replace this line with: ![Highlights and notes](docs/screenshots/notes.png) -->
+
+<!-- SCREENSHOT: Settings, Appearance. Save it as docs/screenshots/settings.png, then replace this line with: ![Settings](docs/screenshots/settings.png) -->
+
+## Privacy
+
+Your books, highlights and notes stay on your Mac. Quire has no account and makes no network requests. A web link in a book opens in your browser, and only when you click it. Quire copies each book that you add, and never changes your original file.
+
+## Known limits
+
+- Books with copy protection or a password do not open.
+- A scanned PDF shows its pages only, without search, copy or highlights.
 - Formulas in an EPUB can lose their shape. PDFs with many formulas open as printed pages.
-- A scanned PDF shows its pages only. It has no search, copy or highlights.
-- Files with copy protection or a password do not open.
 - Books that read from right to left turn their pages in the wrong direction.
 - A new highlight needs a mouse or a trackpad.
 - The library has no collections, no search over all books and no export.
-
-## Build from source
-
-You need macOS 13 or later, Go 1.26 or later, Node 22.18 or later, and the Xcode command line tools. Install the Wails CLI, and make sure that `~/go/bin` is on your `PATH`:
-
-```sh
-go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
-```
-
-| Command | Result |
-|---|---|
-| `wails3 package` | Build `bin/Quire.app` |
-| `wails3 dev` | Run the app and rebuild it on each change |
-| `./scripts/check.sh` | Run vet, all tests and the type check |
-| `wails3 generate icons -input build/appicon.png -macfilename build/darwin/icons.icns -windowsfilename ""` | Make the app icon again |
-
-The Wails version is in three places: here, `go.mod`, and `@wailsio/runtime` in `frontend/package.json`. Raise them together. When a dependency changes, update `THIRD_PARTY_NOTICES` too.
+- Quire does not update itself. Download a new version here.
 
 ## Project structure
 
 ```
 quire/
-├── main.go                Starts the app and connects its parts
-├── *_darwin.go            Everything that only macOS has: window, menu, folders, browser
 ├── internal/
-│   ├── app/               The calls that the frontend can make
+│   ├── app/               The calls that the screens can make
 │   ├── library/           What the app can do: import, open, search, highlight
 │   ├── importer/          Checks a file and picks its converter
 │   │   ├── epub/          Converts EPUB files
 │   │   └── pdf/           Converts PDF files and draws their pages
 │   ├── highlight/         Detects the language of code and colours it
-│   ├── store/             SQLite queries
-│   │   └── migrations/    Database changes, one pair of SQL files for each step
-│   └── book/              The internal book, and places in it
+│   ├── store/             Saves everything in a database
+│   │   └── migrations/    The changes to the database, step by step
+│   └── book/              The internal form of a book, and places in it
 ├── frontend/
-│   ├── bindings/          TypeScript for the Go calls, generated by Wails
+│   ├── bindings/          The generated link between the screens and the app
 │   └── src/
-│       ├── assets/fonts/  The bundled fonts and their licences
+│       ├── assets/fonts/  The fonts and their licences
 │       └── lib/
-│           ├── api/       Typed calls to Go
-│           ├── library/   Library and import screens
+│           ├── api/       Calls from the screens to the app
+│           ├── library/   The library and Add books
 │           ├── reader/    The reading view and its panels
 │           ├── settings/  The Settings screen
-│           └── ui/        Themes, saved settings and shared controls
-├── build/                 App icon, version details and packaging tasks
-│   └── darwin/            Files for the macOS app bundle
-├── docs/                  Design and specifications
-│   └── design/            A picture of each screen
-├── scripts/               The script that runs all checks
+│           └── ui/        Themes and shared controls
+├── build/                 The app icon
+│   └── darwin/            Files for the macOS app
+├── docs/                  Design and plans
+│   └── design/            A picture of each planned screen
+├── scripts/               Checks and packaging
 ├── testdata/books/        Small books for the tests
-└── .github/workflows/     The checks on GitHub
+└── .github/workflows/     Automatic checks and releases
 ```
-
-Go packages depend on each other in one direction: `app` → `library` → `importer`, `highlight`, `store` → `book`.
-
-### From a file to the page
-
-1. `importer` checks the type and the size of the file. `library` copies it into a work folder and stops if you already have the book.
-2. `epub` or `pdf` converts it into the internal book: sections with numbered blocks of clean HTML. No script or remote resource survives.
-3. `highlight` colours the code. `store` saves the book in SQLite, and the images move into the folder of the book.
-4. When you open the book, `library` loads it and finds your saved place. The frontend asks `app` for one section at a time.
-5. `reader` lays out the blocks in CSS columns, one for each page. A PDF can also show its printed pages, which `pdf` draws when you need them.
-
-The reader knows only the internal book, so an EPUB and a PDF behave the same. [CONTRIBUTING.md](CONTRIBUTING.md) has the code style, and [docs/DESIGN.md](docs/DESIGN.md) has the design.
 
 ## Licence
 
 © 2026 Matthew Young. The code is under the [GNU General Public License, version 3](LICENSE). The licence does not cover the name Quire and its logo. If you publish a changed version, give it another name and another icon.
 
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) lists the software and the fonts in the app, with their licences.
+
+Not affiliated with the Quire task management app.

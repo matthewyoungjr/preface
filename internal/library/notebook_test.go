@@ -37,7 +37,7 @@ func TestNotebook(t *testing.T) {
 	}
 
 	all := openNotebook(t, l, " ")
-	if len(all.Books) != 2 || all.Books[0] != (NotebookBook{ID: "a-b", Title: "Harbour", Removed: true}) || all.Books[1].Removed {
+	if len(all.Books) != 2 || all.Books[0] != (NotebookBook{ID: "a-b", Title: "Harbour", Removed: true, FileName: "Harbour.md"}) || all.Books[1].Removed {
 		t.Errorf("books %+v", all.Books)
 	}
 	if len(all.Entries) != 2 || all.Entries[0].BookID != "c" || all.Entries[0].Chapter != "Two" {

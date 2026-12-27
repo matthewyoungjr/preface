@@ -123,6 +123,11 @@ export interface NotebookBook {
     "id": string;
     "title": string;
     "removed": boolean;
+
+    /**
+     * FileName is a name for the exported file.
+     */
+    "fileName": string;
 }
 
 /**

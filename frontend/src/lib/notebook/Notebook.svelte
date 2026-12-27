@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMenuAction } from "../api/menu";
-  import type { NotebookEntry } from "../api/notebook";
+  import { exportAll, exportBook, type NotebookEntry } from "../api/notebook";
   import HighlightPopup from "../reader/HighlightPopup.svelte";
+  import Button from "../ui/Button.svelte";
   import SearchField from "../ui/SearchField.svelte";
   import SideList from "../ui/SideList.svelte";
   import SidePage from "../ui/SidePage.svelte";
@@ -12,6 +13,8 @@
 
   const notebook = new NotebookEntries();
   let problem = $state("");
+  let exported = $state("");
+  let isExporting = $state(false);
   let edited = $state.raw<{ entry: NotebookEntry; button: HTMLElement }>();
   let popup = $state<HighlightPopup>();
 
@@ -53,6 +56,21 @@
     }
   }
 
+  async function exportNotes() {
+    const book = notebook.books.find(({ id }) => id === notebook.bookId);
+    problem = "";
+    exported = "";
+    isExporting = true;
+    try {
+      const count = book ? Number(await exportBook(book)) : await exportAll();
+      exported = count === 0 ? "" : count === 1 ? "Exported 1 book" : `Exported ${count} books`;
+    } catch (error) {
+      console.error("export notes", error);
+      problem = "The export didn’t finish. Choose another folder and try again.";
+    }
+    isExporting = false;
+  }
+
   /** The pop-up does not move with the page. */
   function closeFromOutside(event: Event) {
     if (!(event.target instanceof Element && event.target.closest("[role='dialog']"))) {
@@ -77,6 +95,15 @@
       <SearchField label="Search notes" bind:value={notebook.query} onsearch={() => void notebook.load()} />
     </div>
     <SideList label="Books" items={bookItems} current={notebook.bookId} onselect={(id) => (notebook.bookId = id)} />
+  {/snippet}
+
+  {#snippet actions()}
+    <span role="status">{exported}</span>
+    {#if notebook.books.length > 0}
+      <Button look="primary" disabled={isExporting} onclick={exportNotes}>
+        {notebook.bookId ? "Export this book" : "Export all books"}
+      </Button>
+    {/if}
   {/snippet}
 
   {#if problem}
@@ -121,9 +148,13 @@
     list-style: none;
   }
 
+  p,
+  span {
+    color: var(--secondary-text);
+  }
+
   p {
     padding: 8px 0;
-    color: var(--secondary-text);
   }
 
   .problem {

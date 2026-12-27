@@ -80,6 +80,14 @@ func (s *Service) Notebook(ctx context.Context, query string) (library.Notebook,
 	return s.library.Notebook(ctx, query)
 }
 
+func (s *Service) ExportBook(ctx context.Context, bookID, path string) error {
+	return s.library.ExportBook(ctx, bookID, path)
+}
+
+func (s *Service) ExportAll(ctx context.Context, folder string) (int, error) {
+	return s.library.ExportAll(ctx, folder)
+}
+
 func (s *Service) AddBookmark(ctx context.Context, bookID string, place book.Position) (store.Bookmark, error) {
 	return s.library.AddBookmark(ctx, bookID, place)
 }

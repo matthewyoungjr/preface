@@ -23,6 +23,8 @@ type NotebookBook struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
 	Removed bool   `json:"removed"`
+	// FileName is a name for the exported file.
+	FileName string `json:"fileName"`
 }
 
 // Notebook searches in the text, the notes, the chapters and the titles. An empty query matches everything.
@@ -34,7 +36,9 @@ func (l *Library) Notebook(ctx context.Context, query string) (Notebook, error) 
 	notebook := Notebook{Books: []NotebookBook{}, Entries: []store.NotebookEntry{}}
 	for _, entries := range byBook(entries) {
 		first := entries[0]
-		notebook.Books = append(notebook.Books, NotebookBook{ID: first.BookID, Title: first.Title, Removed: first.Removed})
+		notebook.Books = append(notebook.Books, NotebookBook{
+			ID: first.BookID, Title: first.Title, Removed: first.Removed, FileName: exportName(first.Title) + ".md",
+		})
 	}
 	words := book.Fold(strings.TrimSpace(query))
 	for _, entry := range entries {

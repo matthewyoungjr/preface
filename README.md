@@ -35,6 +35,7 @@ You do this once for each version that you download. The button stays for about 
 - **Your place is safe.** Each book opens at the sentence where you stopped.
 - **Highlights, notes and bookmarks.** Three colours. They stay on the same words when you change the text size.
 - **One Notebook.** Your highlights and notes from all books, with search. A click opens the book at that place. They stay when you remove a book, unless you delete them too.
+- **Export to Markdown.** One file for each book, with chapters and notes in reading order. Code stays code.
 - **Search in a book.** It ignores accents and capital letters, and finds parts of words.
 - **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
@@ -59,7 +60,7 @@ Your books, highlights and notes stay on your Mac. Quire has no account and make
 - Formulas in an EPUB can lose their shape. PDFs with many formulas open as printed pages.
 - Books that read from right to left turn their pages in the wrong direction.
 - A new highlight needs a mouse or a trackpad.
-- The library has no collections, no search over all books and no export.
+- The library has no collections and no search over all books.
 - Quire does not update itself. Download a new version here.
 
 ## Project structure

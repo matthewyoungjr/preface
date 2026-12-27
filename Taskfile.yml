@@ -11,7 +11,7 @@ includes:
 
 tasks:
   build:
-    summary: Builds the binary. Set DEV=true for a development build
+    summary: Builds the development binary
     cmds:
       - task: darwin:build
         vars:
@@ -21,6 +21,11 @@ tasks:
     summary: Builds the production .app bundle
     cmds:
       - task: darwin:package
+
+  dmg:
+    summary: Builds the app and its disk image
+    cmds:
+      - ./scripts/make-dmg.sh
 
   run:
     summary: Runs the binary that is already built

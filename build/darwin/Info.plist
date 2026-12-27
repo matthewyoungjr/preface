@@ -9,8 +9,6 @@
             <string>Quire</string>
         <key>CFBundleIdentifier</key>
             <string>dev.matthewyoung.quire</string>
-        <key>CFBundleVersion</key>
-            <string>0.1.0</string>
         <key>CFBundleShortVersionString</key>
             <string>0.1.0</string>
         <key>NSHumanReadableCopyright</key>
@@ -18,7 +16,7 @@
         <key>CFBundleIconFile</key>
             <string>icons</string>
         <key>LSMinimumSystemVersion</key>
-            <string>13.0.0</string>
+            <string>14.2</string>
         <key>NSHighResolutionCapable</key>
             <string>true</string>
     </dict>

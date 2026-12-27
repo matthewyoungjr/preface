@@ -6,7 +6,6 @@ info:
   productIdentifier: "dev.matthewyoung.quire"
   description: "Quire, a book reader for macOS"
   copyright: "© 2026 Matthew Young"
-  version: "0.1.0"
 
 dev_mode:
   root_path: .

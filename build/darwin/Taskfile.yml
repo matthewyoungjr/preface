@@ -7,46 +7,32 @@ includes:
 
 tasks:
   build:
-    summary: Builds the binary
+    summary: Builds the development binary
     deps:
       - task: common:build:frontend
         vars:
           DEV: '{{.DEV}}'
     cmds:
-      - go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}"
-    vars:
-      BUILD_FLAGS: '{{if ne .DEV "true"}}-tags production -trimpath -ldflags="-w -s"{{end}}'
-    env:
-      CGO_ENABLED: 1
-      CGO_CFLAGS: -mmacosx-version-min=13.0
-      CGO_LDFLAGS: -mmacosx-version-min=13.0
-      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      - go build -o "{{.BIN_DIR}}/{{.APP_NAME}}"
 
   package:
-    summary: Builds the production .app bundle
+    summary: Builds the .app bundle for Apple Silicon and Intel
     deps:
-      - build
+      - common:generate:bindings
     cmds:
-      - task: bundle
-        vars:
-          BUNDLE: '{{.BIN_DIR}}/{{.APP_NAME}}.app'
-          PLIST: Info.plist
+      - ./scripts/build-app.sh
 
   run:
     summary: Runs the development build from its own .app bundle
-    cmds:
-      - task: bundle
-        vars:
-          BUNDLE: '{{.BIN_DIR}}/{{.APP_NAME}}.dev.app'
-          PLIST: Info.dev.plist
-      - '"{{.BIN_DIR}}/{{.APP_NAME}}.dev.app/Contents/MacOS/{{.APP_NAME}}"'
-
-  bundle:
-    internal: true
+    vars:
+      BUNDLE: '{{.BIN_DIR}}/{{.APP_NAME}}.dev.app'
     cmds:
       - rm -rf "{{.BUNDLE}}"
       - mkdir -p "{{.BUNDLE}}/Contents/MacOS" "{{.BUNDLE}}/Contents/Resources"
-      - cp build/darwin/icons.icns build/darwin/Credits.rtf LICENSE THIRD_PARTY_NOTICES "{{.BUNDLE}}/Contents/Resources"
+      - cp build/darwin/icons.icns "{{.BUNDLE}}/Contents/Resources"
       - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BUNDLE}}/Contents/MacOS"
-      - cp "build/darwin/{{.PLIST}}" "{{.BUNDLE}}/Contents/Info.plist"
-      - codesign --force --deep --sign - "{{.BUNDLE}}"
+      - cp build/darwin/Info.plist "{{.BUNDLE}}/Contents"
+      # The page comes from the local development server.
+      - plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "{{.BUNDLE}}/Contents/Info.plist"
+      - codesign --force --sign - "{{.BUNDLE}}"
+      - '"{{.BUNDLE}}/Contents/MacOS/{{.APP_NAME}}"'

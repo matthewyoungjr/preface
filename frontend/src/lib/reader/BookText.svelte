@@ -162,5 +162,6 @@
   .ready {
     /* Settings can cover the reader, and then this text must stay hidden too. */
     visibility: inherit;
+    animation: fade-in var(--soft);
   }
 </style>

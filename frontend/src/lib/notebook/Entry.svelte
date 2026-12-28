@@ -41,6 +41,7 @@
 <style>
   li {
     margin-bottom: 8px;
+    animation: fade-in var(--soft);
   }
 
   .passage {
@@ -104,6 +105,7 @@
     opacity: 0;
     color: var(--secondary-text);
     font-size: 12px;
+    transition: opacity var(--quick);
   }
 
   li:is(:hover, :focus-within) .actions {

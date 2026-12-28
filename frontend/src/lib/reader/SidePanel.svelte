@@ -25,6 +25,7 @@
     flex-direction: column;
     width: 296px;
     border-right: 1px solid var(--line);
+    animation: slide-in var(--soft);
   }
 
   .tabs {

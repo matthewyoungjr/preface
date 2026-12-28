@@ -125,13 +125,13 @@
 {#snippet libraryPage()}
   <main>
     {#if screen === "add-books"}
-      <AddBooks onchoose={choose} onopen={openBook} />
+      <div class="page"><AddBooks onchoose={choose} onopen={openBook} /></div>
     {:else if library.status === "failed"}
       <p role="alert">Your library couldn't be opened. Quit the app and open it again.</p>
     {:else if library.books.length > 0}
-      <Shelf books={library.books} onopen={openBook} />
+      <div class="page"><Shelf books={library.books} onopen={openBook} /></div>
     {:else if library.status === "ready"}
-      <FirstRun onchoose={choose} />
+      <div class="page"><FirstRun onchoose={choose} /></div>
     {/if}
   </main>
 {/snippet}
@@ -146,6 +146,10 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+  }
+
+  .page {
+    animation: fade-in var(--soft);
   }
 
   .covered {

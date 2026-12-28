@@ -29,6 +29,7 @@
     flex: 1;
     overflow-y: auto;
     padding: 28px 92px 64px;
+    animation: fade-in var(--soft);
   }
 
   .top {

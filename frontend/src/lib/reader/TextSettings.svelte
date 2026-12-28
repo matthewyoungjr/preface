@@ -82,5 +82,6 @@
       0 0 0 1px var(--line),
       0 12px 48px var(--shadow);
     font-size: 13px;
+    animation: rise-in var(--quick);
   }
 </style>

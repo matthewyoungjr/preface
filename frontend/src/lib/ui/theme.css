@@ -124,6 +124,8 @@
   --reading-font: var(--book-font);
   --text-size: 19px;
   --line-height: 1.62;
+  --quick: 140ms ease-out;
+  --soft: 200ms ease-out;
 }
 
 :root[data-typeface="sans"] {
@@ -166,6 +168,46 @@ ul {
   margin: 0;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+button,
+label {
+  transition:
+    color var(--quick),
+    background-color var(--quick),
+    box-shadow var(--quick),
+    transform var(--quick);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+/* This wins over every animation in the app. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
 }
 
 :focus-visible {

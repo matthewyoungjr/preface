@@ -43,6 +43,11 @@
     color: var(--on-colour);
   }
 
+  .primary:active,
+  .danger:active {
+    transform: scale(0.97);
+  }
+
   .primary:hover,
   .danger:hover {
     background: color-mix(in srgb, var(--accent) 85%, var(--ink));

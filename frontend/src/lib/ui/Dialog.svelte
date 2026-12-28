@@ -35,10 +35,12 @@
     background: var(--panel);
     color: var(--ink);
     box-shadow: 0 12px 48px var(--shadow);
+    animation: rise-in var(--soft);
   }
 
   dialog::backdrop {
     background: var(--backdrop);
+    animation: fade-in var(--soft);
   }
 
   h2 {

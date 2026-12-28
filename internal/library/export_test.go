@@ -20,9 +20,7 @@ func TestMarkdown(t *testing.T) {
 		{Title: "C &\nGo", Chapter: "One", Section: 1, Block: 9, Offset: 5, Parts: []book.Part{{Text: "Later"}}, Note: "one\ntwo\n\n# three"},
 		{Title: "C &\nGo", Section: 1, Block: 9, Offset: 1, Parts: []book.Part{{Text: "Sooner"}}},
 	}
-	want := `# C \& Go
-
-A. Writer
+	want := `A. Writer
 
 > Sooner
 

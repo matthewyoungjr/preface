@@ -12,12 +12,13 @@ import (
 )
 
 // markdownOf writes the highlights of one book in reading order.
+// The title is only in the file name. Apps such as Obsidian show that name above the text, so a heading would repeat it.
 func markdownOf(entries []store.NotebookEntry) string {
 	entries = slices.Clone(entries)
 	slices.SortStableFunc(entries, func(a, b store.NotebookEntry) int {
 		return cmp.Or(cmp.Compare(a.Section, b.Section), cmp.Compare(a.Block, b.Block), cmp.Compare(a.Offset, b.Offset))
 	})
-	paragraphs := []string{"# " + oneLine(entries[0].Title)}
+	var paragraphs []string
 	if author := oneLine(entries[0].Author); author != "" {
 		paragraphs = append(paragraphs, author)
 	}

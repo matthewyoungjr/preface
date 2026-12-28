@@ -63,7 +63,7 @@
     isExporting = true;
     try {
       const count = book ? Number(await exportBook(book)) : await exportAll();
-      exported = count === 0 ? "" : count === 1 ? "Exported 1 book" : `Exported ${count} books`;
+      exported = count === 0 ? "" : count === 1 ? "Exported notes from 1 book" : `Exported notes from ${count} books`;
     } catch (error) {
       console.error("export notes", error);
       problem = "The export didn’t finish. Choose another folder and try again.";
@@ -101,7 +101,7 @@
     <span role="status">{exported}</span>
     {#if notebook.books.length > 0}
       <Button look="primary" disabled={isExporting} onclick={exportNotes}>
-        {notebook.bookId ? "Export this book" : "Export all books"}
+        {notebook.bookId ? "Export this book’s notes" : "Export all notes"}
       </Button>
     {/if}
   {/snippet}

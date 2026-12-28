@@ -15,12 +15,17 @@
     reading: Reading;
     ruler: Ruler;
     language: string;
+    /** The number of pages that the reader wants to see. */
+    wantedPages: number;
+    /** The block number of the pinned listing, when it is in this section. */
+    pinned: number | undefined;
     onlink: (href: string) => void;
     onnote: (key: string, mark: HTMLElement) => void;
+    onpin: (block: PageBlock) => void;
     onenlarge: (block: PageBlock) => void;
   }
 
-  let { reading, ruler, language, onlink, onnote, onenlarge }: Props = $props();
+  let { reading, ruler, language, wantedPages, pinned, onlink, onnote, onpin, onenlarge }: Props = $props();
 
   const widest = 1040;
   const keyStep = 60;
@@ -31,7 +36,7 @@
   let flow: HTMLElement;
 
   // From the start of one column to the start of the next.
-  const columnStep = $derived((Math.min(width, widest) + gap) / pagesInWidth(width, settings.pages));
+  const columnStep = $derived((Math.min(width, widest) + gap) / pagesInWidth(width, wantedPages));
 
   // The layout depends on each of these.
   const look = $derived(
@@ -43,7 +48,7 @@
     if (reading.blocks.length === 0 || width === 0) {
       return;
     }
-    const size = [Math.min(width, widest), height, pagesInWidth(width, settings.pages)] as const;
+    const size = [Math.min(width, widest), height, pagesInWidth(width, wantedPages)] as const;
     let stale = false;
     void whenImagesAreReady().then(() => {
       if (!stale) {
@@ -118,7 +123,13 @@
     >
       {#each reading.blocks as block (block)}
         {#if block.kind === "code"}
-          <Listing {block} canCopy={reading.book.canCopy} onenlarge={() => onenlarge(block)} />
+          <Listing
+            {block}
+            canCopy={reading.book.canCopy}
+            pinned={block.number === pinned}
+            onpin={() => onpin(block)}
+            onenlarge={() => onenlarge(block)}
+          />
         {:else if block.html.startsWith("<figure")}
           <Figure {block} onenlarge={() => onenlarge(block)} />
         {:else}
@@ -140,6 +151,8 @@
     overflow: clip;
     height: 100%;
     margin: 0 auto;
+    /* The page needs its own layer. Next to the pinned listing, WebKit leaves pages of a long listing blank without it. */
+    will-change: transform;
   }
 
   .book-text {

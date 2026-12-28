@@ -30,7 +30,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="space" tabindex={isCode ? 0 : undefined}>
     <!-- Go has cleaned this HTML. -->
-    <div class="content enlarged" bind:this={content}>{@html block.html}</div>
+    <div class="content numbered" bind:this={content}>{@html block.html}</div>
   </div>
 </dialog>
 

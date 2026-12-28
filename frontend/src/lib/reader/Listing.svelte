@@ -3,13 +3,22 @@
   import CopyButton from "./CopyButton.svelte";
   import PlainButton from "./PlainButton.svelte";
 
-  let { block, canCopy, onenlarge }: { block: PageBlock; canCopy: boolean; onenlarge: () => void } = $props();
+  interface Props {
+    block: PageBlock;
+    canCopy: boolean;
+    pinned: boolean;
+    onpin: () => void;
+    onenlarge: () => void;
+  }
+
+  let { block, canCopy, pinned, onpin, onenlarge }: Props = $props();
   let code: HTMLElement;
 </script>
 
 <div class="listing" data-frame>
   <div class="top">
     <span>{block.language || "Code"}</span>
+    <PlainButton onclick={onpin}>{pinned ? "Unpin" : "Pin"}</PlainButton>
     {#if canCopy}
       <CopyButton text={() => code.textContent} />
     {/if}

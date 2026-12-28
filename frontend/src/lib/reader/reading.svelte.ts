@@ -1,6 +1,11 @@
 import { getBlocks, savePosition, type Highlight, type OpenedBook, type PageBlock } from "../api/reader";
 import { sectionEnd, type Pages, type Place } from "./pages";
 
+interface SectionPlace {
+  section: number;
+  place: Place;
+}
+
 /** The book that is open, and the place in it. */
 export class Reading {
   readonly book: OpenedBook;
@@ -19,6 +24,7 @@ export class Reading {
   #loading = false;
   // A look at a highlight does not change the saved place. The next page turn does.
   #isVisit = false;
+  #jump = $state.raw<{ from: SectionPlace; to: Place }>();
 
   constructor(book: OpenedBook) {
     this.book = book;
@@ -102,6 +108,20 @@ export class Reading {
       this.#show(this.pages.pageOf(place), false);
       this.#save();
     }
+  }
+
+  /** Goes to a place that is not on screen, and remembers the way back. */
+  async visit(section: number, place: Place): Promise<void> {
+    if (this.isOnScreen(this.#ids[section], place)) {
+      return;
+    }
+    this.#jump = { from: { section: this.section, place: this.#place }, to: place };
+    await this.goTo(section, place);
+  }
+
+  /** The place before a visit. Each other move changes the place, and then there is no way back. */
+  get wayBack(): SectionPlace | undefined {
+    return this.#jump?.to === this.#place ? this.#jump.from : undefined;
   }
 
   /** Turns to a place in this section, unless it is already on screen. */

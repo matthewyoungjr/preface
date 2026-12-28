@@ -53,6 +53,11 @@
     appearance: none;
   }
 
+  /* The text cursor shows the focus. */
+  input:focus-visible {
+    outline: none;
+  }
+
   input::placeholder {
     color: var(--secondary-text);
   }

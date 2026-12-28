@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Match, OpenedBook } from "../api/reader";
+  import SearchField from "../ui/SearchField.svelte";
   import { chapterTitle, sectionIndex } from "./chapters";
   import type { Search } from "./search.svelte";
 
@@ -10,18 +11,14 @@
   }
 
   let { book, search, ongo }: Props = $props();
-  let field: HTMLInputElement;
-  let timer: number | undefined;
+  let field: SearchField;
 
   export function focus() {
     field.focus();
     field.select();
   }
 
-  $effect(() => {
-    field.focus();
-    return () => clearTimeout(timer);
-  });
+  $effect(() => field.focus());
 
   const summary = $derived.by(() => {
     const count = search.matches.length;
@@ -41,11 +38,6 @@
     }
   });
 
-  function handleInput() {
-    clearTimeout(timer);
-    timer = setTimeout(() => void search.run(), 150);
-  }
-
   function handleKey(event: KeyboardEvent) {
     const next = event.key === "Enter" && !event.isComposing && search.next();
     if (next) {
@@ -60,17 +52,9 @@
 </script>
 
 <aside aria-label="Search">
-  <input
-    type="search"
-    aria-label="Search in this book"
-    placeholder="Search in this book"
-    autocomplete="off"
-    spellcheck="false"
-    bind:value={search.query}
-    bind:this={field}
-    oninput={handleInput}
-    onkeydown={handleKey}
-  />
+  <div class="field">
+    <SearchField label="Search in this book" bind:value={search.query} bind:this={field} onsearch={() => void search.run()} onkeydown={handleKey} />
+  </div>
   <p aria-live="polite">{summary}</p>
   <ul>
     {#each search.matches as match (match)}
@@ -93,24 +77,12 @@
     box-sizing: border-box;
     padding: 4px 0 0;
     border-right: 1px solid var(--line);
+    animation: slide-in var(--soft);
   }
 
-  input {
+  .field {
     flex: none;
-    height: 40px;
-    box-sizing: border-box;
     margin: 0 16px 0 28px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
-    appearance: none;
-  }
-
-  input::placeholder {
-    color: var(--secondary-text);
   }
 
   p {

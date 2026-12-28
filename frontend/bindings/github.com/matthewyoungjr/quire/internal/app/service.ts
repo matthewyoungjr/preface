@@ -42,6 +42,14 @@ export function ChangeHighlight(id: string, color: string, note: string): $Cance
     return $Call.ByID(747377634, id, color, note);
 }
 
+export function ExportAll(folder: string): $CancellablePromise<number> {
+    return $Call.ByID(120267755, folder);
+}
+
+export function ExportBook(bookID: string, path: string): $CancellablePromise<void> {
+    return $Call.ByID(3049793053, bookID, path);
+}
+
 export function GetNote(bookID: string, key: string): $CancellablePromise<string> {
     return $Call.ByID(1434307618, bookID, key);
 }
@@ -64,6 +72,13 @@ export function ImportBooks(paths: string[] | null): $CancellablePromise<library
 
 export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
     return $Call.ByID(1018610632);
+}
+
+/**
+ * Notebook returns the highlights of all books that match the query.
+ */
+export function Notebook(query: string): $CancellablePromise<library$0.Notebook> {
+    return $Call.ByID(2804983963, query);
 }
 
 export function OpenBook(bookID: string): $CancellablePromise<library$0.OpenedBook> {

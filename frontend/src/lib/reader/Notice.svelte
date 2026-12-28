@@ -19,5 +19,6 @@
     box-shadow: 0 4px 16px var(--shadow);
     font-size: 13px;
     transform: translateX(-50%);
+    animation: fade-in var(--soft);
   }
 </style>

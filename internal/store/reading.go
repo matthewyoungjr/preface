@@ -56,7 +56,7 @@ func (s *Store) loadSections(ctx context.Context, bookID string) ([]book.Section
 
 func (s *Store) loadBlockText(ctx context.Context, bookID string, sections []book.Section) error {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT s.ordinal, b.kind, b.text, coalesce(b.page, 0), b.page_starts
+		SELECT s.ordinal, b.kind, b.text, b.language, coalesce(b.page, 0), b.page_starts
 		FROM blocks b JOIN sections s ON s.id = b.section_id
 		WHERE s.book_id = ?
 		ORDER BY s.ordinal, b.ordinal`, bookID)
@@ -68,7 +68,7 @@ func (s *Store) loadBlockText(ctx context.Context, bookID string, sections []boo
 		var section int
 		var block book.Block
 		var starts []byte
-		if err := rows.Scan(&section, &block.Kind, &block.Text, &block.Page, &starts); err != nil {
+		if err := rows.Scan(&section, &block.Kind, &block.Text, &block.Language, &block.Page, &starts); err != nil {
 			return err
 		}
 		if err := json.Unmarshal(starts, &block.PageStarts); err != nil {

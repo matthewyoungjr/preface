@@ -20,26 +20,40 @@ type Passage struct {
 // NewPassage takes the quote from the section and leaves out the spaces around it.
 // It returns false when the passage has no text.
 func NewPassage(section Section, p Passage) (Passage, bool) {
-	found := Passage{SectionID: section.ID}
-	var parts []string
-	for i := max(p.StartBlock, 0); i <= min(p.EndBlock, len(section.Blocks)-1); i++ {
-		if section.Blocks[i].Kind == Note {
-			continue
-		}
-		text := []rune(section.Blocks[i].Text)
-		from, to := p.within(i, len(text))
-		from, to = trimSpace(text, from, to)
-		if from == to {
-			continue
-		}
-		if len(parts) == 0 {
-			found.StartBlock, found.StartOffset = i, from
-		}
-		found.EndBlock, found.EndOffset = i, to
-		parts = append(parts, string(text[from:to]))
+	pieces := section.pieces(p)
+	if len(pieces) == 0 {
+		return Passage{SectionID: section.ID}, false
 	}
-	found.Quote = strings.Join(parts, "\n")
-	return found, len(parts) > 0
+	var quotes []string
+	for _, piece := range pieces {
+		quotes = append(quotes, string(piece.text[piece.from:piece.to]))
+	}
+	first, last := pieces[0], pieces[len(pieces)-1]
+	return Passage{
+		SectionID: section.ID, StartBlock: first.block, StartOffset: first.from, EndBlock: last.block, EndOffset: last.to,
+		Quote: strings.Join(quotes, "\n"),
+	}, true
+}
+
+// piece is the part of a passage in one block, without the spaces around it.
+type piece struct {
+	block, from, to int
+	text            []rune
+}
+
+func (s Section) pieces(p Passage) []piece {
+	var pieces []piece
+	for i := max(p.StartBlock, 0); i <= min(p.EndBlock, len(s.Blocks)-1); i++ {
+		if s.Blocks[i].Kind == Note {
+			continue
+		}
+		text := []rune(s.Blocks[i].Text)
+		from, to := p.within(i, len(text))
+		if from, to = trimSpace(text, from, to); from < to {
+			pieces = append(pieces, piece{block: i, from: from, to: to, text: text})
+		}
+	}
+	return pieces
 }
 
 // within returns the part of a block that belongs to the passage.

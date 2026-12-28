@@ -13,12 +13,6 @@
   transition: transform 220ms ease-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .book-text {
-    transition: none;
-  }
-}
-
 .book-text p,
 .book-text ul,
 .book-text ol,

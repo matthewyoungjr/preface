@@ -127,12 +127,6 @@
     transition: transform 220ms ease-out;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .track {
-      transition: none;
-    }
-  }
-
   .page {
     position: absolute;
     box-sizing: content-box;

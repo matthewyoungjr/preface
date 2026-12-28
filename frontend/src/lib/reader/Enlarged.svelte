@@ -44,6 +44,7 @@
     border: 0;
     background: var(--background);
     color: var(--ink);
+    animation: fade-in var(--soft);
   }
 
   dialog[open] {

@@ -4,5 +4,6 @@
 export type {
     BookSummary,
     Bookmark,
+    NotebookEntry,
     Settings
 } from "./models.js";

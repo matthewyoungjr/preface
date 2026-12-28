@@ -9,7 +9,7 @@
   interface Props {
     anchor: DOMRect;
     text: string;
-    highlight: Highlight | undefined;
+    highlight: Pick<Highlight, "color" | "note"> | undefined;
     /** True when the keyboard opened the pop-up. */
     takesFocus: boolean;
     onsave: (color: string, note: string) => void;

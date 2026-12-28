@@ -24,6 +24,19 @@ export interface PageSize {
 }
 
 /**
+ * Part is the text of a passage in one block.
+ */
+export interface Part {
+    "text": string;
+    "isCode": boolean;
+
+    /**
+     * Language is the name of the code language. It is empty when it is not known.
+     */
+    "language": string;
+}
+
+/**
  * Passage is a piece of text in one section, such as a highlight.
  */
 export interface Passage {

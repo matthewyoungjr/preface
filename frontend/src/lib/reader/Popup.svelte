@@ -35,5 +35,6 @@
       0 0 0 1px var(--line),
       0 18px 48px var(--shadow);
     font-size: 14px;
+    animation: rise-in var(--quick);
   }
 </style>

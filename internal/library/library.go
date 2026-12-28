@@ -71,6 +71,10 @@ func (l *Library) RemoveBook(ctx context.Context, bookID string, withHighlights 
 	if err := l.SavePending(ctx); err != nil {
 		return err
 	}
+	// The highlights can stay, and later there is no text to look them up in.
+	if err := l.describeHighlights(ctx); err != nil {
+		return err
+	}
 	if err := l.store.RemoveBook(ctx, bookID, withHighlights); err != nil {
 		return err
 	}

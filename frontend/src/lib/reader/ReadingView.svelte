@@ -25,7 +25,14 @@
   import TextSettings from "./TextSettings.svelte";
   import Toolbar, { type Panel } from "./Toolbar.svelte";
 
-  let { book, active, onclose }: { book: OpenedBook; active: boolean; onclose: () => void } = $props();
+  interface Props {
+    book: OpenedBook;
+    highlightId?: string;
+    active: boolean;
+    onclose: () => void;
+  }
+
+  let { book, highlightId, active, onclose }: Props = $props();
 
   const reading = new Reading(untrack(() => book));
   const ruler = new Ruler(reading);
@@ -73,7 +80,7 @@
     "open-settings": closePopup,
   };
 
-  $effect(() => void reading.open());
+  $effect(() => untrack(open));
 
   $effect(() =>
     onMenuAction((action) => {
@@ -90,6 +97,14 @@
     }),
   );
   $effect(() => () => showBookMenu({ isOpen: false, canSearch: false, canResize: false }));
+
+  function open() {
+    const highlight = marks.highlights.find((h) => h.id === highlightId && !h.missing);
+    if (highlightId && !highlight) {
+      notice = "This highlight is not in the book any more.";
+    }
+    void reading.open(highlight);
+  }
 
   /** The ruler starts at the first lines of the new pages, or at the last ones when rulerStep is -1. */
   async function turn(step: 1 | -1, rulerStep: 1 | -1 = 1) {

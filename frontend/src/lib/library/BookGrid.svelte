@@ -45,6 +45,10 @@
     cursor: default;
   }
 
+  .open:hover {
+    transform: translateY(-3px);
+  }
+
   .author {
     overflow: hidden;
     margin-top: 12px;
@@ -63,6 +67,7 @@
 
   .remove {
     opacity: 0;
+    transition: opacity var(--quick);
   }
 
   li:hover .remove,

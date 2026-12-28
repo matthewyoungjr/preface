@@ -24,11 +24,15 @@
   }
 
   button:hover {
-    text-decoration: underline;
+    color: color-mix(in srgb, var(--accent) 60%, var(--ink));
   }
 
   .danger-text {
     color: var(--danger);
+  }
+
+  .danger-text:hover {
+    color: color-mix(in srgb, var(--danger) 60%, var(--ink));
   }
 
   .primary,
@@ -39,7 +43,22 @@
     color: var(--on-colour);
   }
 
+  .primary:active,
+  .danger:active {
+    transform: scale(0.97);
+  }
+
+  .primary:hover,
+  .danger:hover {
+    background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+    color: var(--on-colour);
+  }
+
   .danger {
     background: var(--danger);
+  }
+
+  .danger:hover {
+    background: color-mix(in srgb, var(--danger) 85%, var(--ink));
   }
 </style>

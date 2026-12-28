@@ -19,7 +19,6 @@
   }
 
   button:hover {
-    color: var(--ink);
-    text-decoration: underline;
+    color: var(--accent);
   }
 </style>

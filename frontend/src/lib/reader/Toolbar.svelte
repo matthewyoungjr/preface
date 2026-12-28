@@ -77,12 +77,6 @@
     opacity: 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    header {
-      transition: none;
-    }
-  }
-
   button {
     --wails-draggable: no-drag;
     display: flex;

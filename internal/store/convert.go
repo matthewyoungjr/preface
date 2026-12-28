@@ -71,6 +71,9 @@ func (s *Store) ReplaceContent(ctx context.Context, n NewContent, moveFiles func
 		if err := moveBookmarks(ctx, tx, n.Bookmarks); err != nil {
 			return err
 		}
+		if _, err := tx.ExecContext(ctx, "UPDATE highlights SET parts = '' WHERE book_id = ?", n.BookID); err != nil {
+			return fmt.Errorf("reset highlights: %w", err)
+		}
 		return moveFiles()
 	})
 }

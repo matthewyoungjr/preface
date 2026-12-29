@@ -10,7 +10,7 @@
         <key>CFBundleIdentifier</key>
             <string>dev.matthewyoung.preface</string>
         <key>CFBundleShortVersionString</key>
-            <string>0.1.0</string>
+            <string>0.2.0</string>
         <key>NSHumanReadableCopyright</key>
             <string>© 2026 Matthew Young</string>
         <key>CFBundleIconFile</key>

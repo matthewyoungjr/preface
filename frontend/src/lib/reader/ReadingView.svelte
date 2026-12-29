@@ -349,6 +349,11 @@
 
 <svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={closePopup} />
 
+<!-- It comes before the book text. After it, WebKit paints the highlight colours on the title of the enlarged view. -->
+{#if enlarged}
+  <Enlarged block={enlarged} canCopy={book.canCopy} onclose={() => (enlarged = undefined)} />
+{/if}
+
 <div class="reader">
   <Toolbar
     bind:this={toolbar}
@@ -454,10 +459,6 @@
     onremove={removeHighlight}
   />
 {/if}
-{#if enlarged}
-  <Enlarged block={enlarged} canCopy={book.canCopy} onclose={() => (enlarged = undefined)} />
-{/if}
-
 <style>
   .reader {
     position: relative;

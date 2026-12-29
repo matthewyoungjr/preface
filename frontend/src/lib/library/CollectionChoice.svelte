@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BookSummary } from "../api/library";
+  import { notSaved } from "../ui/messages";
   import { library } from "./library.svelte";
 
   let { book, look }: { book: BookSummary; look: "list" | "buttons" } = $props();
@@ -32,7 +33,7 @@
     <p>{look === "list" ? "Make one in the left column first." : "You have no collections yet. Make one in the list view of the library."}</p>
   {/each}
   {#if failed}
-    <p class="failed" role="alert">This change couldn’t be saved. Try again.</p>
+    <p class="failed" role="alert">{notSaved}</p>
   {/if}
 </fieldset>
 

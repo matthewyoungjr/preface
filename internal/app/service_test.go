@@ -20,7 +20,7 @@ func TestOpenLink(t *testing.T) {
 		t.Run(test.address, func(t *testing.T) {
 			opened := ""
 			s := NewService(nil, Desktop{OpenURL: func(address string) error { opened = address; return nil }})
-			err := s.OpenLink(t.Context(), test.address)
+			err := s.OpenLink(test.address)
 			if opened != test.opened || (err == nil) != (test.opened != "") {
 				t.Errorf("opened %q, error %v, want %q", opened, err, test.opened)
 			}

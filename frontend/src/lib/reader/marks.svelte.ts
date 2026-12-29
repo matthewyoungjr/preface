@@ -2,6 +2,7 @@ import {
   addBookmark,
   addHighlight,
   changeHighlight,
+  keepHighlight,
   removeBookmark,
   removeHighlight,
   type Bookmark,
@@ -28,6 +29,11 @@ export class Marks {
   async highlight(sectionId: string, span: Span, color: string, note: string): Promise<void> {
     const added = await addHighlight(this.#bookId, sectionId, span, color, note);
     this.highlights = [...this.highlights, added];
+  }
+
+  /** Go adds this highlight only if the app quits before the pop-up closes. An empty note forgets it. */
+  keepNew(sectionId: string, span: Span, color: string, note: string): void {
+    keepHighlight(this.#bookId, sectionId, span, color, note);
   }
 
   async change(id: string, color: string, note: string): Promise<void> {

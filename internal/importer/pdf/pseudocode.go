@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -96,7 +97,9 @@ func stepOf(r row) int {
 	if match == nil {
 		return 0
 	}
-	return number(match[1])
+	// The pattern allows only a few digits, so this cannot fail.
+	step, _ := strconv.Atoi(match[1])
+	return step
 }
 
 // isInsideStep is true for the second line of a long step.

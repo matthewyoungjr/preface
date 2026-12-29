@@ -4,7 +4,8 @@ import (
 	"context"
 	"embed"
 	"errors"
-	"log"
+	"log/slog"
+	"os"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -58,7 +59,8 @@ func init() {
 
 func main() {
 	if err := run(context.Background()); err != nil {
-		log.Fatal(err)
+		slog.Error("run app", "error", err)
+		os.Exit(1)
 	}
 }
 
@@ -93,7 +95,7 @@ func upgradeBooks(ctx context.Context, lib *library.Library) (stop func()) {
 	ctx, stop = context.WithCancel(ctx)
 	go func() {
 		if err := lib.UpgradeBooks(ctx); err != nil && ctx.Err() == nil {
-			log.Printf("convert old books again: %v", err)
+			slog.Error("convert old books again", "error", err)
 		}
 	}()
 	return stop
@@ -130,15 +132,12 @@ func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme 
 		// Run can end the process instead of returning.
 		OnShutdown: func() {
 			stopUpgrade()
-			ctx := context.Background()
-			if err := errors.Join(lib.SaveDraft(ctx), lib.SavePending(ctx), books.Close()); err != nil {
-				log.Printf("close library: %v", err)
-			}
+			closeLibrary(books, lib)
 		},
 	}
 	styleApp(&options)
 	reader := application.New(options)
-	menu, show := newMenu(reader)
+	menu, show := newMenu()
 	showBookMenu = show
 	reader.Menu.SetApplicationMenu(menu)
 	window = openWindow(reader, backgroundOf(theme, false))
@@ -147,6 +146,14 @@ func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme 
 		window.SetBackgroundColour(backgroundOf(theme, reader.Env.IsDarkMode()))
 	})
 	return reader
+}
+
+// closeLibrary saves what still waits before it closes the store.
+func closeLibrary(books *store.Store, lib *library.Library) {
+	ctx := context.Background()
+	if err := errors.Join(lib.SaveDraft(ctx), lib.SavePending(ctx), books.Close()); err != nil {
+		slog.Error("close library", "error", err)
+	}
 }
 
 func openWindow(reader *application.App, background application.RGBA) *application.WebviewWindow {

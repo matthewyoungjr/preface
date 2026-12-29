@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/matthewyoungjr/quire/internal/book"
 	"github.com/matthewyoungjr/quire/internal/importer/pdf"
 )
 
@@ -45,12 +46,16 @@ func (l *Library) PageText(ctx context.Context, sectionID string, number int) ([
 	if err != nil {
 		return nil, err
 	}
-	l.drawer.mutex.Lock()
-	defer l.drawer.mutex.Unlock()
-	if err := l.drawer.open(bookID, filepath.Join(l.dataDir, source)); err != nil {
+	return l.drawer.findWords(bookID, filepath.Join(l.dataDir, source), number, section.Blocks)
+}
+
+func (d *pageDrawer) findWords(bookID, path string, number int, blocks []book.Block) ([]pdf.Word, error) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	if err := d.open(bookID, path); err != nil {
 		return nil, err
 	}
-	return l.drawer.file.FindWords(number, section.Blocks)
+	return d.file.FindWords(number, blocks)
 }
 
 func (d *pageDrawer) draw(bookID, path string, number, width int) ([]byte, error) {

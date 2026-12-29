@@ -24,10 +24,7 @@
     height: 184px;
     border: 1px dashed var(--secondary-text);
     border-radius: 16px;
-    background: none;
     color: var(--ink);
-    font: inherit;
-    cursor: default;
   }
 
   button:hover,

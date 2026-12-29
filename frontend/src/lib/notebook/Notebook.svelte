@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMenuAction } from "../api/menu";
   import { exportAll, exportBook, type NotebookEntry } from "../api/notebook";
+  import { keepNote } from "../api/reader";
   import HighlightPopup from "../reader/HighlightPopup.svelte";
   import Button from "../ui/Button.svelte";
+  import { notSaved } from "../ui/messages";
   import SearchField from "../ui/SearchField.svelte";
   import SideList from "../ui/SideList.svelte";
   import SidePage from "../ui/SidePage.svelte";
@@ -52,7 +54,7 @@
       await change;
     } catch (error) {
       console.error("change notebook", error);
-      problem = "This change couldn’t be saved. Try again.";
+      problem = notSaved;
     }
   }
 
@@ -63,12 +65,19 @@
     isExporting = true;
     try {
       const count = book ? Number(await exportBook(book)) : await exportAll();
-      exported = count === 0 ? "" : count === 1 ? "Exported notes from 1 book" : `Exported notes from ${count} books`;
+      exported = exportedText(count);
     } catch (error) {
       console.error("export notes", error);
       problem = "The export didn’t finish. Choose another folder and try again.";
     }
     isExporting = false;
+  }
+
+  function exportedText(count: number): string {
+    if (count === 0) {
+      return "";
+    }
+    return count === 1 ? "Exported notes from 1 book" : `Exported notes from ${count} books`;
   }
 
   /** The pop-up does not move with the page. */
@@ -135,6 +144,7 @@
     highlight={edited.entry}
     takesFocus
     onsave={save}
+    onwrite={(color, note) => keepNote(edited!.entry.id, color, note)}
     onremove={() => remove(edited!.entry)}
   />
 {/if}

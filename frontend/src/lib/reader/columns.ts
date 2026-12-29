@@ -31,10 +31,34 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
 
   /** Returns the column of a character. Collapsed spaces have no box, so it can use a later character. */
   function columnOfText(block: HTMLElement, index: number): number {
-    for (const box of boxesFrom(block, rowStart(block, index))) {
-      return columnAt(box.left + sidewaysShift(block));
+    const box = firstBox(block, rowStart(block, index));
+    return box ? columnAt(box.left + sidewaysShift(block)) : lastColumn(block);
+  }
+
+  /** Returns the index of the first block that reaches a page. */
+  function firstBlock(page: number): number {
+    return findFirst(blocks.length, (i) => lastColumn(blocks[i]) >= page);
+  }
+
+  function blocksOn(page: number): HTMLElement[] {
+    const found: HTMLElement[] = [];
+    for (let i = firstBlock(page); i < blocks.length && firstColumn(blocks[i]) <= page; i++) {
+      found.push(blocks[i]);
     }
-    return lastColumn(block);
+    return found;
+  }
+
+  /**
+   * The Tab key would turn to the first link of the chapter, and lose the place.
+   * "inert" does this too, but then WebKit draws the highlights on other text.
+   */
+  function keepTabOnPage(page: number): void {
+    const controls = [...flow.querySelectorAll<HTMLElement>("a, button, [tabindex]")];
+    const isOnScreen = controls.map((control) => {
+      const parts = control.getClientRects();
+      return parts.length > 0 && columnAt(parts[0].left) < page + visible && columnAt(parts[parts.length - 1].left) >= page;
+    });
+    controls.forEach((control, i) => (control.tabIndex = isOnScreen[i] ? 0 : -1));
   }
 
   return {
@@ -53,7 +77,7 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
     },
 
     placeAt(page: number): Place {
-      const block = blocks[findFirst(blocks.length, (i) => lastColumn(blocks[i]) >= page)] ?? blocks.at(-1);
+      const block = blocks[firstBlock(page)] ?? blocks.at(-1);
       if (!block) {
         return { block: 0, offset: 0 };
       }
@@ -68,30 +92,15 @@ export function layOutColumns(flow: HTMLElement, width: number, height: number, 
 
     linesOn(page: number): Line[] {
       const { top } = flow.getBoundingClientRect();
-      const boxes: Line[] = [];
-      for (let i = findFirst(blocks.length, (i) => lastColumn(blocks[i]) >= page); i < blocks.length; i++) {
-        if (firstColumn(blocks[i]) > page) {
-          break;
-        }
-        const shift = sidewaysShift(blocks[i]);
-        for (const box of lineBoxes(blocks[i])) {
-          if (columnAt(box.left + shift) === page) {
-            boxes.push({ top: box.top - top, bottom: box.bottom - top });
-          }
-        }
-      }
-      return joinLines(boxes);
+      const boxes = blocksOn(page).flatMap((block) => {
+        const shift = sidewaysShift(block);
+        return lineBoxes(block).filter((box) => columnAt(box.left + shift) === page);
+      });
+      return joinLines(boxes.map((box) => ({ top: box.top - top, bottom: box.bottom - top })));
     },
 
     show(page: number, animate: boolean): void {
-      // The Tab key would turn to the first link of the chapter, and lose the place.
-      // "inert" does this too, but then WebKit draws the highlights on other text.
-      const controls = [...flow.querySelectorAll<HTMLElement>("a, button, [tabindex]")];
-      const isOnScreen = controls.map((control) => {
-        const parts = control.getClientRects();
-        return parts.length > 0 && columnAt(parts[0].left) < page + visible && columnAt(parts[parts.length - 1].left) >= page;
-      });
-      controls.forEach((control, i) => (control.tabIndex = isOnScreen[i] ? 0 : -1));
+      keepTabOnPage(page);
       flow.style.transitionProperty = animate ? "transform" : "none";
       flow.style.transform = `translateX(${-page * step}px)`;
     },
@@ -107,8 +116,8 @@ function rowStart(block: HTMLElement, index: number): number {
   return block.textContent.lastIndexOf("\n", index - 1) + 1;
 }
 
-/** Yields the box of each visible character from an index on. In a table it yields the box of the row. */
-function* boxesFrom(block: HTMLElement, index: number): Generator<DOMRect> {
+/** Returns the box of the first visible character from an index on. In a table it is the box of the row. */
+function firstBox(block: HTMLElement, index: number): DOMRect | undefined {
   const range = document.createRange();
   let skipped = 0;
   for (const node of textNodesIn(block)) {
@@ -118,11 +127,12 @@ function* boxesFrom(block: HTMLElement, index: number): Generator<DOMRect> {
       range.setEnd(node, i + 1);
       const box = (row ?? range).getClientRects()[0];
       if (box) {
-        yield box;
+        return box;
       }
     }
     skipped += node.length;
   }
+  return undefined;
 }
 
 /** Returns the boxes of the text and images in a block. A line of code or a row of a table is one box, because it can be wider than the page. */

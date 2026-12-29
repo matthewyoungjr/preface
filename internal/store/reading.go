@@ -19,13 +19,12 @@ var (
 // LoadText returns the book with all its text, but without HTML and images.
 func (s *Store) LoadText(ctx context.Context, bookID string) (book.Book, error) {
 	var b book.Book
-	err := s.db.QueryRowContext(ctx, "SELECT title, author, coalesce(nullif(own_language, ''), language), printed_reason FROM books WHERE id = ?", bookID).
+	err := s.db.QueryRowContext(ctx, `
+		SELECT title, author, coalesce(nullif(own_language, ''), language), printed_reason
+		FROM books WHERE id = ?`, bookID).
 		Scan(&b.Title, &b.Author, &b.Language, &b.Printed)
-	if errors.Is(err, sql.ErrNoRows) {
-		return book.Book{}, ErrNoBook
-	}
-	if err != nil {
-		return book.Book{}, fmt.Errorf("load book: %w", err)
+	if err := checkFound(err, "load book", ErrNoBook); err != nil {
+		return book.Book{}, err
 	}
 	if b.Sections, err = s.loadSections(ctx, bookID); err != nil {
 		return book.Book{}, fmt.Errorf("load sections: %w", err)
@@ -93,11 +92,8 @@ func (s *Store) loadContents(ctx context.Context, bookID string) ([]book.Content
 func (s *Store) LoadSection(ctx context.Context, id string) (bookID string, section book.Section, err error) {
 	err = s.db.QueryRowContext(ctx, "SELECT book_id, id, title FROM sections WHERE id = ?", id).
 		Scan(&bookID, &section.ID, &section.Title)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", book.Section{}, ErrNoSection
-	}
-	if err != nil {
-		return "", book.Section{}, fmt.Errorf("load section: %w", err)
+	if err := checkFound(err, "load section", ErrNoSection); err != nil {
+		return "", book.Section{}, err
 	}
 	if section.Blocks, err = s.loadBlocks(ctx, id); err != nil {
 		return "", book.Section{}, fmt.Errorf("load blocks: %w", err)
@@ -111,11 +107,8 @@ func (s *Store) Note(ctx context.Context, bookID, key string) (string, error) {
 	err := s.db.QueryRowContext(ctx, `
 		SELECT b.html FROM blocks b JOIN sections s ON s.id = b.section_id
 		WHERE s.book_id = ? AND b.note_key = ? AND b.note_key != ''`, bookID, key).Scan(&html)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNoNote
-	}
-	if err != nil {
-		return "", fmt.Errorf("load note: %w", err)
+	if err := checkFound(err, "load note", ErrNoNote); err != nil {
+		return "", err
 	}
 	return html, nil
 }
@@ -140,11 +133,8 @@ type Layout struct {
 func (s *Store) Layout(ctx context.Context, bookID string) (Layout, error) {
 	var l Layout
 	err := s.db.QueryRowContext(ctx, "SELECT layout, printed_told FROM books WHERE id = ?", bookID).Scan(&l.Choice, &l.Told)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Layout{}, ErrNoBook
-	}
-	if err != nil {
-		return Layout{}, fmt.Errorf("load layout: %w", err)
+	if err := checkFound(err, "load layout", ErrNoBook); err != nil {
+		return Layout{}, err
 	}
 	return l, nil
 }

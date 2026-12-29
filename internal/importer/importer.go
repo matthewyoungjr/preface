@@ -61,11 +61,11 @@ func Check(path string, limits Limits) (Format, error) {
 	case info.Size() > limits.SourceBytes:
 		return "", ErrTooLarge
 	}
-	isPDF, err := isPDF(path)
+	hasPDF, err := isPDF(path)
 	switch {
 	case err != nil:
 		return "", err
-	case isPDF:
+	case hasPDF:
 		return PDF, nil
 	case strings.EqualFold(filepath.Ext(path), ".pdf"):
 		return "", ErrDamaged
@@ -76,21 +76,28 @@ func Check(path string, limits Limits) (Format, error) {
 // isPDF allows other bytes before the header, as PDF readers do.
 func isPDF(path string) (bool, error) {
 	start, err := readStart(path, 1024)
-	return bytes.Contains(start, []byte("%PDF-")), err
+	if err != nil {
+		return false, err
+	}
+	return bytes.Contains(start, []byte("%PDF-")), nil
 }
 
 func checkEPUB(path string) error {
+	// The name tells what the user expects the file to be.
+	notEPUB := ErrUnsupported
+	if strings.EqualFold(filepath.Ext(path), ".epub") {
+		notEPUB = ErrDamaged
+	}
 	start, err := readStart(path, 4)
 	if err != nil {
 		return err
 	}
-	named := strings.EqualFold(filepath.Ext(path), ".epub")
 	if string(start) != "PK\x03\x04" {
-		return withoutEPUBContent(named)
+		return notEPUB
 	}
 	archive, err := zip.OpenReader(path)
 	if err != nil {
-		return withoutEPUBContent(named)
+		return notEPUB
 	}
 	defer archive.Close()
 	for _, file := range archive.File {
@@ -98,15 +105,7 @@ func checkEPUB(path string) error {
 			return nil
 		}
 	}
-	return withoutEPUBContent(named)
-}
-
-// withoutEPUBContent picks the error for a file without EPUB content. The name tells what the user expects it to be.
-func withoutEPUBContent(named bool) error {
-	if named {
-		return ErrDamaged
-	}
-	return ErrUnsupported
+	return notEPUB
 }
 
 // readStart returns fewer bytes when the file is shorter.

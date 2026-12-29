@@ -108,7 +108,7 @@ func TestReplaceUndoesTheImagesWhenTheStoreFails(t *testing.T) {
 	}
 	// A contents entry without a section cannot be stored.
 	broken := book.Book{Sections: []book.Section{{}}, Contents: []book.ContentsEntry{{Section: 4}}}
-	if err := l.replace(t.Context(), "old", workDir, 2, broken); err == nil {
+	if err := l.replaceBook(t.Context(), "old", workDir, 2, broken); err == nil {
 		t.Error("the broken book was stored")
 	}
 	if cover, err := os.ReadFile(filepath.Join(l.dataDir, "books/old/images/cover.png")); err != nil || string(cover) != "old" {
@@ -154,7 +154,7 @@ func (l *Library) convertBookOf(t *testing.T, id string) error {
 	if err != nil {
 		return err
 	}
-	return l.replace(t.Context(), id, workDir, source.Converter, content)
+	return l.replaceBook(t.Context(), id, workDir, source.Converter, content)
 }
 
 func TestLayouts(t *testing.T) {
@@ -219,12 +219,12 @@ func TestSettings(t *testing.T) {
 	l := newLibrary(t)
 	settings, err := l.Settings(t.Context())
 	want := store.Settings{Theme: "paper", TextSize: 19, Typeface: "serif", Spacing: "normal", Pages: 2, LongLines: "scroll", ColorCode: true, HideControls: true, ShowMinutesLeft: true,
-		LibraryView: "covers", LibrarySort: "lastRead", LibraryDescending: true}
+		LibraryView: "covers", LibrarySort: "lastRead", LibraryDescending: true, HighlightColor: "blue"}
 	if err != nil || settings != want {
 		t.Errorf("got %+v, %v", settings, err)
 	}
 	changed := store.Settings{Theme: "system", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true, ReadingRuler: true, OpenLastBook: true,
-		LibraryView: "list", LibrarySort: "title"}
+		LibraryView: "list", LibrarySort: "title", HighlightColor: "rose"}
 	if err := l.SaveSettings(t.Context(), changed); err != nil {
 		t.Fatal(err)
 	}

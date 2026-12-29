@@ -94,7 +94,10 @@
     const size = sizeOf(page);
     const room = space.width - size.width;
     const isLeft = (page - first) % 2 === 0;
-    const inset = visible === 1 ? room / 2 : isLeft ? room : 0;
+    let inset = isLeft ? room : 0;
+    if (visible === 1) {
+      inset = room / 2;
+    }
     const left = Math.round((page - first) * step + inset);
     return `left: ${left}px; top: ${Math.round((height - size.height) / 2 - border)}px; width: ${size.width}px; height: ${size.height}px`;
   }

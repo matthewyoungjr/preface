@@ -133,16 +133,16 @@ func mark(lexer chroma.Lexer, code string) (string, bool) {
 			class = "f"
 		}
 		if class != open {
-			marked.WriteString(change(open, class))
+			marked.WriteString(switchClass(open, class))
 			open = class
 		}
 		marked.WriteString(html.EscapeString(token.Value))
 	}
-	marked.WriteString(change(open, ""))
+	marked.WriteString(switchClass(open, ""))
 	return marked.String(), text.String() == code
 }
 
-func change(from, to string) string {
+func switchClass(from, to string) string {
 	markup := ""
 	if from != "" {
 		markup = "</span>"

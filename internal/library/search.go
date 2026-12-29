@@ -116,6 +116,9 @@ func (l *Library) noteMarks(ctx context.Context, bookID string, found []store.Fo
 		return places, nil
 	}
 	marks, err := l.store.NoteMarks(ctx, bookID)
+	if err != nil {
+		return nil, err
+	}
 	for _, m := range marks {
 		for _, at := range noteMark.FindAllStringSubmatchIndex(m.HTML, -1) {
 			key := html.UnescapeString(m.HTML[at[2]:at[3]])
@@ -126,7 +129,7 @@ func (l *Library) noteMarks(ctx context.Context, bookID string, found []store.Fo
 			}
 		}
 	}
-	return places, err
+	return places, nil
 }
 
 func lengthOf(content string) int {

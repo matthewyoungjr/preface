@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { NotebookEntry } from "../api/notebook";
-  import PlainButton from "../reader/PlainButton.svelte";
+  import PlainButton from "../ui/PlainButton.svelte";
 
   interface Props {
     entry: NotebookEntry;
@@ -46,15 +46,11 @@
 
   .passage {
     display: block;
-    box-sizing: border-box;
     width: calc(100% + 24px);
     margin: 0 -12px;
     padding: 8px 12px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
-    font: inherit;
     text-align: left;
     overflow-wrap: anywhere;
     cursor: default;

@@ -11,7 +11,7 @@
 
   let { book, onclose }: Props = $props();
   let dialog: Dialog;
-  let failed = $state(false);
+  let problem = $state("");
   let withHighlights = $state(false);
 
   async function remove() {
@@ -20,12 +20,12 @@
       dialog.close();
     } catch (error) {
       console.error("remove book", error);
-      failed = true;
+      problem = "The book couldn't be removed. Try again.";
     }
   }
 </script>
 
-<Dialog title="Remove {book.title}?" bind:this={dialog} {onclose}>
+<Dialog title="Remove {book.title}?" {problem} bind:this={dialog} {onclose}>
   <p>Quire deletes its copy of the book, with your place and your bookmarks. Your original file isn’t touched.</p>
   <p class="notes">
     {withHighlights
@@ -33,9 +33,6 @@
       : "Your highlights and notes from this book stay in the Notebook."}
   </p>
   <label><input type="checkbox" bind:checked={withHighlights} />Also delete my highlights and notes</label>
-  {#if failed}
-    <p class="failed" role="alert">The book couldn't be removed. Try again.</p>
-  {/if}
   {#snippet actions()}
     <Button onclick={() => dialog.close()}>Keep book</Button>
     <Button look="danger" onclick={remove}>Remove book</Button>
@@ -63,10 +60,5 @@
     height: 18px;
     margin: 0 0 0 4px;
     accent-color: var(--accent);
-  }
-
-  .failed {
-    margin-top: 12px;
-    color: var(--danger);
   }
 </style>

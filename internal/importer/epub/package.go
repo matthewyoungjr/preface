@@ -209,11 +209,11 @@ func checkProtection(a *archive) error {
 }
 
 func (a *archive) readXML(name string, into any) error {
-	data, err := a.read(name, a.limits.HTMLBytes)
+	content, err := a.read(name, a.limits.HTMLBytes)
 	if err != nil {
 		return err
 	}
-	decoder := xml.NewDecoder(strings.NewReader(decodeText(data)))
+	decoder := xml.NewDecoder(strings.NewReader(decodeText(content)))
 	decoder.Strict = false
 	decoder.Entity = xml.HTMLEntity
 	// The text is UTF-8 by now, whatever the file declares.
@@ -225,21 +225,21 @@ func (a *archive) readXML(name string, into any) error {
 }
 
 // decodeText handles UTF-8 and UTF-16, the two encodings that EPUB allows.
-func decodeText(data []byte) string {
+func decodeText(encoded []byte) string {
 	switch {
-	case bytes.HasPrefix(data, []byte{0xFE, 0xFF}):
-		return decodeUTF16(data[2:], binary.BigEndian)
-	case bytes.HasPrefix(data, []byte{0xFF, 0xFE}):
-		return decodeUTF16(data[2:], binary.LittleEndian)
+	case bytes.HasPrefix(encoded, []byte{0xFE, 0xFF}):
+		return decodeUTF16(encoded[2:], binary.BigEndian)
+	case bytes.HasPrefix(encoded, []byte{0xFF, 0xFE}):
+		return decodeUTF16(encoded[2:], binary.LittleEndian)
 	}
-	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
-	return strings.ToValidUTF8(string(data), "\uFFFD")
+	encoded = bytes.TrimPrefix(encoded, []byte{0xEF, 0xBB, 0xBF})
+	return strings.ToValidUTF8(string(encoded), "\uFFFD")
 }
 
-func decodeUTF16(data []byte, order binary.ByteOrder) string {
-	units := make([]uint16, len(data)/2)
+func decodeUTF16(encoded []byte, order binary.ByteOrder) string {
+	units := make([]uint16, len(encoded)/2)
 	for i := range units {
-		units[i] = order.Uint16(data[2*i:])
+		units[i] = order.Uint16(encoded[2*i:])
 	}
 	return string(utf16.Decode(units))
 }

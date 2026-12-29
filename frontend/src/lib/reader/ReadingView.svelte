@@ -1,9 +1,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { getNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
+  import { getNote, keepNote, Layout, openLink, saveLayout } from "../api/reader";
+  import type { Highlight, Match, OpenedBook, PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
   import { isLargerWithoutShift } from "../ui/macos";
+  import { notSaved } from "../ui/messages";
   import { changeTextSize, settings } from "../ui/settings.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt, sectionIndex } from "./chapters";
@@ -65,8 +67,10 @@
   let toolbar: Toolbar;
   let searchPanel = $state<SearchPanel>();
 
-  const highlights = $derived(marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
-  const found = $derived(search.matches.filter((match) => match.sectionId === reading.sectionId));
+  // WebKit paints the highlight colours also on a dialog that covers the page.
+  const isCovered = $derived(enlarged !== undefined || !active);
+  const highlights = $derived(isCovered ? [] : marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
+  const found = $derived(isCovered ? [] : search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
   const pinnedHere = $derived(pinned?.sectionId === reading.sectionId ? pinned.block.number : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
@@ -81,10 +85,7 @@
     bookmark: toggleBookmark,
     larger: () => changeTextSize(1),
     smaller: () => changeTextSize(-1),
-    library: () => {
-      closePopup();
-      onclose();
-    },
+    library: leave,
     "add-books": closePopup,
     "open-settings": closePopup,
   };
@@ -127,10 +128,15 @@
     }
   }
 
-  function moveRuler(step: 1 | -1) {
+  /** The up and down keys scroll a panel, so there they do not move the ruler. */
+  function moveRuler(step: 1 | -1, target: Element): boolean {
+    if (!ruler.clear || target.closest("aside, [role='dialog']")) {
+      return false;
+    }
     if (!ruler.move(step)) {
       void turn(step, step);
     }
+    return true;
   }
 
   /** The keyboard opens a panel, and closes it again. */
@@ -186,9 +192,9 @@
     goTo(highlight.sectionId, highlight.startBlock, highlight.startOffset);
   }
 
-  /** A changed note of an existing highlight is saved. A new highlight needs a colour first. */
+  /** A changed or a new note is saved. */
   function closePopup() {
-    if (highlightPopup?.hasNewNote()) {
+    if (picked && highlightPopup?.hasNewNote()) {
       highlightPopup.save();
     }
     footnote = picked = undefined;
@@ -197,7 +203,28 @@
   function closeWithKeyboard() {
     opener?.focus({ preventScroll: true });
     getSelection()?.removeAllRanges();
+    if (picked && !picked.highlight) {
+      // Escape drops a new note.
+      keepUnfinished(settings.highlightColor, "");
+      picked = undefined;
+      return;
+    }
     closePopup();
+  }
+
+  /** Without this, quitting the app loses the note that the reader writes. */
+  function keepUnfinished(color: string, note: string) {
+    const { span, highlight } = picked!;
+    if (highlight) {
+      keepNote(highlight.id, color, note);
+    } else {
+      marks.keepNew(reading.sectionId, span, color, note);
+    }
+  }
+
+  function leave() {
+    closePopup();
+    onclose();
   }
 
   async function saveHighlight(color: string, note: string) {
@@ -225,7 +252,7 @@
       await change;
     } catch (error) {
       console.error("save mark", error);
-      notice = "This change couldn’t be saved. Try again.";
+      notice = notSaved;
     }
   }
 
@@ -267,36 +294,47 @@
       event.preventDefault();
       changeTextSize(1);
     }
-    if (!isForPages(event)) {
-      return;
+    if (isForPages(event) && pressKey(event.key, event.target instanceof Element ? event.target : document.body)) {
+      event.preventDefault();
     }
-    const target = event.target instanceof Element ? event.target : document.body;
-    // Space already presses a focused button, and the up and down keys scroll a panel.
-    const isPressing = target.closest("button, a");
-    const canMoveRuler = ruler.clear && !target.closest("aside, [role='dialog']");
-    switch (true) {
-      case event.key === "ArrowRight" || (event.key === " " && !isPressing):
+  }
+
+  /** Returns false for a key that has nothing to do. */
+  function pressKey(key: string, target: Element): boolean {
+    switch (key) {
+      case "ArrowRight":
         void turn(1);
-        break;
-      case event.key === "ArrowLeft":
+        return true;
+      case "ArrowLeft":
         void turn(-1);
-        break;
-      case event.key === "ArrowDown" && canMoveRuler:
-        moveRuler(1);
-        break;
-      case event.key === "ArrowUp" && canMoveRuler:
-        moveRuler(-1);
-        break;
-      case event.key === "Escape" && (footnote || picked) !== undefined:
-        closeWithKeyboard();
-        break;
-      case event.key === "Escape" && panel !== undefined:
-        closePanel();
-        break;
-      default:
-        return;
+        return true;
+      case " ":
+        // Space already presses a focused button.
+        if (target.closest("button, a")) {
+          return false;
+        }
+        void turn(1);
+        return true;
+      case "ArrowDown":
+        return moveRuler(1, target);
+      case "ArrowUp":
+        return moveRuler(-1, target);
+      case "Escape":
+        return closeTopmost();
     }
-    event.preventDefault();
+    return false;
+  }
+
+  function closeTopmost(): boolean {
+    if (footnote || picked) {
+      closeWithKeyboard();
+      return true;
+    }
+    if (panel) {
+      closePanel();
+      return true;
+    }
+    return false;
   }
 
   /** The hand on the mouse always shakes a little when it clicks to turn a page. */
@@ -341,7 +379,7 @@
     onfocus={() => (toolbarFaded = false)}
     ontoggle={togglePanel}
     onbookmark={toggleBookmark}
-    {onclose}
+    onclose={leave}
   />
   {#if panel === "settings"}
     <TextSettings layouts={book.layouts ?? []} {layout} hasCode={book.hasCode} onlayout={changeLayout} />
@@ -432,6 +470,7 @@
     highlight={picked.highlight}
     takesFocus={opener !== undefined}
     onsave={saveHighlight}
+    onwrite={keepUnfinished}
     onremove={removeHighlight}
   />
 {/if}
@@ -477,11 +516,8 @@
     display: flex;
     margin-top: -40px;
     padding: 12px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--secondary-text);
-    cursor: default;
   }
 
   main > button:hover {

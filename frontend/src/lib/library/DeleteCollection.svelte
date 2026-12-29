@@ -6,7 +6,7 @@
 
   let { collection, onclose }: { collection: Collection; onclose: () => void } = $props();
   let dialog: Dialog;
-  let failed = $state(false);
+  let problem = $state("");
 
   async function remove() {
     try {
@@ -14,16 +14,13 @@
       dialog.close();
     } catch (error) {
       console.error("delete collection", error);
-      failed = true;
+      problem = "The collection couldn’t be deleted. Try again.";
     }
   }
 </script>
 
-<Dialog title="Delete {collection.name}?" bind:this={dialog} {onclose}>
+<Dialog title="Delete {collection.name}?" {problem} bind:this={dialog} {onclose}>
   <p>Its books stay in your library.</p>
-  {#if failed}
-    <p class="failed" role="alert">The collection couldn’t be deleted. Try again.</p>
-  {/if}
   {#snippet actions()}
     <Button onclick={() => dialog.close()}>Keep collection</Button>
     <Button look="danger" onclick={remove}>Delete collection</Button>
@@ -33,10 +30,5 @@
 <style>
   p {
     color: var(--secondary-text);
-  }
-
-  .failed {
-    margin-top: 12px;
-    color: var(--danger);
   }
 </style>

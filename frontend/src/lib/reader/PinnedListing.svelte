@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PageBlock } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
   import CopyButton from "./CopyButton.svelte";
-  import PlainButton from "./PlainButton.svelte";
 
   interface Props {
     block: PageBlock;
@@ -94,12 +94,6 @@
     padding: 12px 20px 20px;
     border-radius: 10px;
     outline-offset: -2px;
-  }
-
-  /* A selection would copy wrong characters. */
-  .locked {
-    user-select: none;
-    -webkit-user-select: none;
   }
 
   .pinned :global(pre) {

@@ -13,14 +13,10 @@
 <style>
   button {
     padding: 4px 0;
-    border: 0;
     border-radius: 4px;
-    background: none;
     color: var(--accent);
-    font: inherit;
     font-size: 13px;
     font-weight: 500;
-    cursor: default;
   }
 
   button:hover {

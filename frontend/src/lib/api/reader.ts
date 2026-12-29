@@ -10,7 +10,6 @@ import { inTurn } from "./turns";
 export { Layout };
 export type { Bookmark, Highlight, Match, OpenedBook, OpenedEntry, PageBlock, Word };
 
-/** Remembers the layout for this book. */
 export function saveLayout(bookId: string, layout: string): Promise<void> {
   return Service.SetLayout(bookId, layout as Layout);
 }
@@ -24,17 +23,24 @@ export function openBook(id: string): Promise<OpenedBook> {
 }
 
 export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
-  return (await Service.GetSection(sectionId)).blocks ?? [];
+  return (await Service.Section(sectionId)).blocks ?? [];
 }
 
 /** The HTML of a footnote. Go has cleaned it. */
 export function getNote(bookId: string, key: string): Promise<string> {
-  return Service.GetNote(bookId, key);
+  return Service.Note(bookId, key);
 }
 
 /** Go takes the quote from the stored text, and leaves out the spaces around it. */
 export function addHighlight(bookId: string, sectionId: string, span: Span, color: string, note: string): Promise<Highlight> {
-  return Service.AddHighlight(bookId, { ...span, sectionId, quote: "" }, color, note);
+  return inTurn(() => Service.AddHighlight(bookId, { ...span, sectionId, quote: "" }, color, note));
+}
+
+/** Go adds this highlight only if the app quits before addHighlight. An empty note adds nothing. */
+export function keepHighlight(bookId: string, sectionId: string, span: Span, color: string, note: string): void {
+  inTurn(() => Service.KeepHighlight(bookId, { ...span, sectionId, quote: "" }, color, note)).catch((error) =>
+    console.error("keep highlight", error),
+  );
 }
 
 export function changeHighlight(id: string, color: string, note: string): Promise<void> {
@@ -65,7 +71,7 @@ export function searchBook(bookId: string, query: string): Promise<SearchResult>
 
 /** The words of a section on a printed page, with their places on it. */
 export async function getPageText(sectionId: string, page: number): Promise<Word[]> {
-  return (await Service.GetPageText(sectionId, page)) ?? [];
+  return (await Service.PageText(sectionId, page)) ?? [];
 }
 
 /** Go adds the quote from the stored text and saves a moment later. */

@@ -66,13 +66,13 @@ func (a *archive) read(name string, limit int64) ([]byte, error) {
 	defer file.Close()
 
 	limit = min(limit, a.remaining)
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
-	if int64(len(data)) > limit {
+	content, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if int64(len(content)) > limit {
 		return nil, fmt.Errorf("%w: unpack %q", importer.ErrTooLarge, name)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: unpack %q: %w", importer.ErrDamaged, name, err)
 	}
-	a.remaining -= int64(len(data))
-	return data, nil
+	a.remaining -= int64(len(content))
+	return content, nil
 }

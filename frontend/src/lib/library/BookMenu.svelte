@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { BookSummary, Status } from "../api/library";
-  import Popup from "../reader/Popup.svelte";
+  import { notSaved } from "../ui/messages";
+  import Popup from "../ui/Popup.svelte";
   import CollectionChoice from "./CollectionChoice.svelte";
   import { library } from "./library.svelte";
   import { marksFor } from "./shelf";
@@ -69,7 +70,7 @@
     <div class="collections"><CollectionChoice {book} look="list" /></div>
     <button type="button" class="remove" onclick={onremove}>Remove from library</button>
     {#if failed}
-      <p class="failed" role="alert">This change couldn’t be saved. Try again.</p>
+      <p class="failed" role="alert">{notSaved}</p>
     {/if}
   </div>
 </Popup>
@@ -83,13 +84,9 @@
     display: block;
     width: 100%;
     padding: 8px 10px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
-    font: inherit;
     text-align: left;
-    cursor: default;
   }
 
   button:hover {

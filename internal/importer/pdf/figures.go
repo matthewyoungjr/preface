@@ -227,7 +227,7 @@ func (c *pageConverter) insertFigure(f figure) {
 		c.addSymbolPictures(f.caption)
 		paragraph := c.book.newParagraph(d.rows)
 		paragraph.plain = true
-		caption = wrap("figcaption", paragraph.html())
+		caption = "<figcaption>" + paragraph.html() + "</figcaption>"
 	}
 	// The reader can enlarge a figure. An icon has nothing more to show.
 	isIcon := caption == "" && f.box.width() < 8*c.book.bodySize

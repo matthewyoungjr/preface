@@ -1,22 +1,25 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { keepNote, type Highlight } from "../api/reader";
+  import type { Highlight } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
+  import Popup from "../ui/Popup.svelte";
+  import { changeSettings, settings } from "../ui/settings.svelte";
   import CopyButton from "./CopyButton.svelte";
   import { colors } from "./marks.svelte";
-  import PlainButton from "./PlainButton.svelte";
-  import Popup from "./Popup.svelte";
 
   interface Props {
     anchor: DOMRect;
     text: string;
-    highlight: Pick<Highlight, "id" | "color" | "note"> | undefined;
+    highlight: Pick<Highlight, "color" | "note"> | undefined;
     /** True when the keyboard opened the pop-up. */
     takesFocus: boolean;
     onsave: (color: string, note: string) => void;
+    /** Called with each note that is not saved yet. */
+    onwrite: (color: string, note: string) => void;
     onremove: () => void;
   }
 
-  let { anchor, text, highlight, takesFocus, onsave, onremove }: Props = $props();
+  let { anchor, text, highlight, takesFocus, onsave, onwrite, onremove }: Props = $props();
   let note = $state(untrack(() => highlight?.note ?? ""));
 
   let field: HTMLTextAreaElement;
@@ -27,20 +30,19 @@
     }
   });
 
-  /** Returns true when the reader changed the note of an existing highlight. */
+  const color = $derived(highlight?.color ?? settings.highlightColor);
+
   export function hasNewNote(): boolean {
-    return highlight !== undefined && note.trim() !== highlight.note;
+    return note.trim() !== (highlight?.note ?? "");
   }
 
-  export function save(color = highlight?.color ?? colors[0]) {
+  export function save() {
     onsave(color, note.trim());
   }
 
-  /** A new highlight needs a colour first, so its note is not kept. */
-  function keep() {
-    if (highlight) {
-      keepNote(highlight.id, highlight.color, note.trim());
-    }
+  function choose(next: string) {
+    changeSettings({ highlightColor: next });
+    onsave(next, note.trim());
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -53,15 +55,15 @@
 
 <Popup label={highlight ? "Highlight" : "Selected text"} {anchor}>
   <div class="top">
-    {#each colors as color (color)}
+    {#each colors as choice (choice)}
       <button
         type="button"
         class="color"
-        aria-label="Highlight {color}"
-        aria-pressed={highlight ? highlight.color === color : undefined}
-        onclick={() => save(color)}
+        aria-label="Highlight {choice}"
+        aria-pressed={highlight ? highlight.color === choice : undefined}
+        onclick={() => choose(choice)}
       >
-        <span style:background="var(--mark-{color}-button)"></span>
+        <span style:background="var(--mark-{choice}-button)"></span>
       </button>
     {/each}
     <div class="actions">
@@ -74,10 +76,10 @@
   <textarea
     rows="1"
     aria-label="Note"
-    placeholder={highlight ? "Add a note" : "Add a note, then pick a colour"}
+    placeholder={highlight ? "Add a note" : "Add a note or pick a colour"}
     bind:value={note}
     bind:this={field}
-    oninput={keep}
+    oninput={() => onwrite(color, note.trim())}
     onkeydown={handleKey}
   ></textarea>
 </Popup>
@@ -94,11 +96,8 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 0;
     border-radius: 50%;
-    background: none;
     place-items: center;
-    cursor: default;
   }
 
   .color span {
@@ -121,7 +120,6 @@
 
   textarea {
     display: block;
-    box-sizing: border-box;
     width: calc(100% - 32px);
     max-height: 140px;
     margin: 4px 16px 14px;

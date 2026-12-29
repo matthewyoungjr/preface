@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 )
 
@@ -38,11 +37,8 @@ func (s *Store) BookInfo(ctx context.Context, bookID string) (BookInfo, error) {
 			), char_count, 0)
 		FROM books WHERE id = ?`, bookID).
 		Scan(&d.Title, &d.Author, &d.Series, &d.Language, &d.Rating, &info.Language, &info.HasOwnCover, &info.CharCount)
-	if errors.Is(err, sql.ErrNoRows) {
-		return BookInfo{}, ErrNoBook
-	}
-	if err != nil {
-		return BookInfo{}, fmt.Errorf("load book details: %w", err)
+	if err := checkFound(err, "load book details", ErrNoBook); err != nil {
+		return BookInfo{}, err
 	}
 	return info, nil
 }
@@ -58,11 +54,8 @@ func (s *Store) SaveDetails(ctx context.Context, bookID string, d Details) error
 func (s *Store) SetOwnCover(ctx context.Context, bookID, path string) (old string, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx, "SELECT own_cover_path FROM books WHERE id = ?", bookID).Scan(&old)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNoBook
-		}
-		if err != nil {
-			return fmt.Errorf("find old cover: %w", err)
+		if err := checkFound(err, "find old cover", ErrNoBook); err != nil {
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE books SET own_cover_path = ? WHERE id = ?", path, bookID); err != nil {
 			return fmt.Errorf("save cover: %w", err)

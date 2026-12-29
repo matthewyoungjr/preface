@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Bookmark, Highlight, OpenedBook } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
   import { chapterTitle, sectionIndex } from "./chapters";
   import type { Marks } from "./marks.svelte";
-  import PlainButton from "./PlainButton.svelte";
   import { comparePlaces } from "./span";
 
   interface Props {
@@ -114,9 +114,7 @@
     display: block;
     width: 100%;
     padding: 10px 16px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
     font: 14px/21px var(--book-font);
     text-align: left;

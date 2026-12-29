@@ -218,11 +218,8 @@ func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
 func (s *Store) CoverPath(ctx context.Context, id string) (string, error) {
 	var path string
 	err := s.db.QueryRowContext(ctx, "SELECT coalesce(nullif(own_cover_path, ''), cover_path) FROM books WHERE id = ?", id).Scan(&path)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNoBook
-	}
-	if err != nil {
-		return "", fmt.Errorf("find cover: %w", err)
+	if err := checkFound(err, "find cover", ErrNoBook); err != nil {
+		return "", err
 	}
 	return path, nil
 }
@@ -232,11 +229,8 @@ func (s *Store) PageSource(ctx context.Context, bookID string, page int) (string
 	var path string
 	err := s.db.QueryRowContext(ctx,
 		"SELECT b.source_path FROM books b JOIN pages p ON p.book_id = b.id WHERE b.id = ? AND p.number = ?", bookID, page).Scan(&path)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNoPage
-	}
-	if err != nil {
-		return "", fmt.Errorf("find page: %w", err)
+	if err := checkFound(err, "find page", ErrNoPage); err != nil {
+		return "", err
 	}
 	return path, nil
 }
@@ -272,6 +266,17 @@ func checkChanged(result sql.Result, err error, action string, missing error) er
 	}
 	if count == 0 {
 		return missing
+	}
+	return nil
+}
+
+// checkFound returns missing when a query found no row.
+func checkFound(err error, action string, missing error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return missing
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", action, err)
 	}
 	return nil
 }

@@ -81,6 +81,9 @@ func queryAll[T any](ctx context.Context, db *sql.DB, scan func(rows *sql.Rows, 
 	return values, rows.Err()
 }
 
+// scanText reads a row with one text column.
+func scanText(rows *sql.Rows, value *string) error { return rows.Scan(value) }
+
 func timestamp(at time.Time) string { return at.UTC().Format(time.RFC3339) }
 
 // dataSource puts the pragmas in the address, so every pooled connection gets them.

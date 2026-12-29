@@ -7,7 +7,7 @@ export interface Size {
 }
 
 /** A block of the section, with the printed page where it starts. */
-export interface PrintedBlock {
+interface PrintedBlock {
   number: number;
   page: number;
   /** The offsets where the block continues on the next pages. */
@@ -15,7 +15,7 @@ export interface PrintedBlock {
 }
 
 /** The first and the last printed page of a section. */
-export interface PageRange {
+interface PageRange {
   firstPage: number;
   lastPage: number;
 }

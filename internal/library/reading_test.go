@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -59,7 +60,7 @@ func TestOpenBook(t *testing.T) {
 func TestGetSection(t *testing.T) {
 	l := newLibrary(t)
 	addReadingBook(t, l, "b")
-	content, err := l.GetSection(t.Context(), "b-0")
+	content, err := l.Section(t.Context(), "b-0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +74,7 @@ func TestGetSection(t *testing.T) {
 	if last.Number != 3 || last.Start != 4 {
 		t.Errorf("the note must keep its number and have no length: %+v", last)
 	}
-	if _, err := l.GetSection(t.Context(), "unknown"); !errors.Is(err, store.ErrNoSection) {
+	if _, err := l.Section(t.Context(), "unknown"); !errors.Is(err, store.ErrNoSection) {
 		t.Errorf("unknown section: %v", err)
 	}
 }
@@ -151,7 +152,7 @@ func TestOpenPDF(t *testing.T) {
 	if second := opened.Sections[1]; second.FirstPage != 2 || second.LastPage != 4 || opened.Sections[2].LastPage != 5 {
 		t.Errorf("sections = %+v", opened.Sections)
 	}
-	section, err := l.GetSection(t.Context(), opened.Sections[1].ID)
+	section, err := l.Section(t.Context(), opened.Sections[1].ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,6 +193,28 @@ func TestRemoveBookClosesItsPDF(t *testing.T) {
 	}
 	if _, err := l.PageImage(t.Context(), id, 4, 100); !errors.Is(err, store.ErrNoPage) {
 		t.Errorf("page of a removed book: %v", err)
+	}
+}
+
+func TestDrawerTakesTwoPagesAtOnce(t *testing.T) {
+	l := newLibrary(t)
+	blocks := []book.Block{{Kind: book.Text, Text: "One, page 2", Page: 2}, {Kind: book.Text, Text: "One, page 3", Page: 3}}
+	var pages sync.WaitGroup
+	for _, number := range []int{2, 3} {
+		pages.Go(func() {
+			if image, err := l.drawer.draw("b", smallPDF, number, 200); err != nil || len(image) == 0 {
+				t.Errorf("draw page %d: %d bytes, %v", number, len(image), err)
+			}
+		})
+		pages.Go(func() {
+			if words, err := l.drawer.findWords("b", smallPDF, number, blocks); err != nil || len(words) == 0 {
+				t.Errorf("find words on page %d: %v, %v", number, words, err)
+			}
+		})
+	}
+	pages.Wait()
+	if len(l.drawer.images) != 2 {
+		t.Errorf("%d images, want one for each page", len(l.drawer.images))
 	}
 }
 

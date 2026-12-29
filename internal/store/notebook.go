@@ -66,12 +66,15 @@ func splitSectionID(id string) (bookID string, ordinal int, err error) {
 		return "", 0, fmt.Errorf("section id %q has no number", id)
 	}
 	ordinal, err = strconv.Atoi(id[at+1:])
-	return id[:at], ordinal, err
+	if err != nil {
+		return "", 0, fmt.Errorf("section id %q: %w", id, err)
+	}
+	return id[:at], ordinal, nil
 }
 
 // FindUndescribed returns the books with highlights that have no parts yet.
 func (s *Store) FindUndescribed(ctx context.Context) ([]string, error) {
-	ids, err := queryAll(ctx, s.db, func(rows *sql.Rows, id *string) error { return rows.Scan(id) },
+	ids, err := queryAll(ctx, s.db, scanText,
 		"SELECT DISTINCT book_id FROM highlights WHERE parts = '' AND book_id IS NOT NULL")
 	if err != nil {
 		return nil, fmt.Errorf("find new highlights: %w", err)

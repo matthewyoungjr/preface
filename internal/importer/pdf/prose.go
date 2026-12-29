@@ -4,6 +4,7 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -83,7 +84,9 @@ func itemOf(r row) (*listItem, row) {
 	next := inked(rest)[0]
 	// Some books print the number in another font instead of a full stop after it.
 	if match := numbered.FindStringSubmatch(mark); match != nil && (match[2] != "" || r.glyphs[first].font != next.font) {
-		return &listItem{number: number(match[1])}, newRow(rest, r.column)
+		// The pattern allows only a few digits, so this cannot fail.
+		number, _ := strconv.Atoi(match[1])
+		return &listItem{number: number}, newRow(rest, r.column)
 	}
 	if isBullet(r.glyphs[first:end], next) {
 		return &listItem{}, newRow(rest, r.column)
@@ -99,12 +102,4 @@ func isBullet(mark []glyph, next glyph) bool {
 	sign, _ := utf8.DecodeRuneInString(mark[0].text)
 	isSign := !unicode.IsLetter(sign) && !unicode.IsDigit(sign) && !isMath(mark[0])
 	return strings.ContainsRune(bullets, sign) || isSign && mark[0].font != next.font
-}
-
-func number(text string) int {
-	value := 0
-	for _, digit := range text {
-		value = value*10 + int(digit-'0')
-	}
-	return value
 }

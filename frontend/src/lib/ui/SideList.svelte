@@ -37,14 +37,10 @@
     width: 100%;
     margin-bottom: 2px;
     padding: 12px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
-    font: inherit;
     text-align: left;
     overflow-wrap: anywhere;
-    cursor: default;
   }
 
   button[aria-current] {

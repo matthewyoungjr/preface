@@ -22,20 +22,19 @@
 
   const summary = $derived.by(() => {
     const count = search.matches.length;
-    switch (true) {
-      case search.status === "failed":
-        return "The search didn’t work. Try again.";
-      case search.status === "idle":
-        return "";
-      case search.hasMore:
-        return `First ${count} matches`;
-      case count === 0:
-        return "No matches";
-      case count === 1:
-        return "1 match";
-      default:
-        return `${count} matches`;
+    if (search.status === "failed") {
+      return "The search didn’t work. Try again.";
     }
+    if (search.status === "idle") {
+      return "";
+    }
+    if (search.hasMore) {
+      return `First ${count} matches`;
+    }
+    if (count === 0) {
+      return "No matches";
+    }
+    return count === 1 ? "1 match" : `${count} matches`;
   });
 
   function handleKey(event: KeyboardEvent) {
@@ -53,7 +52,13 @@
 
 <aside aria-label="Search">
   <div class="field">
-    <SearchField label="Search in this book" bind:value={search.query} bind:this={field} onsearch={() => void search.run()} onkeydown={handleKey} />
+    <SearchField
+      label="Search in this book"
+      bind:value={search.query}
+      bind:this={field}
+      onsearch={() => void search.run()}
+      onkeydown={handleKey}
+    />
   </div>
   <p aria-live="polite">{summary}</p>
   <ul>
@@ -74,7 +79,6 @@
     flex: none;
     flex-direction: column;
     width: 296px;
-    box-sizing: border-box;
     padding: 4px 0 0;
     border-right: 1px solid var(--line);
     animation: slide-in var(--soft);
@@ -105,14 +109,11 @@
     display: block;
     width: 100%;
     padding: 10px 8px;
-    border: 0;
     border-radius: 7px;
-    background: none;
     color: var(--ink);
     font: 14px/21px var(--book-font);
     text-align: left;
     overflow-wrap: anywhere;
-    cursor: default;
   }
 
   button:hover {

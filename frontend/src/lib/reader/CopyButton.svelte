@@ -1,6 +1,6 @@
 <script lang="ts">
   import { copyText } from "../api/reader";
-  import PlainButton from "./PlainButton.svelte";
+  import PlainButton from "../ui/PlainButton.svelte";
 
   let { text }: { text: () => string } = $props();
 

@@ -33,11 +33,11 @@ func expandSelfClosing(text string) string {
 
 // readHTML returns the body element of a page.
 func (a *archive) readHTML(name string) (*html.Node, error) {
-	data, err := a.read(name, a.limits.HTMLBytes)
+	page, err := a.read(name, a.limits.HTMLBytes)
 	if err != nil {
 		return nil, err
 	}
-	document, err := html.Parse(strings.NewReader(expandSelfClosing(decodeText(data))))
+	document, err := html.Parse(strings.NewReader(expandSelfClosing(decodeText(page))))
 	if err != nil {
 		return nil, fmt.Errorf("%w: parse %q: %w", importer.ErrDamaged, name, err)
 	}

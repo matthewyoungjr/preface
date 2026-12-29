@@ -33,34 +33,32 @@ func (l *Library) UpgradeBooks(ctx context.Context) error {
 
 // upgrade does nothing for a book that is up to date.
 func (l *Library) upgrade(ctx context.Context, bookID string) {
-	isOld, err := l.isOutdated(ctx, bookID)
-	if err == nil && !isOld {
-		return
-	}
-	if err == nil {
-		err = l.convertAgain(ctx, bookID)
-	}
+	err := l.convertIfOutdated(ctx, bookID)
 	if err != nil && !errors.Is(err, store.ErrNoBook) && ctx.Err() == nil {
 		slog.Error("convert book again", "book", bookID, "error", err)
 	}
 }
 
-func (l *Library) isOutdated(ctx context.Context, bookID string) (bool, error) {
+func (l *Library) convertIfOutdated(ctx context.Context, bookID string) error {
 	source, err := l.store.Source(ctx, bookID)
-	return err == nil && source.Converter < versions[importer.Format(source.Format)], err
-}
-
-func (l *Library) convertAgain(ctx context.Context, bookID string) (err error) {
+	if err != nil || !isOutdated(source) {
+		return err
+	}
 	l.importing.Lock()
 	defer l.importing.Unlock()
 	// Another call can finish the same book while this one waits.
-	if isOld, err := l.isOutdated(ctx, bookID); err != nil || !isOld {
+	source, err = l.store.Source(ctx, bookID)
+	if err != nil || !isOutdated(source) {
 		return err
 	}
-	source, err := l.store.Source(ctx, bookID)
-	if err != nil {
-		return err
-	}
+	return l.convertAgain(ctx, bookID, source)
+}
+
+func isOutdated(source store.Source) bool {
+	return source.Converter < versions[importer.Format(source.Format)]
+}
+
+func (l *Library) convertAgain(ctx context.Context, bookID string, source store.Source) (err error) {
 	workDir, err := os.MkdirTemp(l.importingDir(), "")
 	if err != nil {
 		return fmt.Errorf("create work folder: %w", err)
@@ -72,10 +70,10 @@ func (l *Library) convertAgain(ctx context.Context, bookID string) (err error) {
 	if err != nil {
 		return err
 	}
-	return l.replace(ctx, bookID, workDir, versions[format], content)
+	return l.replaceBook(ctx, bookID, workDir, versions[format], content)
 }
 
-func (l *Library) replace(ctx context.Context, bookID, workDir string, version int, content book.Book) error {
+func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, version int, content book.Book) error {
 	for i := range content.Sections {
 		content.Sections[i].ID = store.SectionID(bookID, i)
 	}
@@ -87,7 +85,11 @@ func (l *Library) replace(ctx context.Context, bookID, workDir string, version i
 	if err := l.movePlaces(ctx, &next); err != nil {
 		return err
 	}
-	images := imageSwap{current: filepath.Join(l.dataDir, folder, "images"), next: filepath.Join(workDir, "images"), old: filepath.Join(workDir, "old")}
+	images := imageSwap{
+		current: filepath.Join(l.dataDir, folder, "images"),
+		next:    filepath.Join(workDir, "images"),
+		old:     filepath.Join(workDir, "old"),
+	}
 	if err := l.store.ReplaceContent(ctx, next, images.do); err != nil {
 		return errors.Join(err, images.undo())
 	}

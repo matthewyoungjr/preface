@@ -3,12 +3,14 @@
 
   interface Props {
     title: string;
+    /** What went wrong, or an empty text. */
+    problem?: string;
     onclose: () => void;
     children: Snippet;
     actions: Snippet;
   }
 
-  let { title, onclose, children, actions }: Props = $props();
+  let { title, problem, onclose, children, actions }: Props = $props();
   let dialog: HTMLDialogElement;
   const titleId = $props.id();
 
@@ -23,6 +25,9 @@
 <dialog bind:this={dialog} {onclose} aria-labelledby={titleId}>
   <h2 id={titleId}>{title}</h2>
   {@render children()}
+  {#if problem}
+    <p role="alert">{problem}</p>
+  {/if}
   <div>{@render actions()}</div>
 </dialog>
 
@@ -47,6 +52,11 @@
     margin-bottom: 6px;
     font: 400 24px/1.3 var(--book-font);
     overflow-wrap: anywhere;
+  }
+
+  p {
+    margin-top: 12px;
+    color: var(--danger);
   }
 
   div {

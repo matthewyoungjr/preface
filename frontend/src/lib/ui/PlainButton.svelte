@@ -10,12 +10,7 @@
   button {
     --wails-draggable: no-drag;
     padding: 0;
-    border: 0;
     border-radius: 4px;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: default;
   }
 
   button:hover {

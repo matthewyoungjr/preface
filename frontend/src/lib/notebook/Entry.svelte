@@ -46,7 +46,6 @@
 
   .passage {
     display: block;
-    box-sizing: border-box;
     width: calc(100% + 24px);
     margin: 0 -12px;
     padding: 8px 12px;

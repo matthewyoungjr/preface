@@ -73,7 +73,6 @@
     flex: none;
     flex-direction: column;
     width: 296px;
-    box-sizing: border-box;
     padding: 4px 0 0;
     border-right: 1px solid var(--line);
     animation: slide-in var(--soft);

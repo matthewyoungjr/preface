@@ -159,12 +159,6 @@
     visibility: hidden;
   }
 
-  /* A selection would copy wrong characters. */
-  .locked {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
   /* The shadow dims everything around the clear lines. */
   .clear {
     position: absolute;

@@ -120,7 +120,6 @@
 
   textarea {
     display: block;
-    box-sizing: border-box;
     width: calc(100% - 32px);
     max-height: 140px;
     margin: 4px 16px 14px;

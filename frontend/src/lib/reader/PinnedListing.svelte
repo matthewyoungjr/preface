@@ -96,12 +96,6 @@
     outline-offset: -2px;
   }
 
-  /* A selection would copy wrong characters. */
-  .locked {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
   .pinned :global(pre) {
     margin: 0;
     font: 15px/26px var(--code-font);

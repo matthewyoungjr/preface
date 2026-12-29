@@ -178,7 +178,10 @@ func (l *Library) GetSection(ctx context.Context, sectionID string) (SectionCont
 // GetNote returns the HTML of a footnote for its pop-up.
 func (l *Library) GetNote(ctx context.Context, bookID, key string) (string, error) {
 	note, err := l.store.Note(ctx, bookID, key)
-	return addressImages(note, bookID), err
+	if err != nil {
+		return "", err
+	}
+	return addressImages(note, bookID), nil
 }
 
 // Images holds the images of all books, as "<book id>/images/<name>". Its paths cannot leave the books folder.

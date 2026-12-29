@@ -76,7 +76,10 @@ func Check(path string, limits Limits) (Format, error) {
 // isPDF allows other bytes before the header, as PDF readers do.
 func isPDF(path string) (bool, error) {
 	start, err := readStart(path, 1024)
-	return bytes.Contains(start, []byte("%PDF-")), err
+	if err != nil {
+		return false, err
+	}
+	return bytes.Contains(start, []byte("%PDF-")), nil
 }
 
 func checkEPUB(path string) error {

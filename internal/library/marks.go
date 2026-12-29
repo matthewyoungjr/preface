@@ -33,10 +33,13 @@ func (l *Library) loadMarks(ctx context.Context, opened *OpenedBook, content boo
 		opened.Highlights = append(opened.Highlights, Highlight{Highlight: h, Missing: !found})
 	}
 	opened.Bookmarks, err = l.store.Bookmarks(ctx, opened.ID)
+	if err != nil {
+		return err
+	}
 	for i, b := range opened.Bookmarks {
 		opened.Bookmarks[i].Position = content.Find(b.Position)
 	}
-	return err
+	return nil
 }
 
 // AddHighlight takes the quote from the stored text. The result can be shorter than the selection, because it has no spaces around it.

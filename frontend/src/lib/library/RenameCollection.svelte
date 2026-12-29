@@ -31,13 +31,10 @@
   }
 </script>
 
-<Dialog title="Rename collection" bind:this={dialog} {onclose}>
+<Dialog title="Rename collection" {problem} bind:this={dialog} {onclose}>
   <form onsubmit={rename}>
     <TextField label="Name" maxlength={60} bind:value={name} bind:this={field} oninput={() => (problem = "")} />
   </form>
-  {#if problem}
-    <p role="alert">{problem}</p>
-  {/if}
   {#snippet actions()}
     <Button onclick={() => dialog.close()}>Cancel</Button>
     <Button look="primary" onclick={() => rename()}>Rename</Button>
@@ -47,10 +44,5 @@
 <style>
   form {
     margin-top: 14px;
-  }
-
-  p {
-    margin-top: 12px;
-    color: var(--danger);
   }
 </style>

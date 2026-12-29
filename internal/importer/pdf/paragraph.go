@@ -191,14 +191,9 @@ func (s *survey) isOneWord(first, rest string) bool {
 func (s *survey) finishText(d draft) book.Block {
 	p := s.newParagraph(d.rows)
 	block := book.Block{Kind: d.kind, Text: p.text(), PageStarts: p.starts, NoteKey: d.note}
-	switch {
-	case d.kind == book.Heading:
+	if d.kind == book.Heading {
 		p.plain = true
-		block.HTML = wrap(d.tag, p.html())
-	default:
-		block.HTML = d.before() + p.html() + d.after()
 	}
+	block.HTML = d.before() + p.html() + d.after()
 	return block
 }
-
-func wrap(tag, content string) string { return "<" + tag + ">" + content + "</" + tag + ">" }

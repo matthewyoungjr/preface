@@ -23,6 +23,7 @@ type Store struct {
 }
 
 // Open opens the database file, creates it if needed, and runs the migrations.
+// Before a migration changes a library, a copy of it goes next to the file.
 func Open(ctx context.Context, path string) (*Store, error) {
 	if err := migrateUp(path); err != nil {
 		return nil, err
@@ -111,6 +112,9 @@ func migrateUp(path string) (err error) {
 	migrator, err := migrate.NewWithInstance("iofs", source, "sqlite", target)
 	if err != nil {
 		return fmt.Errorf("prepare migrations: %w", err)
+	}
+	if err := backUp(db, path, migrator, source); err != nil {
+		return err
 	}
 	if err := migrator.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return fmt.Errorf("migrate database: %w", err)

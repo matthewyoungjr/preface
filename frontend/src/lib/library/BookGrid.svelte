@@ -2,23 +2,25 @@
   import type { BookSummary } from "../api/library";
   import Button from "../ui/Button.svelte";
   import BookCover from "./BookCover.svelte";
+  import { progressText } from "./shelf";
 
   interface Props {
+    label: string;
     books: BookSummary[];
     onopen: (book: BookSummary) => void;
     onremove: (book: BookSummary) => void;
   }
 
-  let { books, onopen, onremove }: Props = $props();
+  let { label, books, onopen, onremove }: Props = $props();
 </script>
 
-<ul aria-label="All books">
+<ul aria-label={label}>
   {#each books as book (book.id)}
     <li>
       <button type="button" class="open" aria-label="Open {book.title}" onclick={() => onopen(book)}><BookCover {book} /></button>
       <p class="author">{book.author}</p>
       <div class="status">
-        <span>{book.started ? `${book.percent}%` : "Not started"}</span>
+        <span>{progressText(book)}</span>
         <span class="remove">
           <Button look="danger-text" aria-label="Remove {book.title}" onclick={() => onremove(book)}>Remove</Button>
         </span>

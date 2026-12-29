@@ -3,7 +3,7 @@ import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/inte
 import { Layout } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
 import type { Word } from "../../../bindings/github.com/matthewyoungjr/quire/internal/importer/pdf";
 import type { Highlight, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
-import type { Bookmark } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import { Status, type Bookmark } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
 import type { Span } from "../reader/span";
 
 export { Layout };
@@ -65,6 +65,10 @@ export async function getPageText(sectionId: string, page: number): Promise<Word
 /** Go adds the quote from the stored text and saves a moment later. */
 export function savePosition(bookId: string, sectionId: string, block: number, offset: number): Promise<void> {
   return Service.SavePosition(bookId, { sectionId, block, offset, quote: "" });
+}
+
+export function finishBook(bookId: string): Promise<void> {
+  return Service.SetStatus(bookId, Status.Finished);
 }
 
 /** The image of a printed page. Width is in pixels of the screen. */

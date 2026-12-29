@@ -1,4 +1,4 @@
-import { getBlocks, savePosition, type Highlight, type OpenedBook, type PageBlock } from "../api/reader";
+import { finishBook, getBlocks, savePosition, type Highlight, type OpenedBook, type PageBlock } from "../api/reader";
 import { sectionEnd, type Pages, type Place } from "./pages";
 
 interface SectionPlace {
@@ -24,6 +24,8 @@ export class Reading {
   #loading = false;
   // A look at a highlight does not change the saved place. The next page turn does.
   #isVisit = false;
+  // A turn to the last page finishes the book. A jump to it does not.
+  #isTurn = false;
   #jump = $state.raw<{ from: SectionPlace; to: Place }>();
 
   constructor(book: OpenedBook) {
@@ -92,6 +94,9 @@ export class Reading {
         this.#save();
       }
       this.#isVisit = false;
+      if (this.#isTurn) {
+        this.#finishAtEnd();
+      }
     }
   }
 
@@ -141,9 +146,10 @@ export class Reading {
     const page = this.page + this.pages.visible;
     if (page < this.pages.count) {
       this.#turnTo(page);
+      this.#finishAtEnd();
       return;
     }
-    await this.#load(this.section + 1, { block: 0, offset: 0 }, 1);
+    await this.#load(this.section + 1, { block: 0, offset: 0 }, 1, true);
   }
 
   async previous(): Promise<void> {
@@ -162,7 +168,7 @@ export class Reading {
   }
 
   /** Loads a section. When it has nothing to show, it tries the one after it, or before it when step is -1. */
-  async #load(section: number, place: Place, step: 1 | -1): Promise<void> {
+  async #load(section: number, place: Place, step: 1 | -1, isTurn = false): Promise<void> {
     this.#loading = true;
     try {
       for (let i = section; this.#ids[i]; i += step) {
@@ -171,6 +177,7 @@ export class Reading {
           this.section = i;
           this.#place = place;
           this.pages = undefined;
+          this.#isTurn = isTurn;
           this.blocks = blocks;
           this.#prepareNeighbours();
           return;
@@ -213,6 +220,12 @@ export class Reading {
   #show(page: number, animate: boolean): void {
     this.page = page - (page % this.pages!.visible);
     this.pages!.show(this.page, animate);
+  }
+
+  #finishAtEnd(): void {
+    if (this.screenEnd >= this.book.charCount) {
+      finishBook(this.book.id).catch((error) => console.error("finish book", error));
+    }
   }
 
   #save(): void {

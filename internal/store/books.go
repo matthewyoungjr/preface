@@ -146,12 +146,32 @@ func SectionID(bookID string, ordinal int) string {
 	return fmt.Sprintf("%s-%d", bookID, ordinal)
 }
 
+// Status is where the reader is with a book.
+type Status string
+
+const (
+	Unread   Status = "unread"
+	Reading  Status = "reading"
+	Finished Status = "finished"
+)
+
+// SetStatus keeps the saved position, also for a book that is unread again.
+func (s *Store) SetStatus(ctx context.Context, bookID string, status Status) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE books SET status = ? WHERE id = ?", status, bookID)
+	return checkChanged(result, err, "save status", ErrNoBook)
+}
+
 // BookSummary is one book in the library.
 type BookSummary struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
 	Author   string `json:"author"`
 	HasCover bool   `json:"hasCover"`
+	Status   Status `json:"status"`
+	// OpenedAt is empty for a book that was never opened.
+	OpenedAt string `json:"openedAt"`
+	// Collections are the ids of the collections with this book.
+	Collections []string `json:"collections"`
 	// Started is true when the book has a saved position. The fields below need one.
 	Started bool   `json:"started"`
 	Percent int    `json:"percent"`
@@ -162,9 +182,15 @@ type BookSummary struct {
 // ListBooks returns the last opened book first, then the newest.
 func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
 	books, err := queryAll(ctx, s.db, func(rows *sql.Rows, b *BookSummary) error {
-		return rows.Scan(&b.ID, &b.Title, &b.Author, &b.HasCover, &b.Started, &b.Quote, &b.Chapter, &b.Percent)
+		var collections []byte
+		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &b.HasCover, &b.Status, &b.OpenedAt, &collections,
+			&b.Started, &b.Quote, &b.Chapter, &b.Percent); err != nil {
+			return err
+		}
+		return json.Unmarshal(collections, &b.Collections)
 	}, `
-		SELECT b.id, b.title, b.author, b.cover_path != '',
+		SELECT b.id, b.title, b.author, b.cover_path != '', b.status, coalesce(b.opened_at, ''),
+			(SELECT json_group_array(collection_id) FROM collection_books WHERE book_id = b.id),
 			p.book_id IS NOT NULL, coalesce(p.quote, ''), coalesce(s.title, ''),
 			coalesce(100 * (
 				p.char_offset

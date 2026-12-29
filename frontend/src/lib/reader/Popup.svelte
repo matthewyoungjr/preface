@@ -5,12 +5,13 @@
     label: string;
     /** The place in the window that the pop-up belongs to. */
     anchor: DOMRect;
+    /** In pixels. */
+    width?: number;
     children: Snippet;
   }
 
-  let { label, anchor, children }: Props = $props();
+  let { label, anchor, width = 320, children }: Props = $props();
 
-  const width = 320;
   const space = 10;
   const edge = 12;
 

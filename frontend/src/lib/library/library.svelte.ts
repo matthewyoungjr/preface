@@ -1,12 +1,27 @@
-import { listBooks, removeBook, type BookSummary } from "../api/library";
+import {
+  addCollection,
+  listBooks,
+  listCollections,
+  putInCollection,
+  removeBook,
+  removeCollection,
+  renameCollection,
+  setStatus,
+  type BookSummary,
+  type Collection,
+  type Status,
+} from "../api/library";
 
 class Library {
-  books = $state<BookSummary[]>([]);
+  books = $state.raw<BookSummary[]>([]);
+  collections = $state.raw<Collection[]>([]);
   status = $state<"loading" | "ready" | "failed">("loading");
+  /** The group or the collection that shows. It stays while a book is open. */
+  group = $state("all");
 
   async load(): Promise<void> {
     try {
-      this.books = await listBooks();
+      [this.books, this.collections] = await Promise.all([listBooks(), listCollections()]);
       this.status = "ready";
     } catch (error) {
       console.error("load library", error);
@@ -14,9 +29,40 @@ class Library {
     }
   }
 
-  async remove(id: string, withHighlights: boolean): Promise<void> {
+  remove(id: string, withHighlights: boolean): Promise<void> {
+    return this.#change(removeBook(id, withHighlights));
+  }
+
+  setStatus(id: string, status: Status): Promise<void> {
+    return this.#change(setStatus(id, status));
+  }
+
+  /** Returns why a collection cannot have this name, or nothing. */
+  nameProblem(name: string, ownId = ""): string {
+    const isTaken = this.collections.some((c) => c.id !== ownId && c.name.toLowerCase() === name.trim().toLowerCase());
+    return isTaken ? "Another collection has this name." : "";
+  }
+
+  addCollection(name: string): Promise<void> {
+    return this.#change(addCollection(name));
+  }
+
+  renameCollection(id: string, name: string): Promise<void> {
+    return this.#change(renameCollection(id, name));
+  }
+
+  async removeCollection(id: string): Promise<void> {
+    await this.#change(removeCollection(id));
+    this.group = "all";
+  }
+
+  putInCollection(collectionId: string, bookId: string, isIn: boolean): Promise<void> {
+    return this.#change(putInCollection(collectionId, bookId, isIn));
+  }
+
+  async #change(change: Promise<void>): Promise<void> {
     try {
-      await removeBook(id, withHighlights);
+      await change;
     } finally {
       await this.load();
     }

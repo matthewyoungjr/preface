@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { booksIn, collectionText, dayText, progressText, sortBooks, type ShelfBook } from "./shelf.ts";
+
+const collections = [
+  { id: "p", name: "Programming" },
+  { id: "c", name: "Classics" },
+];
+
+function book(title: string, more: Partial<ShelfBook> = {}): ShelfBook {
+  return { title, author: "", status: "unread", percent: 0, openedAt: "", collections: [], ...more };
+}
+
+const books = [
+  book("Éclair 10", { author: "Bell", status: "reading", percent: 40, openedAt: "2026-12-20T10:00:00Z", collections: ["c", "p"] }),
+  book("eclair 9", { author: "adams", status: "finished", percent: 12, openedAt: "2026-12-22T10:00:00Z", collections: ["c"] }),
+  book("Walden"),
+];
+const [ten, nine, walden] = books;
+
+test("booksIn", () => {
+  assert.deepEqual(booksIn(books, "all"), books);
+  assert.deepEqual(booksIn(books, "finished"), [nine]);
+  assert.deepEqual(booksIn(books, "unread"), [walden]);
+  assert.deepEqual(booksIn(books, "p"), [ten]);
+});
+
+test("sortBooks", () => {
+  const sorted = (column: string, descending: boolean) => sortBooks(books, column, descending, collections);
+  assert.deepEqual(sorted("title", false), [nine, ten, walden]);
+  assert.deepEqual(sorted("title", true), [walden, ten, nine]);
+  assert.deepEqual(sorted("author", false), [nine, ten, walden]);
+  assert.deepEqual(sorted("author", true), [ten, nine, walden]);
+  assert.deepEqual(sorted("collection", false), [nine, ten, walden]);
+  assert.deepEqual(sorted("progress", true), [nine, ten, walden]);
+  assert.deepEqual(sorted("progress", false), [walden, ten, nine]);
+  assert.deepEqual(sorted("lastRead", true), [nine, ten, walden]);
+  assert.deepEqual(sorted("lastRead", false), [ten, nine, walden]);
+});
+
+test("texts of a book", () => {
+  assert.deepEqual(books.map(progressText), ["40%", "Finished", "Not started"]);
+  assert.equal(collectionText(ten, collections), "Programming, Classics");
+  assert.equal(collectionText(book("x", { collections: null }), collections), "");
+});
+
+test("dayText", () => {
+  const now = new Date(2026, 0, 1, 0, 30);
+  const text = (...parts: [number, number, number, number]) => dayText(new Date(...parts).toISOString(), now);
+  assert.equal(dayText("", now), "Never");
+  assert.equal(text(2026, 0, 1, 0), "Today");
+  assert.equal(text(2025, 11, 31, 1), "Yesterday");
+  assert.equal(text(2025, 11, 22, 9), "22 Dec 2025");
+  assert.equal(dayText(new Date(2026, 1, 3).toISOString(), new Date(2026, 4, 1)), "3 Feb");
+});

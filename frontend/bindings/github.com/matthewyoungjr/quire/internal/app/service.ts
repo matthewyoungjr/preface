@@ -31,6 +31,10 @@ export function AddBookmark(bookID: string, place: book$0.Position): $Cancellabl
     return $Call.ByID(3424362397, bookID, place);
 }
 
+export function AddCollection(name: string): $CancellablePromise<void> {
+    return $Call.ByID(693594085, name);
+}
+
 /**
  * AddHighlight needs no quote. The library takes it from the stored text.
  */
@@ -74,6 +78,10 @@ export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
     return $Call.ByID(1018610632);
 }
 
+export function ListCollections(): $CancellablePromise<store$0.Collection[] | null> {
+    return $Call.ByID(1114739895);
+}
+
 /**
  * Notebook returns the highlights of all books that match the query.
  */
@@ -99,6 +107,10 @@ export function PaintWindow(theme: string): $CancellablePromise<void> {
     return $Call.ByID(3067755514, theme);
 }
 
+export function PutInCollection(collectionID: string, bookID: string, isIn: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2829943832, collectionID, bookID, isIn);
+}
+
 export function RemoveBook(bookID: string, withHighlights: boolean): $CancellablePromise<void> {
     return $Call.ByID(3500908067, bookID, withHighlights);
 }
@@ -107,8 +119,16 @@ export function RemoveBookmark(id: string): $CancellablePromise<void> {
     return $Call.ByID(1409218646, id);
 }
 
+export function RemoveCollection(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3547605382, id);
+}
+
 export function RemoveHighlight(id: string): $CancellablePromise<void> {
     return $Call.ByID(2945967538, id);
+}
+
+export function RenameCollection(id: string, name: string): $CancellablePromise<void> {
+    return $Call.ByID(4136996024, id, name);
 }
 
 /**
@@ -128,6 +148,10 @@ export function Search(bookID: string, query: string): $CancellablePromise<libra
 
 export function SetLayout(bookID: string, layout: library$0.Layout): $CancellablePromise<void> {
     return $Call.ByID(742576628, bookID, layout);
+}
+
+export function SetStatus(bookID: string, status: store$0.Status): $CancellablePromise<void> {
+    return $Call.ByID(3908665812, bookID, status);
 }
 
 export function ShowBookMenu(state: $models.BookMenu): $CancellablePromise<void> {

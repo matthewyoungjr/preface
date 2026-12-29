@@ -129,7 +129,7 @@
     {:else if library.status === "failed"}
       <p role="alert">Your library couldn't be opened. Quit the app and open it again.</p>
     {:else if library.books.length > 0}
-      <div class="page"><Shelf books={library.books} onopen={openBook} /></div>
+      <div class="page"><Shelf onopen={openBook} /></div>
     {:else if library.status === "ready"}
       <div class="page"><FirstRun onchoose={choose} /></div>
     {/if}
@@ -160,5 +160,11 @@
     flex: 1;
     overflow-y: auto;
     padding: 36px 92px 64px;
+  }
+
+  @media (max-width: 900px) {
+    main {
+      padding: 28px 32px 48px;
+    }
   }
 </style>

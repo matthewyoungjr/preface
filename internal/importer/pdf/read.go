@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/klippa-app/go-pdfium/enums"
 	"github.com/klippa-app/go-pdfium/references"
@@ -55,31 +56,19 @@ type pageReader struct {
 }
 
 func (r *pageReader) read(number int) (p *page, err error) {
-	pdf := r.file.pdfium
-	loaded, err := pdf.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: r.file.document, Index: number - 1})
+	pdfium := r.file.pdfium
+	loaded, err := pdfium.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: r.file.document, Index: number - 1})
 	if err != nil {
 		// One broken page must not stop the import of a book.
 		slog.Warn("load page", "page", number, "error", err)
 		return &page{number: number, box: rect{x1: defaultWidth, y1: defaultHeight}, turned: true}, nil
 	}
-	defer pdf.FPDF_ClosePage(&requests.FPDF_ClosePage{Page: loaded.Page})
+	defer pdfium.FPDF_ClosePage(&requests.FPDF_ClosePage{Page: loaded.Page})
 
 	ref := requests.Page{ByReference: &loaded.Page}
-	bounds, err := pdf.FPDF_GetPageBoundingBox(&requests.FPDF_GetPageBoundingBox{Page: ref})
+	p, err = r.newPage(number, ref)
 	if err != nil {
-		return nil, fmt.Errorf("read page size: %w", err)
-	}
-	rotation, err := pdf.FPDFPage_GetRotation(&requests.FPDFPage_GetRotation{Page: ref})
-	if err != nil {
-		return nil, fmt.Errorf("read page rotation: %w", err)
-	}
-	visible := bounds.Rect
-	p = &page{
-		number: number,
-		box:    rect{x1: float64(visible.Right - visible.Left), y1: float64(visible.Top - visible.Bottom)},
-		left:   float64(visible.Left),
-		top:    float64(visible.Top),
-		turned: rotation.PageRotation != enums.FPDF_PAGE_ROTATION_NONE,
+		return nil, err
 	}
 	if err := r.readGlyphs(p, loaded.Page); err != nil {
 		return nil, fmt.Errorf("read text: %w", err)
@@ -91,15 +80,35 @@ func (r *pageReader) read(number int) (p *page, err error) {
 	return p, nil
 }
 
+// newPage returns a page with its size and nothing on it.
+func (r *pageReader) newPage(number int, ref requests.Page) (*page, error) {
+	bounds, err := r.file.pdfium.FPDF_GetPageBoundingBox(&requests.FPDF_GetPageBoundingBox{Page: ref})
+	if err != nil {
+		return nil, fmt.Errorf("read page size: %w", err)
+	}
+	rotation, err := r.file.pdfium.FPDFPage_GetRotation(&requests.FPDFPage_GetRotation{Page: ref})
+	if err != nil {
+		return nil, fmt.Errorf("read page rotation: %w", err)
+	}
+	visible := bounds.Rect
+	return &page{
+		number: number,
+		box:    rect{x1: float64(visible.Right - visible.Left), y1: float64(visible.Top - visible.Bottom)},
+		left:   float64(visible.Left),
+		top:    float64(visible.Top),
+		turned: rotation.PageRotation != enums.FPDF_PAGE_ROTATION_NONE,
+	}, nil
+}
+
 func (r *pageReader) readGlyphs(p *page, ref references.FPDF_PAGE) error {
-	pdf := r.file.pdfium
-	text, err := pdf.FPDFText_LoadPage(&requests.FPDFText_LoadPage{Page: requests.Page{ByReference: &ref}})
+	pdfium := r.file.pdfium
+	text, err := pdfium.FPDFText_LoadPage(&requests.FPDFText_LoadPage{Page: requests.Page{ByReference: &ref}})
 	if err != nil {
 		return err
 	}
-	defer pdf.FPDFText_ClosePage(&requests.FPDFText_ClosePage{TextPage: text.TextPage})
+	defer pdfium.FPDFText_ClosePage(&requests.FPDFText_ClosePage{TextPage: text.TextPage})
 
-	structured, err := pdf.GetPageTextStructured(&requests.GetPageTextStructured{
+	structured, err := pdfium.GetPageTextStructured(&requests.GetPageTextStructured{
 		Page: requests.Page{ByReference: &ref}, Mode: requests.GetPageTextStructuredModeChars, CollectFontInformation: true,
 	})
 	if err != nil {
@@ -117,12 +126,17 @@ func (r *pageReader) addGlyphs(p *page, text references.FPDF_TEXTPAGE, chars []*
 			sideways++
 			continue
 		}
-		isHalf, err := r.joinHalves(&firstHalf, text, i, char)
-		if err != nil {
-			return err
-		}
-		if isHalf {
-			continue
+		// PDFium returns a character outside the basic plane as two halves.
+		if char.Text == "\uFFFD" {
+			half, err := r.halfAt(text, i)
+			if err != nil {
+				return err
+			}
+			if isFirstHalf(half) {
+				firstHalf = half
+				continue
+			}
+			char.Text = string(utf16.DecodeRune(firstHalf, half))
 		}
 		g, err := r.readGlyph(text, i, char, p)
 		if err != nil {
@@ -135,33 +149,24 @@ func (r *pageReader) addGlyphs(p *page, text references.FPDF_TEXTPAGE, chars []*
 	return nil
 }
 
-// joinHalves repairs a character outside the basic plane, because PDFium returns it as two halves.
-// It returns true for the first half, which shows nothing.
-func (r *pageReader) joinHalves(first *rune, text references.FPDF_TEXTPAGE, index int, char *responses.GetPageTextStructuredChar) (bool, error) {
-	if char.Text != "\uFFFD" {
-		return false, nil
-	}
+func (r *pageReader) halfAt(text references.FPDF_TEXTPAGE, index int) (rune, error) {
 	half, err := r.file.pdfium.FPDFText_GetUnicode(&requests.FPDFText_GetUnicode{TextPage: text, Index: index})
 	if err != nil {
-		return false, err
+		return 0, err
 	}
-	unit := rune(half.Unicode)
-	if unit >= 0xD800 && unit < 0xDC00 {
-		*first = unit
-		return true, nil
-	}
-	char.Text = string(utf16.DecodeRune(*first, unit))
-	return false, nil
+	return rune(half.Unicode), nil
 }
+
+func isFirstHalf(half rune) bool { return half >= 0xD800 && half < 0xDC00 }
 
 // readGlyph changes the origin from the bottom of the paper to the top of the visible page.
 func (r *pageReader) readGlyph(text references.FPDF_TEXTPAGE, index int, char *responses.GetPageTextStructuredChar, p *page) (glyph, error) {
-	pdf := r.file.pdfium
-	origin, err := pdf.FPDFText_GetCharOrigin(&requests.FPDFText_GetCharOrigin{TextPage: text, Index: index})
+	pdfium := r.file.pdfium
+	origin, err := pdfium.FPDFText_GetCharOrigin(&requests.FPDFText_GetCharOrigin{TextPage: text, Index: index})
 	if err != nil {
 		return glyph{}, err
 	}
-	mapError, err := pdf.FPDFText_HasUnicodeMapError(&requests.FPDFText_HasUnicodeMapError{TextPage: text, Index: index})
+	mapError, err := pdfium.FPDFText_HasUnicodeMapError(&requests.FPDFText_HasUnicodeMapError{TextPage: text, Index: index})
 	if err != nil {
 		return glyph{}, err
 	}
@@ -176,13 +181,19 @@ func (r *pageReader) readGlyph(text references.FPDF_TEXTPAGE, index int, char *r
 		broken:   mapError.HasUnicodeMapError || isUnreadable(char.Text),
 	}
 	g.italic = g.font.italic
-	if letter := []rune(g.text); len(letter) == 1 && letter[0] >= 0x1D400 && letter[0] <= 0x1D7FF {
+	if isMathLetter(g.text) {
 		g.text, g.italic = norm.NFKC.String(g.text), true
 	}
 	if g.broken {
 		g.text, g.broken = repairSymbol(g.font.name, g.text)
 	}
 	return g, nil
+}
+
+// isMathLetter is true for a letter that is italic or bold by its code.
+func isMathLetter(text string) bool {
+	letter, size := utf8.DecodeRuneInString(text)
+	return size == len(text) && letter >= 0x1D400 && letter <= 0x1D7FF
 }
 
 func (r *pageReader) fontOf(info *responses.FontInformation) *font {
@@ -196,33 +207,40 @@ func (r *pageReader) fontOf(info *responses.FontInformation) *font {
 var ligatures = strings.NewReplacer("ﬀ", "ff", "ﬁ", "fi", "ﬂ", "fl", "ﬃ", "ffi", "ﬄ", "ffl", "\u00ad", hyphen, "\ufffe", hyphen)
 
 func (r *pageReader) readObjects(p *page, ref requests.Page) error {
-	pdf := r.file.pdfium
-	count, err := pdf.FPDFPage_CountObjects(&requests.FPDFPage_CountObjects{Page: ref})
+	count, err := r.file.pdfium.FPDFPage_CountObjects(&requests.FPDFPage_CountObjects{Page: ref})
 	if err != nil {
 		return err
 	}
 	for i := range count.Count {
-		object, err := pdf.FPDFPage_GetObject(&requests.FPDFPage_GetObject{Page: ref, Index: i})
-		if err != nil {
+		if err := r.readObject(p, ref, i); err != nil {
 			return err
 		}
-		kind, err := pdf.FPDFPageObj_GetType(&requests.FPDFPageObj_GetType{PageObject: object.PageObject})
-		if err != nil {
-			return err
-		}
-		if kind.Type == enums.FPDF_PAGEOBJ_TEXT {
-			continue
-		}
-		bounds, err := pdf.FPDFPageObj_GetBounds(&requests.FPDFPageObj_GetBounds{PageObject: object.PageObject})
-		if err != nil {
-			// An object without bounds, such as an empty path, shows nothing.
-			continue
-		}
-		p.addObject(kind.Type, rect{
-			float64(bounds.Left) - p.left, p.top - float64(bounds.Top),
-			float64(bounds.Right) - p.left, p.top - float64(bounds.Bottom),
-		})
 	}
+	return nil
+}
+
+func (r *pageReader) readObject(p *page, ref requests.Page, index int) error {
+	pdfium := r.file.pdfium
+	object, err := pdfium.FPDFPage_GetObject(&requests.FPDFPage_GetObject{Page: ref, Index: index})
+	if err != nil {
+		return err
+	}
+	kind, err := pdfium.FPDFPageObj_GetType(&requests.FPDFPageObj_GetType{PageObject: object.PageObject})
+	if err != nil {
+		return err
+	}
+	if kind.Type == enums.FPDF_PAGEOBJ_TEXT {
+		return nil
+	}
+	bounds, err := pdfium.FPDFPageObj_GetBounds(&requests.FPDFPageObj_GetBounds{PageObject: object.PageObject})
+	if err != nil {
+		// An object without bounds, such as an empty path, shows nothing.
+		return nil
+	}
+	p.addObject(kind.Type, rect{
+		float64(bounds.Left) - p.left, p.top - float64(bounds.Top),
+		float64(bounds.Right) - p.left, p.top - float64(bounds.Bottom),
+	})
 	return nil
 }
 

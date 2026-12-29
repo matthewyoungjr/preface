@@ -124,10 +124,15 @@
     }
   }
 
-  function moveRuler(step: 1 | -1) {
+  /** The up and down keys scroll a panel, so there they do not move the ruler. */
+  function moveRuler(step: 1 | -1, target: Element): boolean {
+    if (!ruler.clear || target.closest("aside, [role='dialog']")) {
+      return false;
+    }
     if (!ruler.move(step)) {
       void turn(step, step);
     }
+    return true;
   }
 
   /** The keyboard opens a panel, and closes it again. */
@@ -285,36 +290,47 @@
       event.preventDefault();
       changeTextSize(1);
     }
-    if (!isForPages(event)) {
-      return;
+    if (isForPages(event) && pressKey(event.key, event.target instanceof Element ? event.target : document.body)) {
+      event.preventDefault();
     }
-    const target = event.target instanceof Element ? event.target : document.body;
-    // Space already presses a focused button, and the up and down keys scroll a panel.
-    const isPressing = target.closest("button, a");
-    const canMoveRuler = ruler.clear && !target.closest("aside, [role='dialog']");
-    switch (true) {
-      case event.key === "ArrowRight" || (event.key === " " && !isPressing):
+  }
+
+  /** Returns false for a key that has nothing to do. */
+  function pressKey(key: string, target: Element): boolean {
+    switch (key) {
+      case "ArrowRight":
         void turn(1);
-        break;
-      case event.key === "ArrowLeft":
+        return true;
+      case "ArrowLeft":
         void turn(-1);
-        break;
-      case event.key === "ArrowDown" && canMoveRuler:
-        moveRuler(1);
-        break;
-      case event.key === "ArrowUp" && canMoveRuler:
-        moveRuler(-1);
-        break;
-      case event.key === "Escape" && (footnote || picked) !== undefined:
-        closeWithKeyboard();
-        break;
-      case event.key === "Escape" && panel !== undefined:
-        closePanel();
-        break;
-      default:
-        return;
+        return true;
+      case " ":
+        // Space already presses a focused button.
+        if (target.closest("button, a")) {
+          return false;
+        }
+        void turn(1);
+        return true;
+      case "ArrowDown":
+        return moveRuler(1, target);
+      case "ArrowUp":
+        return moveRuler(-1, target);
+      case "Escape":
+        return closeTopmost();
     }
-    event.preventDefault();
+    return false;
+  }
+
+  function closeTopmost(): boolean {
+    if (footnote || picked) {
+      closeWithKeyboard();
+      return true;
+    }
+    if (panel) {
+      closePanel();
+      return true;
+    }
+    return false;
   }
 
   /** The hand on the mouse always shakes a little when it clicks to turn a page. */
@@ -459,6 +475,7 @@
     onremove={removeHighlight}
   />
 {/if}
+
 <style>
   .reader {
     position: relative;

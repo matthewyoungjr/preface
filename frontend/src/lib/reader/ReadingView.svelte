@@ -515,11 +515,8 @@
     display: flex;
     margin-top: -40px;
     padding: 12px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--secondary-text);
-    cursor: default;
   }
 
   main > button:hover {

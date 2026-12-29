@@ -105,14 +105,11 @@
     display: block;
     width: 100%;
     padding: 10px 8px;
-    border: 0;
     border-radius: 7px;
-    background: none;
     color: var(--ink);
     font: 14px/21px var(--book-font);
     text-align: left;
     overflow-wrap: anywhere;
-    cursor: default;
   }
 
   button:hover {

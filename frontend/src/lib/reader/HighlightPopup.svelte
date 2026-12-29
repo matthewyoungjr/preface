@@ -96,11 +96,8 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 0;
     border-radius: 50%;
-    background: none;
     place-items: center;
-    cursor: default;
   }
 
   .color span {

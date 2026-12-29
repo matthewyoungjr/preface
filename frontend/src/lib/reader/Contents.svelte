@@ -49,14 +49,11 @@
   button {
     width: 100%;
     padding: 7px 16px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--secondary-text);
     font: 15px/1.35 var(--book-font);
     text-align: left;
     overflow-wrap: anywhere;
-    cursor: default;
   }
 
   button:hover {

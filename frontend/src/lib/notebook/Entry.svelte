@@ -50,11 +50,8 @@
     width: calc(100% + 24px);
     margin: 0 -12px;
     padding: 8px 12px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
-    font: inherit;
     text-align: left;
     overflow-wrap: anywhere;
     cursor: default;

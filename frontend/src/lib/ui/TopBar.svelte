@@ -44,14 +44,10 @@
 
   nav button {
     padding: 4px 0;
-    border: 0;
     border-radius: 4px;
-    background: none;
     color: var(--secondary-text);
-    font: inherit;
     font-size: 13px;
     font-weight: 500;
-    cursor: default;
   }
 
   nav button:is(:hover, [aria-current]) {

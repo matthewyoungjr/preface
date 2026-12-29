@@ -84,13 +84,9 @@
     display: block;
     width: 100%;
     padding: 8px 10px;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
-    font: inherit;
     text-align: left;
-    cursor: default;
   }
 
   button:hover {

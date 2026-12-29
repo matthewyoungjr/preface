@@ -31,12 +31,9 @@
     width: 36px;
     height: 36px;
     padding: 0;
-    border: 0;
     border-radius: 8px;
-    background: none;
     color: var(--ink);
     font-family: var(--book-font);
-    cursor: default;
   }
 
   button:hover {

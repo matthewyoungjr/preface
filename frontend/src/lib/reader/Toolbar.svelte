@@ -83,13 +83,9 @@
     align-items: center;
     gap: 6px;
     padding: 6px;
-    border: 0;
     border-radius: 6px;
-    background: none;
     color: var(--secondary-text);
-    font: inherit;
     font-size: 13px;
-    cursor: default;
   }
 
   .side {

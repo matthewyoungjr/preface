@@ -117,12 +117,8 @@
 
   button {
     padding: 2px 0;
-    border: 0;
     border-radius: 4px;
-    background: none;
     color: var(--secondary-text);
-    font: inherit;
-    cursor: default;
   }
 
   button:hover,

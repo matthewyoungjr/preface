@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMenuAction } from "../api/menu";
   import { exportAll, exportBook, type NotebookEntry } from "../api/notebook";
+  import { keepNote } from "../api/reader";
   import HighlightPopup from "../reader/HighlightPopup.svelte";
   import Button from "../ui/Button.svelte";
   import SearchField from "../ui/SearchField.svelte";
@@ -135,6 +136,7 @@
     highlight={edited.entry}
     takesFocus
     onsave={save}
+    onwrite={(color, note) => keepNote(edited!.entry.id, color, note)}
     onremove={() => remove(edited!.entry)}
   />
 {/if}

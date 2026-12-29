@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/matthewyoungjr/quire/internal/book"
 	"github.com/matthewyoungjr/quire/internal/store"
 )
 
@@ -24,6 +25,18 @@ func (l *Library) KeepDetails(bookID string, d store.Details) {
 // KeepNote remembers an unfinished note of a highlight. SaveDraft saves it if the app quits first.
 func (l *Library) KeepNote(id, color, note string) {
 	l.keepDraft(func(ctx context.Context) error { return l.changeHighlight(ctx, id, color, note) })
+}
+
+// KeepHighlight remembers the note of a new highlight. An empty note forgets it, because the highlight has no other text to lose.
+func (l *Library) KeepHighlight(bookID string, selected book.Passage, color, note string) {
+	if note == "" {
+		l.keepDraft(nil)
+		return
+	}
+	l.keepDraft(func(ctx context.Context) error {
+		_, err := l.addHighlight(ctx, bookID, selected, color, note)
+		return err
+	})
 }
 
 func (l *Library) keepDraft(save func(context.Context) error) {

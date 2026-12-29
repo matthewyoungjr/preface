@@ -180,6 +180,11 @@ export interface Settings {
      */
     "librarySort": string;
     "libraryDescending": boolean;
+
+    /**
+     * HighlightColor is the last colour that the reader chose: "blue", "amber" or "rose".
+     */
+    "highlightColor": string;
 }
 
 /**

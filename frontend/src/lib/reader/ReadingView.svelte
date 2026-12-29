@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { getNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
+  import { getNote, keepNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
   import { isLargerWithoutShift } from "../ui/macos";
@@ -81,10 +81,7 @@
     bookmark: toggleBookmark,
     larger: () => changeTextSize(1),
     smaller: () => changeTextSize(-1),
-    library: () => {
-      closePopup();
-      onclose();
-    },
+    library: leave,
     "add-books": closePopup,
     "open-settings": closePopup,
   };
@@ -186,9 +183,9 @@
     goTo(highlight.sectionId, highlight.startBlock, highlight.startOffset);
   }
 
-  /** A changed note of an existing highlight is saved. A new highlight needs a colour first. */
+  /** A changed or a new note is saved. */
   function closePopup() {
-    if (highlightPopup?.hasNewNote()) {
+    if (picked && highlightPopup?.hasNewNote()) {
       highlightPopup.save();
     }
     footnote = picked = undefined;
@@ -197,7 +194,28 @@
   function closeWithKeyboard() {
     opener?.focus({ preventScroll: true });
     getSelection()?.removeAllRanges();
+    if (picked && !picked.highlight) {
+      // Escape drops a new note.
+      keepUnfinished(settings.highlightColor, "");
+      picked = undefined;
+      return;
+    }
     closePopup();
+  }
+
+  /** Without this, quitting the app loses the note that the reader writes. */
+  function keepUnfinished(color: string, note: string) {
+    const { span, highlight } = picked!;
+    if (highlight) {
+      keepNote(highlight.id, color, note);
+    } else {
+      marks.keepNew(reading.sectionId, span, color, note);
+    }
+  }
+
+  function leave() {
+    closePopup();
+    onclose();
   }
 
   async function saveHighlight(color: string, note: string) {
@@ -341,7 +359,7 @@
     onfocus={() => (toolbarFaded = false)}
     ontoggle={togglePanel}
     onbookmark={toggleBookmark}
-    {onclose}
+    onclose={leave}
   />
   {#if panel === "settings"}
     <TextSettings layouts={book.layouts ?? []} {layout} hasCode={book.hasCode} onlayout={changeLayout} />
@@ -432,6 +450,7 @@
     highlight={picked.highlight}
     takesFocus={opener !== undefined}
     onsave={saveHighlight}
+    onwrite={keepUnfinished}
     onremove={removeHighlight}
   />
 {/if}

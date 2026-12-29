@@ -219,12 +219,12 @@ func TestSettings(t *testing.T) {
 	l := newLibrary(t)
 	settings, err := l.Settings(t.Context())
 	want := store.Settings{Theme: "paper", TextSize: 19, Typeface: "serif", Spacing: "normal", Pages: 2, LongLines: "scroll", ColorCode: true, HideControls: true, ShowMinutesLeft: true,
-		LibraryView: "covers", LibrarySort: "lastRead", LibraryDescending: true}
+		LibraryView: "covers", LibrarySort: "lastRead", LibraryDescending: true, HighlightColor: "blue"}
 	if err != nil || settings != want {
 		t.Errorf("got %+v, %v", settings, err)
 	}
 	changed := store.Settings{Theme: "system", TextSize: 28, Typeface: "sans", Spacing: "open", Pages: 1, LongLines: "wrap", LineNumbers: true, ReadingRuler: true, OpenLastBook: true,
-		LibraryView: "list", LibrarySort: "title"}
+		LibraryView: "list", LibrarySort: "title", HighlightColor: "rose"}
 	if err := l.SaveSettings(t.Context(), changed); err != nil {
 		t.Fatal(err)
 	}

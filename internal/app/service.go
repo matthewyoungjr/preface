@@ -111,6 +111,10 @@ func (s *Service) AddHighlight(ctx context.Context, bookID string, selected book
 	return s.library.AddHighlight(ctx, bookID, selected, color, note)
 }
 
+func (s *Service) KeepHighlight(bookID string, selected book.Passage, color, note string) {
+	s.library.KeepHighlight(bookID, selected, color, note)
+}
+
 func (s *Service) KeepNote(id, color, note string) {
 	s.library.KeepNote(id, color, note)
 }

@@ -82,6 +82,10 @@ export function KeepDetails(bookID: string, details: store$0.Details): $Cancella
     return $Call.ByID(3901265511, bookID, details);
 }
 
+export function KeepHighlight(bookID: string, selected: book$0.Passage, color: string, note: string): $CancellablePromise<void> {
+    return $Call.ByID(2790886413, bookID, selected, color, note);
+}
+
 export function KeepNote(id: string, color: string, note: string): $CancellablePromise<void> {
     return $Call.ByID(3316316991, id, color, note);
 }

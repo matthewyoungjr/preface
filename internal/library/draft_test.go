@@ -77,3 +77,41 @@ func TestSaveDraftOfANote(t *testing.T) {
 		t.Errorf("the note of a removed highlight: %v", err)
 	}
 }
+
+func TestSaveDraftOfANewHighlight(t *testing.T) {
+	l := newLibrary(t)
+	id := importSmallBook(t, l)
+	opened, err := l.OpenBook(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selected := book.Passage{SectionID: opened.Sections[0].ID, EndOffset: 3}
+	saved := func() int {
+		t.Helper()
+		if err := l.SaveDraft(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		notebook, err := l.Notebook(t.Context(), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(notebook.Entries)
+	}
+
+	l.KeepHighlight(id, selected, "amber", "a note")
+	l.KeepHighlight(id, selected, "amber", "")
+	if count := saved(); count != 0 {
+		t.Errorf("an empty note gives %d highlights, want 0", count)
+	}
+	l.KeepHighlight(id, selected, "amber", "a note")
+	if _, err := l.AddHighlight(t.Context(), id, selected, "amber", "a note"); err != nil {
+		t.Fatal(err)
+	}
+	if count := saved(); count != 1 {
+		t.Errorf("a finished highlight is saved %d times, want 1", count)
+	}
+	l.KeepHighlight(id, selected, "rose", "another note")
+	if count := saved(); count != 2 {
+		t.Errorf("got %d highlights, want 2", count)
+	}
+}

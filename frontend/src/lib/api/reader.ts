@@ -34,7 +34,14 @@ export function getNote(bookId: string, key: string): Promise<string> {
 
 /** Go takes the quote from the stored text, and leaves out the spaces around it. */
 export function addHighlight(bookId: string, sectionId: string, span: Span, color: string, note: string): Promise<Highlight> {
-  return Service.AddHighlight(bookId, { ...span, sectionId, quote: "" }, color, note);
+  return inTurn(() => Service.AddHighlight(bookId, { ...span, sectionId, quote: "" }, color, note));
+}
+
+/** Go adds this highlight only if the app quits before addHighlight. An empty note adds nothing. */
+export function keepHighlight(bookId: string, sectionId: string, span: Span, color: string, note: string): void {
+  inTurn(() => Service.KeepHighlight(bookId, { ...span, sectionId, quote: "" }, color, note)).catch((error) =>
+    console.error("keep highlight", error),
+  );
 }
 
 export function changeHighlight(id: string, color: string, note: string): Promise<void> {

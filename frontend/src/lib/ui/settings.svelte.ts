@@ -20,6 +20,7 @@ const defaults: Settings = {
   libraryView: "covers",
   librarySort: "lastRead",
   libraryDescending: true,
+  highlightColor: "blue",
 };
 
 /** The settings of the whole app. Change them only with changeSettings. */
@@ -43,10 +44,10 @@ export function changeSettings(change: Partial<Settings>): void {
   saving = saving.then(() => saveSettings(next)).catch((error) => console.error("save settings", error));
 }
 
-/** The view and the order of the library are not on the Settings screen, so they stay. */
+/** The view of the library and the last highlight colour are not on the Settings screen, so they stay. */
 export function resetSettings(): void {
-  const { libraryView, librarySort, libraryDescending } = settings;
-  changeSettings({ ...defaults, libraryView, librarySort, libraryDescending });
+  const { libraryView, librarySort, libraryDescending, highlightColor } = settings;
+  changeSettings({ ...defaults, libraryView, librarySort, libraryDescending, highlightColor });
 }
 
 export function changeTextSize(step: number): void {

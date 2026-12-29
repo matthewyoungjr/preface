@@ -71,7 +71,7 @@ func splitSectionID(id string) (bookID string, ordinal int, err error) {
 
 // FindUndescribed returns the books with highlights that have no parts yet.
 func (s *Store) FindUndescribed(ctx context.Context) ([]string, error) {
-	ids, err := queryAll(ctx, s.db, func(rows *sql.Rows, id *string) error { return rows.Scan(id) },
+	ids, err := queryAll(ctx, s.db, scanText,
 		"SELECT DISTINCT book_id FROM highlights WHERE parts = '' AND book_id IS NOT NULL")
 	if err != nil {
 		return nil, fmt.Errorf("find new highlights: %w", err)

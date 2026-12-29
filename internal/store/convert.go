@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
@@ -21,18 +20,15 @@ func (s *Store) Source(ctx context.Context, bookID string) (Source, error) {
 	var source Source
 	err := s.db.QueryRowContext(ctx, "SELECT source_format, source_path, converter FROM books WHERE id = ?", bookID).
 		Scan(&source.Format, &source.Path, &source.Converter)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Source{}, ErrNoBook
-	}
-	if err != nil {
-		return Source{}, fmt.Errorf("find book file: %w", err)
+	if err := checkFound(err, "find book file", ErrNoBook); err != nil {
+		return Source{}, err
 	}
 	return source, nil
 }
 
 // FindOutdated returns the ids of the books of one format with an older converter, the last opened first.
 func (s *Store) FindOutdated(ctx context.Context, format string, converter int) ([]string, error) {
-	ids, err := queryAll(ctx, s.db, func(rows *sql.Rows, id *string) error { return rows.Scan(id) }, `
+	ids, err := queryAll(ctx, s.db, scanText, `
 		SELECT id FROM books
 		WHERE source_format = ? AND converter < ?
 		ORDER BY opened_at DESC, added_at DESC`, format, converter)

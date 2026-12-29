@@ -104,7 +104,7 @@ func checkCopy(db *sql.DB, path string) (err error) {
 
 func countRows(db *sql.DB) (map[string]int, error) {
 	ctx := context.Background()
-	tables, err := queryAll(ctx, db, func(rows *sql.Rows, name *string) error { return rows.Scan(name) },
+	tables, err := queryAll(ctx, db, scanText,
 		"SELECT name FROM sqlite_master WHERE type = 'table'")
 	if err != nil {
 		return nil, fmt.Errorf("list tables: %w", err)

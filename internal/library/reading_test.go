@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -192,6 +193,28 @@ func TestRemoveBookClosesItsPDF(t *testing.T) {
 	}
 	if _, err := l.PageImage(t.Context(), id, 4, 100); !errors.Is(err, store.ErrNoPage) {
 		t.Errorf("page of a removed book: %v", err)
+	}
+}
+
+func TestDrawerTakesTwoPagesAtOnce(t *testing.T) {
+	l := newLibrary(t)
+	blocks := []book.Block{{Kind: book.Text, Text: "One, page 2", Page: 2}, {Kind: book.Text, Text: "One, page 3", Page: 3}}
+	var pages sync.WaitGroup
+	for _, number := range []int{2, 3} {
+		pages.Go(func() {
+			if image, err := l.drawer.draw("b", smallPDF, number, 200); err != nil || len(image) == 0 {
+				t.Errorf("draw page %d: %d bytes, %v", number, len(image), err)
+			}
+		})
+		pages.Go(func() {
+			if words, err := l.drawer.findWords("b", smallPDF, number, blocks); err != nil || len(words) == 0 {
+				t.Errorf("find words on page %d: %v, %v", number, words, err)
+			}
+		})
+	}
+	pages.Wait()
+	if len(l.drawer.images) != 2 {
+		t.Errorf("%d images, want one for each page", len(l.drawer.images))
 	}
 }
 

@@ -167,6 +167,26 @@ button {
   cursor: default;
 }
 
+.text-box {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* The text cursor shows the focus. */
+input.text-box:focus-visible {
+  outline: none;
+}
+
+.text-box::placeholder {
+  color: var(--secondary-text);
+}
+
 /* Hidden on screen, but not for VoiceOver and the keyboard. */
 .visually-hidden {
   position: absolute;

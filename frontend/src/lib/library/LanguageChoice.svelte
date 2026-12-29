@@ -16,7 +16,7 @@
 <label>
   Language
   <div>
-    <select {value} onchange={(event) => onchange(event.currentTarget.value)}>
+    <select class="text-box" {value} onchange={(event) => onchange(event.currentTarget.value)}>
       <option value="">{ofBook ? `${languageName(ofBook)}, from the book` : "Not known"}</option>
       {#each languages as { tag, name } (tag)}
         <option value={tag}>{name}</option>
@@ -39,14 +39,7 @@
   }
 
   select {
-    width: 100%;
-    height: 40px;
-    padding: 0 36px 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
+    padding-right: 36px;
     font-size: 14px;
     text-overflow: ellipsis;
     appearance: none;

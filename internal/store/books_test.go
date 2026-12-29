@@ -95,7 +95,7 @@ func TestListBooks(t *testing.T) {
 		}
 	}
 	books := checkOrder(t, s, "b", "c")
-	want := BookSummary{ID: "b", Title: "Walden", HasCover: true, Status: Unread, OpenedAt: "2026-01-01T00:00:00Z", Collections: []string{}, Started: true, Percent: 80, Quote: "o", Chapter: "Two"}
+	want := BookSummary{ID: "b", Title: "Walden", Cover: "0001.png", Status: Unread, OpenedAt: "2026-01-01T00:00:00Z", Collections: []string{}, Started: true, Percent: 80, Quote: "o", Chapter: "Two"}
 	if !reflect.DeepEqual(books[0], want) {
 		t.Errorf("got %+v, want %+v", books[0], want)
 	}

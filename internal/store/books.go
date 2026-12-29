@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"time"
 
 	"github.com/matthewyoungjr/quire/internal/book"
@@ -163,11 +164,12 @@ func (s *Store) SetStatus(ctx context.Context, bookID string, status Status) err
 
 // BookSummary is one book in the library.
 type BookSummary struct {
-	ID       string `json:"id"`
-	Title    string `json:"title"`
-	Author   string `json:"author"`
-	HasCover bool   `json:"hasCover"`
-	Status   Status `json:"status"`
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Author string `json:"author"`
+	// Cover is the name of the cover file. It changes when the cover does, and is empty for a book without one.
+	Cover  string `json:"cover"`
+	Status Status `json:"status"`
 	// OpenedAt is empty for a book that was never opened.
 	OpenedAt string `json:"openedAt"`
 	// Collections are the ids of the collections with this book.
@@ -182,14 +184,18 @@ type BookSummary struct {
 // ListBooks returns the last opened book first, then the newest.
 func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
 	books, err := queryAll(ctx, s.db, func(rows *sql.Rows, b *BookSummary) error {
+		var cover string
 		var collections []byte
-		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &b.HasCover, &b.Status, &b.OpenedAt, &collections,
+		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &cover, &b.Status, &b.OpenedAt, &collections,
 			&b.Started, &b.Quote, &b.Chapter, &b.Percent); err != nil {
 			return err
 		}
+		if cover != "" {
+			b.Cover = filepath.Base(cover)
+		}
 		return json.Unmarshal(collections, &b.Collections)
 	}, `
-		SELECT b.id, b.title, b.author, b.cover_path != '', b.status, coalesce(b.opened_at, ''),
+		SELECT b.id, b.title, b.author, coalesce(nullif(b.own_cover_path, ''), b.cover_path), b.status, coalesce(b.opened_at, ''),
 			(SELECT json_group_array(collection_id) FROM collection_books WHERE book_id = b.id),
 			p.book_id IS NOT NULL, coalesce(p.quote, ''), coalesce(s.title, ''),
 			coalesce(100 * (
@@ -211,7 +217,7 @@ func (s *Store) ListBooks(ctx context.Context) ([]BookSummary, error) {
 // CoverPath returns the cover file, relative to the data folder. It is empty for a book without a cover.
 func (s *Store) CoverPath(ctx context.Context, id string) (string, error) {
 	var path string
-	err := s.db.QueryRowContext(ctx, "SELECT cover_path FROM books WHERE id = ?", id).Scan(&path)
+	err := s.db.QueryRowContext(ctx, "SELECT coalesce(nullif(own_cover_path, ''), cover_path) FROM books WHERE id = ?", id).Scan(&path)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNoBook
 	}
@@ -238,10 +244,13 @@ func (s *Store) PageSource(ctx context.Context, bookID string, page int) (string
 // RemoveBook deletes the book with its sections, contents, position and bookmarks. Highlights stay unless withHighlights is true.
 func (s *Store) RemoveBook(ctx context.Context, id string, withHighlights bool) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
+		// A highlight that stays takes the last title and author with it.
+		change := `UPDATE highlights SET (book_title, book_author) = (SELECT title, author FROM books WHERE id = book_id) WHERE book_id = ?`
 		if withHighlights {
-			if _, err := tx.ExecContext(ctx, "DELETE FROM highlights WHERE book_id = ?", id); err != nil {
-				return fmt.Errorf("remove highlights: %w", err)
-			}
+			change = "DELETE FROM highlights WHERE book_id = ?"
+		}
+		if _, err := tx.ExecContext(ctx, change, id); err != nil {
+			return fmt.Errorf("part highlights from book: %w", err)
 		}
 		// Foreign keys do not reach this table.
 		if _, err := tx.ExecContext(ctx, "DELETE FROM blocks_fts WHERE book_id = ?", id); err != nil {

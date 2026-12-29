@@ -1,25 +1,22 @@
 <script lang="ts">
-  import { Status, type BookSummary } from "../api/library";
+  import type { BookSummary, Status } from "../api/library";
   import Popup from "../reader/Popup.svelte";
+  import CollectionChoice from "./CollectionChoice.svelte";
   import { library } from "./library.svelte";
+  import { marksFor } from "./shelf";
 
   interface Props {
     book: BookSummary;
     /** The button that opened the menu. */
     opener: HTMLElement;
+    ondetails: () => void;
     onremove: () => void;
     onclose: () => void;
   }
 
-  let { book, opener, onremove, onclose }: Props = $props();
+  let { book, opener, ondetails, onremove, onclose }: Props = $props();
   let menu: HTMLElement;
   let failed = $state(false);
-
-  const marks = $derived(
-    book.status === Status.Finished
-      ? { [Status.Unread]: "Mark as unread", [Status.Reading]: "Mark as reading" }
-      : { [Status.Finished]: "Mark as finished" },
-  );
 
   $effect(() => menu.querySelector("button")?.focus());
 
@@ -29,20 +26,14 @@
   }
 
   async function mark(status: string) {
-    if (await isSaved(library.setStatus(book.id, status as Status))) {
-      close();
-    }
-  }
-
-  async function isSaved(change: Promise<void>): Promise<boolean> {
     failed = false;
     try {
-      await change;
+      await library.setStatus(book.id, status as Status);
+      close();
     } catch (error) {
-      console.error("change book", error);
+      console.error("mark book", error);
       failed = true;
     }
-    return !failed;
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -71,24 +62,11 @@
 
 <Popup label="Options for {book.title}" anchor={opener.getBoundingClientRect()} width={260}>
   <div class="menu" bind:this={menu}>
-    {#each Object.entries(marks) as [status, name] (status)}
+    <button type="button" onclick={ondetails}>Book details</button>
+    {#each marksFor(book.status) as { status, name } (status)}
       <button type="button" onclick={() => mark(status)}>{name}</button>
     {/each}
-    <fieldset>
-      <legend>Collections</legend>
-      {#each library.collections as { id, name } (id)}
-        <label>
-          <input
-            type="checkbox"
-            checked={book.collections?.includes(id)}
-            onchange={(event) => isSaved(library.putInCollection(id, book.id, event.currentTarget.checked))}
-          />
-          <span>{name}</span>
-        </label>
-      {:else}
-        <p>Make one in the left column first.</p>
-      {/each}
-    </fieldset>
+    <div class="collections"><CollectionChoice {book} look="list" /></div>
     <button type="button" class="remove" onclick={onremove}>Remove from library</button>
     {#if failed}
       <p class="failed" role="alert">This change couldn’t be saved. Try again.</p>
@@ -101,11 +79,8 @@
     padding: 6px;
   }
 
-  button,
-  label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  button {
+    display: block;
     width: 100%;
     padding: 8px 10px;
     border: 0;
@@ -117,8 +92,7 @@
     cursor: default;
   }
 
-  button:hover,
-  label:hover {
+  button:hover {
     background: var(--line);
   }
 
@@ -126,45 +100,15 @@
     color: var(--danger);
   }
 
-  fieldset {
-    overflow-y: auto;
-    max-height: 240px;
+  .collections {
     margin: 6px 0;
-    padding: 6px 0;
     border: solid var(--line);
     border-width: 1px 0;
   }
 
-  legend {
-    float: left;
-    width: 100%;
-    padding: 4px 10px;
-    color: var(--secondary-text);
-    font-size: 12px;
-  }
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  input {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--accent);
-  }
-
-  p {
-    clear: both;
-    padding: 6px 10px;
-    color: var(--secondary-text);
-    font-size: 13px;
-  }
-
   .failed {
+    padding: 6px 10px;
     color: var(--danger);
+    font-size: 13px;
   }
 </style>

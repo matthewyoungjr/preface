@@ -46,6 +46,26 @@ func (s *Service) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
 	return s.library.ListBooks(ctx)
 }
 
+func (s *Service) BookInfo(ctx context.Context, bookID string) (store.BookInfo, error) {
+	return s.library.BookInfo(ctx, bookID)
+}
+
+func (s *Service) SaveDetails(ctx context.Context, bookID string, details store.Details) error {
+	return s.library.SaveDetails(ctx, bookID, details)
+}
+
+func (s *Service) KeepDetails(bookID string, details store.Details) {
+	s.library.KeepDetails(bookID, details)
+}
+
+func (s *Service) SetCover(ctx context.Context, bookID, imagePath string) error {
+	return s.library.SetCover(ctx, bookID, imagePath)
+}
+
+func (s *Service) RemoveCover(ctx context.Context, bookID string) error {
+	return s.library.RemoveCover(ctx, bookID)
+}
+
 func (s *Service) SetStatus(ctx context.Context, bookID string, status store.Status) error {
 	return s.library.SetStatus(ctx, bookID, status)
 }
@@ -89,6 +109,10 @@ func (s *Service) GetNote(ctx context.Context, bookID, key string) (string, erro
 // AddHighlight needs no quote. The library takes it from the stored text.
 func (s *Service) AddHighlight(ctx context.Context, bookID string, selected book.Passage, color, note string) (library.Highlight, error) {
 	return s.library.AddHighlight(ctx, bookID, selected, color, note)
+}
+
+func (s *Service) KeepNote(id, color, note string) {
+	s.library.KeepNote(id, color, note)
 }
 
 func (s *Service) ChangeHighlight(ctx context.Context, id, color, note string) error {

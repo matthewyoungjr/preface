@@ -6,9 +6,11 @@ export {
 } from "./models.js";
 
 export type {
+    BookInfo,
     BookSummary,
     Bookmark,
     Collection,
+    Details,
     NotebookEntry,
     Settings
 } from "./models.js";

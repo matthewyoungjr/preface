@@ -7,7 +7,7 @@
   import RemoveBook from "./RemoveBook.svelte";
   import { groups } from "./shelf";
 
-  let { onopen }: { onopen: (id: string) => void } = $props();
+  let { onopen, ondetails }: { onopen: (id: string) => void; ondetails: (id: string) => void } = $props();
   let removing = $state.raw<BookSummary>();
 
   const remove = (book: BookSummary) => (removing = book);
@@ -22,9 +22,9 @@
 </script>
 
 {#if settings.libraryView === "list"}
-  <ListView {onopen} onremove={remove} oncovers={showCovers} />
+  <ListView {onopen} {ondetails} onremove={remove} oncovers={showCovers} />
 {:else}
-  <CoversView {onopen} onremove={remove} onlist={() => changeSettings({ libraryView: "list" })} />
+  <CoversView {onopen} {ondetails} onlist={() => changeSettings({ libraryView: "list" })} />
 {/if}
 {#if removing}
   <RemoveBook book={removing} onclose={() => (removing = undefined)} />

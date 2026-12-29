@@ -5,8 +5,8 @@
 </script>
 
 <div class="frame">
-  {#if book.hasCover}
-    <img src={coverAddress(book.id)} alt={book.title} />
+  {#if book.cover}
+    <img src={coverAddress(book)} alt={book.title} />
   {:else}
     <div class="title">{book.title}</div>
   {/if}

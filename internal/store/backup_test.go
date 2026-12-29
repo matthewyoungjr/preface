@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -105,5 +107,95 @@ func TestOpenChangesNothingWithoutABackup(t *testing.T) {
 	}
 	if version, isBroken, err := migrator.Version(); version != 10 || isBroken || err != nil {
 		t.Errorf("version = %d, broken = %v, error = %v", version, isBroken, err)
+	}
+}
+
+func TestOnlyTheTwoNewestBackupsStay(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "library.db")
+	if err := openMigrator(t, path).Migrate(11); err != nil {
+		t.Fatal(err)
+	}
+	others := []string{
+		"library-backup-x.db", "library-backup-010.db", "library-backup-3.db.txt", "my library-backup-4.db", "library-backup-5 copy.db", "library-backup-.db", "notes.txt",
+	}
+	for _, name := range append([]string{"library-backup-8.db", "library-backup-9.db", "library-backup-10.db"}, others...) {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(folder, "library-backup-2.db"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	s, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	want := append([]string{"library.db", "library-backup-2.db", "library-backup-10.db", "library-backup-11.db"}, others...)
+	slices.Sort(want)
+	var got []string
+	files, err := os.ReadDir(folder)
+	for _, file := range files {
+		// The migrator of the test still has the database open.
+		if !strings.HasSuffix(file.Name(), "-wal") && !strings.HasSuffix(file.Name(), "-shm") {
+			got = append(got, file.Name())
+		}
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("files = %q, want %q, error = %v", got, want, err)
+	}
+}
+
+func TestAFailedBackupRemovesNothing(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "library.db")
+	if err := openMigrator(t, path).Migrate(11); err != nil {
+		t.Fatal(err)
+	}
+	// A folder with the name of the new backup makes the copy fail.
+	if err := os.MkdirAll(filepath.Join(backupPath(path, 11), "x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, version := range []uint{8, 9, 10} {
+		if err := os.WriteFile(backupPath(path, version), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s, err := Open(t.Context(), path); err == nil {
+		s.Close()
+		t.Fatal("want an error")
+	}
+	for _, version := range []uint{8, 9, 10} {
+		if _, err := os.Stat(backupPath(path, version)); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestCheckCopyFindsABadCopy(t *testing.T) {
+	folder := t.TempDir()
+	full, empty := filepath.Join(folder, "full.db"), filepath.Join(folder, "empty.db")
+	s, err := Open(t.Context(), full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := copyDatabase(s.db, empty); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddBook(t.Context(), newBook()); err != nil {
+		t.Fatal(err)
+	}
+	if checkCopy(s.db, empty) == nil {
+		t.Error("a copy without the book must fail")
+	}
+	broken := filepath.Join(folder, "broken.db")
+	if err := os.WriteFile(broken, []byte("not a database, but long enough to look at"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if checkCopy(s.db, broken) == nil {
+		t.Error("a broken copy must fail")
 	}
 }

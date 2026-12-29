@@ -31,8 +31,11 @@ export function shareRead(chapter: Chapter, character: number): number {
 }
 
 export function minutesLeft(chapter: Chapter, character: number): number {
-  const left = chapter.start + chapter.length - character;
-  return Math.max(1, Math.ceil(left / charactersPerWord / wordsPerMinute));
+  return minutesToRead(chapter.start + chapter.length - character);
+}
+
+export function minutesToRead(characters: number): number {
+  return Math.max(1, Math.ceil(characters / charactersPerWord / wordsPerMinute));
 }
 
 /** Returns the index of a section, or -1. */

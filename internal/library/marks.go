@@ -54,11 +54,15 @@ func (l *Library) AddHighlight(ctx context.Context, bookID string, selected book
 }
 
 func (l *Library) ChangeHighlight(ctx context.Context, id, color, note string) error {
+	return l.replaceDraft(func() error { return l.changeHighlight(ctx, id, color, note) })
+}
+
+func (l *Library) changeHighlight(ctx context.Context, id, color, note string) error {
 	return l.store.ChangeHighlight(ctx, id, color, note, time.Now())
 }
 
 func (l *Library) RemoveHighlight(ctx context.Context, id string) error {
-	return l.store.RemoveHighlight(ctx, id)
+	return l.replaceDraft(func() error { return l.store.RemoveHighlight(ctx, id) })
 }
 
 func (l *Library) AddBookmark(ctx context.Context, bookID string, place book.Position) (store.Bookmark, error) {

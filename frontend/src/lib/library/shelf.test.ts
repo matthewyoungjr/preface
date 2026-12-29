@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { booksIn, collectionText, dayText, progressText, sortBooks, type ShelfBook } from "./shelf.ts";
+import { booksIn, collectionText, dayText, marksFor, progressText, sortBooks, timeLeftText, type ShelfBook } from "./shelf.ts";
 
 const collections = [
   { id: "p", name: "Programming" },
@@ -42,6 +42,22 @@ test("texts of a book", () => {
   assert.deepEqual(books.map(progressText), ["40%", "Finished", "Not started"]);
   assert.equal(collectionText(ten, collections), "Programming, Classics");
   assert.equal(collectionText(book("x", { collections: null }), collections), "");
+});
+
+test("marksFor", () => {
+  const names = (status: string) => marksFor(status).map(({ name }) => name);
+  assert.deepEqual(names("finished"), ["Mark as unread", "Mark as reading"]);
+  assert.deepEqual(names("reading"), ["Mark as finished"]);
+  assert.deepEqual(names("unread"), ["Mark as finished"]);
+});
+
+test("timeLeftText", () => {
+  // 1380 characters take one minute.
+  assert.equal(timeLeftText(ten, 1380 * 100), "About 1 h left");
+  assert.equal(timeLeftText(ten, 1380 * 50), "About 30 min left");
+  assert.equal(timeLeftText(book("x", { percent: 90 }), 1380 * 600), "About 10 h left");
+  assert.equal(timeLeftText(nine, 1380 * 100), "");
+  assert.equal(timeLeftText(ten, 0), "");
 });
 
 test("dayText", () => {

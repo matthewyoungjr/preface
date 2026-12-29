@@ -26,7 +26,12 @@
 </script>
 
 <Dialog title="Remove {book.title}?" bind:this={dialog} {onclose}>
-  <p>The app deletes its copy of the book. Your original file isn't touched.</p>
+  <p>Quire deletes its copy of the book, with your place and your bookmarks. Your original file isn’t touched.</p>
+  <p class="notes">
+    {withHighlights
+      ? "Your highlights and notes from this book are deleted too, also in the Notebook."
+      : "Your highlights and notes from this book stay in the Notebook."}
+  </p>
   <label><input type="checkbox" bind:checked={withHighlights} />Also delete my highlights and notes</label>
   {#if failed}
     <p class="failed" role="alert">The book couldn't be removed. Try again.</p>
@@ -40,6 +45,10 @@
 <style>
   p {
     color: var(--secondary-text);
+  }
+
+  .notes {
+    margin-top: 10px;
   }
 
   label {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { chooseImage, getBookInfo, type BookInfo, type BookSummary, type Details, type Status } from "../api/library";
+  import { chooseImage, getBookInfo, keepDetails, type BookInfo, type BookSummary, type Details, type Status } from "../api/library";
   import Button from "../ui/Button.svelte";
   import Icon from "../ui/Icon.svelte";
   import BookCover from "./BookCover.svelte";
@@ -66,6 +66,10 @@
     saving = saving.then(() => tryTo(library.saveDetails(bookId, details)));
   }
 
+  function keep(unfinished: Partial<Details>) {
+    keepDetails(id, { ...info!.details, ...unfinished });
+  }
+
   async function changeCover() {
     const path = await chooseImage();
     if (path) {
@@ -122,9 +126,25 @@
       </div>
       {#if info}
         <div class="fields">
-          <DetailField label="Title" value={info.details.title} required onsave={(title) => change({ title })} />
-          <DetailField label="Author" value={info.details.author} onsave={(author) => change({ author })} />
-          <DetailField label="Series" value={info.details.series} onsave={(series) => change({ series })} />
+          <DetailField
+            label="Title"
+            value={info.details.title}
+            required
+            onsave={(title) => change({ title })}
+            onwrite={(title) => keep({ title })}
+          />
+          <DetailField
+            label="Author"
+            value={info.details.author}
+            onsave={(author) => change({ author })}
+            onwrite={(author) => keep({ author })}
+          />
+          <DetailField
+            label="Series"
+            value={info.details.series}
+            onsave={(series) => change({ series })}
+            onwrite={(series) => keep({ series })}
+          />
           <LanguageChoice value={info.details.language} ofBook={info.language} onchange={(language) => change({ language })} />
         </div>
       {/if}

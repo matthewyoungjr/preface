@@ -34,6 +34,10 @@ func (l *Library) BookInfo(ctx context.Context, bookID string) (store.BookInfo, 
 }
 
 func (l *Library) SaveDetails(ctx context.Context, bookID string, d store.Details) error {
+	return l.replaceDraft(func() error { return l.saveDetails(ctx, bookID, d) })
+}
+
+func (l *Library) saveDetails(ctx context.Context, bookID string, d store.Details) error {
 	d.Title, d.Author, d.Series = strings.TrimSpace(d.Title), strings.TrimSpace(d.Author), strings.TrimSpace(d.Series)
 	if d.Title == "" {
 		return ErrNoTitle

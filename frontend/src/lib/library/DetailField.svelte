@@ -8,9 +8,11 @@
     required?: boolean;
     /** Called with a changed text when the reader leaves the field or presses Enter. */
     onsave: (value: string) => void;
+    /** Called with each text that is not saved yet. */
+    onwrite: (value: string) => void;
   }
 
-  let { label, value, required = false, onsave }: Props = $props();
+  let { label, value, required = false, onsave, onwrite }: Props = $props();
   let text = $state("");
 
   $effect.pre(() => {
@@ -38,6 +40,7 @@
     if (event.key === "Escape") {
       event.preventDefault();
       text = value;
+      onwrite(value);
       event.currentTarget.blur();
     }
   }
@@ -45,7 +48,16 @@
 
 <label>
   {label}
-  <TextField {label} {required} placeholder="" maxlength={500} bind:value={text} onblur={save} onkeydown={handleKey} />
+  <TextField
+    {label}
+    {required}
+    placeholder=""
+    maxlength={500}
+    bind:value={text}
+    oninput={(event) => onwrite(event.currentTarget.value)}
+    onblur={save}
+    onkeydown={handleKey}
+  />
 </label>
 
 <style>

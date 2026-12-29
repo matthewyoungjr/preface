@@ -5,6 +5,7 @@ import type { Word } from "../../../bindings/github.com/matthewyoungjr/quire/int
 import type { Highlight, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
 import { Status, type Bookmark } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
 import type { Span } from "../reader/span";
+import { inTurn } from "./turns";
 
 export { Layout };
 export type { Bookmark, Highlight, Match, OpenedBook, OpenedEntry, PageBlock, Word };
@@ -37,7 +38,12 @@ export function addHighlight(bookId: string, sectionId: string, span: Span, colo
 }
 
 export function changeHighlight(id: string, color: string, note: string): Promise<void> {
-  return Service.ChangeHighlight(id, color, note);
+  return inTurn(() => Service.ChangeHighlight(id, color, note));
+}
+
+/** Go saves this note only if the app quits before changeHighlight. */
+export function keepNote(id: string, color: string, note: string): void {
+  inTurn(() => Service.KeepNote(id, color, note)).catch((error) => console.error("keep note", error));
 }
 
 export function removeHighlight(id: string): Promise<void> {

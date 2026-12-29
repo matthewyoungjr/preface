@@ -2,6 +2,7 @@ import { Dialogs, Events } from "@wailsio/runtime";
 import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
 import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
 import { Status, type BookInfo, type BookSummary, type Collection, type Details } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import { inTurn } from "./turns";
 
 export { ImportStatus, Status };
 export type { BookInfo, BookSummary, Collection, Details, ImportProgress, ImportResult };
@@ -19,7 +20,12 @@ export function getBookInfo(bookId: string): Promise<BookInfo> {
 }
 
 export function saveDetails(bookId: string, details: Details): Promise<void> {
-  return Service.SaveDetails(bookId, details);
+  return inTurn(() => Service.SaveDetails(bookId, details));
+}
+
+/** Go saves these details only if the app quits before saveDetails. */
+export function keepDetails(bookId: string, details: Details): void {
+  inTurn(() => Service.KeepDetails(bookId, details)).catch((error) => console.error("keep details", error));
 }
 
 /** Go copies the image, so the file can move away later. */

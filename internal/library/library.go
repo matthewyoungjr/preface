@@ -26,6 +26,7 @@ type Library struct {
 	// importing lets one conversion run at a time, so two copies of a file cannot both be new.
 	importing sync.Mutex
 	pending   pendingPosition
+	draft     draft
 	pdf       *pdf.Engine
 	drawer    pageDrawer
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { Highlight } from "../api/reader";
+  import { keepNote, type Highlight } from "../api/reader";
   import CopyButton from "./CopyButton.svelte";
   import { colors } from "./marks.svelte";
   import PlainButton from "./PlainButton.svelte";
@@ -9,7 +9,7 @@
   interface Props {
     anchor: DOMRect;
     text: string;
-    highlight: Pick<Highlight, "color" | "note"> | undefined;
+    highlight: Pick<Highlight, "id" | "color" | "note"> | undefined;
     /** True when the keyboard opened the pop-up. */
     takesFocus: boolean;
     onsave: (color: string, note: string) => void;
@@ -34,6 +34,13 @@
 
   export function save(color = highlight?.color ?? colors[0]) {
     onsave(color, note.trim());
+  }
+
+  /** A new highlight needs a colour first, so its note is not kept. */
+  function keep() {
+    if (highlight) {
+      keepNote(highlight.id, highlight.color, note.trim());
+    }
   }
 
   function handleKey(event: KeyboardEvent) {
@@ -70,6 +77,7 @@
     placeholder={highlight ? "Add a note" : "Add a note, then pick a colour"}
     bind:value={note}
     bind:this={field}
+    oninput={keep}
     onkeydown={handleKey}
   ></textarea>
 </Popup>

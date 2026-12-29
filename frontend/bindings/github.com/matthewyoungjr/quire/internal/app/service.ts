@@ -78,6 +78,14 @@ export function ImportBooks(paths: string[] | null): $CancellablePromise<library
     return $Call.ByID(1335990819, paths);
 }
 
+export function KeepDetails(bookID: string, details: store$0.Details): $CancellablePromise<void> {
+    return $Call.ByID(3901265511, bookID, details);
+}
+
+export function KeepNote(id: string, color: string, note: string): $CancellablePromise<void> {
+    return $Call.ByID(3316316991, id, color, note);
+}
+
 export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
     return $Call.ByID(1018610632);
 }

@@ -130,7 +130,8 @@ func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme 
 		// Run can end the process instead of returning.
 		OnShutdown: func() {
 			stopUpgrade()
-			if err := errors.Join(lib.SavePending(context.Background()), books.Close()); err != nil {
+			ctx := context.Background()
+			if err := errors.Join(lib.SaveDraft(ctx), lib.SavePending(ctx), books.Close()); err != nil {
 				log.Printf("close library: %v", err)
 			}
 		},

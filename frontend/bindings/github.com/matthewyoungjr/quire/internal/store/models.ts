@@ -13,6 +13,17 @@ export interface BookSummary {
     "title": string;
     "author": string;
     "hasCover": boolean;
+    "status": Status;
+
+    /**
+     * OpenedAt is empty for a book that was never opened.
+     */
+    "openedAt": string;
+
+    /**
+     * Collections are the ids of the collections with this book.
+     */
+    "collections": string[] | null;
 
     /**
      * Started is true when the book has a saved position. The fields below need one.
@@ -37,6 +48,14 @@ export interface Bookmark {
      * Quote is the text at the position. It finds the place again after a new conversion.
      */
     "quote": string;
+}
+
+/**
+ * Collection is a named group of books. A book can be in several.
+ */
+export interface Collection {
+    "id": string;
+    "name": string;
 }
 
 /**
@@ -109,4 +128,29 @@ export interface Settings {
      */
     "hideControls": boolean;
     "showMinutesLeft": boolean;
+
+    /**
+     * LibraryView is "covers" or "list".
+     */
+    "libraryView": string;
+
+    /**
+     * LibrarySort is the column that sorts the list: "title", "author", "collection", "progress" or "lastRead".
+     */
+    "librarySort": string;
+    "libraryDescending": boolean;
 }
+
+/**
+ * Status is where the reader is with a book.
+ */
+export enum Status {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    Unread = "unread",
+    Reading = "reading",
+    Finished = "finished",
+};

@@ -39,6 +39,7 @@ You do this once for each version that you download. The button stays for about 
 - **Search in a book.** It ignores accents and capital letters, and finds parts of words.
 - **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
 - **Pin a listing.** Keep the code beside the page while you read about it.
+- **A library in order.** Covers or a list that you can sort. Collections, and one place for what you are reading, have not started or have finished.
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
 - **Three themes.** Paper, Mist and Night, or match your Mac. One or two pages, two typefaces.
 
@@ -61,7 +62,7 @@ Your books, highlights and notes stay on your Mac. Quire has no account and make
 - Formulas in an EPUB can lose their shape. PDFs with many formulas open as printed pages.
 - Books that read from right to left turn their pages in the wrong direction.
 - A new highlight needs a mouse or a trackpad.
-- The library has no collections and no search over all books.
+- The library has no search over all books.
 - Quire does not update itself. Download a new version here.
 
 ## Project structure

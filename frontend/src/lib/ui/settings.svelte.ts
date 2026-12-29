@@ -17,6 +17,9 @@ const defaults: Settings = {
   openLastBook: false,
   hideControls: true,
   showMinutesLeft: true,
+  libraryView: "covers",
+  librarySort: "lastRead",
+  libraryDescending: true,
 };
 
 /** The settings of the whole app. Change them only with changeSettings. */
@@ -40,8 +43,10 @@ export function changeSettings(change: Partial<Settings>): void {
   saving = saving.then(() => saveSettings(next)).catch((error) => console.error("save settings", error));
 }
 
+/** The view and the order of the library are not on the Settings screen, so they stay. */
 export function resetSettings(): void {
-  changeSettings(defaults);
+  const { libraryView, librarySort, libraryDescending } = settings;
+  changeSettings({ ...defaults, libraryView, librarySort, libraryDescending });
 }
 
 export function changeTextSize(step: number): void {

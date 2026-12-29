@@ -1,6 +1,7 @@
 package store
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
@@ -94,11 +95,11 @@ func TestListBooks(t *testing.T) {
 		}
 	}
 	books := checkOrder(t, s, "b", "c")
-	want := BookSummary{ID: "b", Title: "Walden", HasCover: true, Started: true, Percent: 80, Quote: "o", Chapter: "Two"}
-	if books[0] != want {
+	want := BookSummary{ID: "b", Title: "Walden", HasCover: true, Status: Unread, OpenedAt: "2026-01-01T00:00:00Z", Collections: []string{}, Started: true, Percent: 80, Quote: "o", Chapter: "Two"}
+	if !reflect.DeepEqual(books[0], want) {
 		t.Errorf("got %+v, want %+v", books[0], want)
 	}
-	if books[1] != (BookSummary{ID: "c", Title: "Emma"}) {
+	if !reflect.DeepEqual(books[1], BookSummary{ID: "c", Title: "Emma", Status: Unread, Collections: []string{}}) {
 		t.Errorf("got %+v", books[1])
 	}
 }

@@ -73,7 +73,7 @@ func run(ctx context.Context) error {
 	}
 	books, err := store.Open(ctx, filepath.Join(dataDir, libraryFile))
 	if err != nil {
-		return err
+		return errors.Join(err, showProblem(err))
 	}
 	lib, err := library.New(books, dataDir, cacheDir)
 	if err != nil {

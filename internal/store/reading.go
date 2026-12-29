@@ -164,8 +164,11 @@ func (s *Store) MarkTold(ctx context.Context, bookID string) error {
 	return nil
 }
 
+// MarkOpened also starts an unread book. A finished one stays finished.
 func (s *Store) MarkOpened(ctx context.Context, bookID string, at time.Time) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE books SET opened_at = ? WHERE id = ?", timestamp(at), bookID)
+	_, err := s.db.ExecContext(ctx, `
+		UPDATE books SET opened_at = ?, status = CASE status WHEN 'unread' THEN 'reading' ELSE status END
+		WHERE id = ?`, timestamp(at), bookID)
 	if err != nil {
 		return fmt.Errorf("mark book as opened: %w", err)
 	}

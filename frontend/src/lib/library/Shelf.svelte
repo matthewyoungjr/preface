@@ -1,21 +1,31 @@
 <script lang="ts">
   import type { BookSummary } from "../api/library";
-  import BookGrid from "./BookGrid.svelte";
-  import CurrentBook from "./CurrentBook.svelte";
+  import { changeSettings, settings } from "../ui/settings.svelte";
+  import CoversView from "./CoversView.svelte";
+  import { library } from "./library.svelte";
+  import ListView from "./ListView.svelte";
   import RemoveBook from "./RemoveBook.svelte";
+  import { groups } from "./shelf";
 
-  let { books, onopen }: { books: BookSummary[]; onopen: (id: string) => void } = $props();
-  let removing = $state<BookSummary>();
+  let { onopen }: { onopen: (id: string) => void } = $props();
+  let removing = $state.raw<BookSummary>();
+
+  const remove = (book: BookSummary) => (removing = book);
+
+  /** The covers have no collections to choose from. */
+  function showCovers() {
+    if (!groups.some(({ id }) => id === library.group)) {
+      library.group = "all";
+    }
+    changeSettings({ libraryView: "covers" });
+  }
 </script>
 
-<CurrentBook book={books[0]} onopen={() => onopen(books[0].id)} />
-<div><BookGrid {books} onopen={(book) => onopen(book.id)} onremove={(book) => (removing = book)} /></div>
+{#if settings.libraryView === "list"}
+  <ListView {onopen} onremove={remove} oncovers={showCovers} />
+{:else}
+  <CoversView {onopen} onremove={remove} onlist={() => changeSettings({ libraryView: "list" })} />
+{/if}
 {#if removing}
   <RemoveBook book={removing} onclose={() => (removing = undefined)} />
 {/if}
-
-<style>
-  div {
-    margin-top: 64px;
-  }
-</style>

@@ -28,16 +28,23 @@ type Settings struct {
 	// HideControls fades the toolbar when a page turns.
 	HideControls    bool `json:"hideControls"`
 	ShowMinutesLeft bool `json:"showMinutesLeft"`
+	// LibraryView is "covers" or "list".
+	LibraryView string `json:"libraryView"`
+	// LibrarySort is the column that sorts the list: "title", "author", "collection", "progress" or "lastRead".
+	LibrarySort       string `json:"librarySort"`
+	LibraryDescending bool   `json:"libraryDescending"`
 }
 
 func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	var settings Settings
 	err := s.db.QueryRowContext(ctx, `
 		SELECT theme, text_size, typeface, spacing, pages, long_lines, line_numbers, reading_ruler,
-			color_code, open_last_book, hide_controls, show_minutes_left
+			color_code, open_last_book, hide_controls, show_minutes_left,
+			library_view, library_sort, library_descending
 		FROM settings`).
 		Scan(&settings.Theme, &settings.TextSize, &settings.Typeface, &settings.Spacing, &settings.Pages, &settings.LongLines, &settings.LineNumbers, &settings.ReadingRuler,
-			&settings.ColorCode, &settings.OpenLastBook, &settings.HideControls, &settings.ShowMinutesLeft)
+			&settings.ColorCode, &settings.OpenLastBook, &settings.HideControls, &settings.ShowMinutesLeft,
+			&settings.LibraryView, &settings.LibrarySort, &settings.LibraryDescending)
 	if err != nil {
 		return Settings{}, fmt.Errorf("load settings: %w", err)
 	}
@@ -47,9 +54,11 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 func (s *Store) SaveSettings(ctx context.Context, settings Settings) error {
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE settings SET theme = ?, text_size = ?, typeface = ?, spacing = ?, pages = ?, long_lines = ?, line_numbers = ?, reading_ruler = ?,
-			color_code = ?, open_last_book = ?, hide_controls = ?, show_minutes_left = ?`,
+			color_code = ?, open_last_book = ?, hide_controls = ?, show_minutes_left = ?,
+			library_view = ?, library_sort = ?, library_descending = ?`,
 		settings.Theme, settings.TextSize, settings.Typeface, settings.Spacing, settings.Pages, settings.LongLines, settings.LineNumbers, settings.ReadingRuler,
-		settings.ColorCode, settings.OpenLastBook, settings.HideControls, settings.ShowMinutesLeft)
+		settings.ColorCode, settings.OpenLastBook, settings.HideControls, settings.ShowMinutesLeft,
+		settings.LibraryView, settings.LibrarySort, settings.LibraryDescending)
 	if err != nil {
 		return fmt.Errorf("save settings: %w", err)
 	}

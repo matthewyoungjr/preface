@@ -75,11 +75,21 @@ func TestOpenTwiceKeepsData(t *testing.T) {
 }
 
 func TestMigrationsGoDownAndUp(t *testing.T) {
-	db, err := sql.Open("sqlite", dataSource(filepath.Join(t.TempDir(), "library.db")))
+	migrator := openMigrator(t, filepath.Join(t.TempDir(), "library.db"))
+	for _, step := range []func() error{migrator.Up, migrator.Down, migrator.Up} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func openMigrator(t *testing.T, path string) *migrate.Migrate {
+	t.Helper()
+	db, err := sql.Open("sqlite", dataSource(path))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { db.Close() })
 	target, err := sqlite.WithInstance(db, &sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
@@ -92,9 +102,5 @@ func TestMigrationsGoDownAndUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, step := range []func() error{migrator.Up, migrator.Down, migrator.Up} {
-		if err := step(); err != nil {
-			t.Fatal(err)
-		}
-	}
+	return migrator
 }

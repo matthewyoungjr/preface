@@ -46,6 +46,30 @@ func (s *Service) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
 	return s.library.ListBooks(ctx)
 }
 
+func (s *Service) SetStatus(ctx context.Context, bookID string, status store.Status) error {
+	return s.library.SetStatus(ctx, bookID, status)
+}
+
+func (s *Service) ListCollections(ctx context.Context) ([]store.Collection, error) {
+	return s.library.Collections(ctx)
+}
+
+func (s *Service) AddCollection(ctx context.Context, name string) error {
+	return s.library.AddCollection(ctx, name)
+}
+
+func (s *Service) RenameCollection(ctx context.Context, id, name string) error {
+	return s.library.RenameCollection(ctx, id, name)
+}
+
+func (s *Service) RemoveCollection(ctx context.Context, id string) error {
+	return s.library.RemoveCollection(ctx, id)
+}
+
+func (s *Service) PutInCollection(ctx context.Context, collectionID, bookID string, isIn bool) error {
+	return s.library.PutInCollection(ctx, collectionID, bookID, isIn)
+}
+
 func (s *Service) RemoveBook(ctx context.Context, bookID string, withHighlights bool) error {
 	return s.library.RemoveBook(ctx, bookID, withHighlights)
 }

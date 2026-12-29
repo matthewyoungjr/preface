@@ -1,16 +1,16 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { chooseImage, getBookInfo, keepDetails, type BookInfo, type BookSummary, type Details, type Status } from "../api/library";
+  import { chooseImage, getBookInfo, keepDetails, type BookInfo, type BookSummary, type Details } from "../api/library";
   import Button from "../ui/Button.svelte";
   import Icon from "../ui/Icon.svelte";
-  import BookCover from "./BookCover.svelte";
+  import BookProgress from "./BookProgress.svelte";
   import CollectionChoice from "./CollectionChoice.svelte";
+  import CoverChoice from "./CoverChoice.svelte";
   import DetailField from "./DetailField.svelte";
   import LanguageChoice from "./LanguageChoice.svelte";
   import { library } from "./library.svelte";
   import Rating from "./Rating.svelte";
   import RemoveBook from "./RemoveBook.svelte";
-  import { marksFor, percentRead, progressText, timeLeftText } from "./shelf";
 
   interface Props {
     id: string;
@@ -104,26 +104,11 @@
 <div class="back"><Button onclick={onclose}><Icon name="back" />Library</Button></div>
 {#if book}
   <div class="columns">
-    <div class="cover">
-      <BookCover {book} />
-      <div class="cover-actions">
-        <Button onclick={changeCover}>Change cover</Button>
-        {#if info?.hasOwnCover}
-          <Button onclick={useOriginalCover}>Use original cover</Button>
-        {/if}
-      </div>
-    </div>
+    <CoverChoice {book} isOwn={info?.hasOwnCover ?? false} onchoose={changeCover} onreset={useOriginalCover} />
     <div class="details">
       <h1>{book.title}</h1>
       <p class="author">{book.author}</p>
-      <div class="bar"><div style:width="{percentRead(book)}%"></div></div>
-      <div class="progress">
-        <span>{progressText(book)}{book.status === "reading" ? " read" : ""}</span>
-        {#each marksFor(book.status) as { status, name } (status)}
-          <Button onclick={() => tryTo(library.setStatus(id, status as Status))}>{name}</Button>
-        {/each}
-        <span class="time-left">{timeLeftText(book, info?.charCount ?? 0)}</span>
-      </div>
+      <BookProgress {book} charCount={info?.charCount ?? 0} onmark={(status) => tryTo(library.setStatus(id, status))} />
       {#if info}
         <div class="fields">
           <DetailField
@@ -183,17 +168,6 @@
     gap: 72px;
   }
 
-  .cover {
-    flex: none;
-    width: 260px;
-  }
-
-  .cover-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin-top: 20px;
-  }
 
   .details {
     display: grid;
@@ -214,31 +188,6 @@
     color: var(--secondary-text);
   }
 
-  .bar {
-    height: 3px;
-    border-radius: 2px;
-    background: var(--line);
-  }
-
-  .bar div {
-    height: 100%;
-    border-radius: 2px;
-    background: var(--accent);
-  }
-
-  .progress {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 20px;
-    margin-top: -20px;
-    color: var(--secondary-text);
-    font-size: 13px;
-  }
-
-  .time-left {
-    margin-left: auto;
-  }
 
   .fields {
     display: grid;
@@ -262,9 +211,6 @@
       gap: 32px;
     }
 
-    .cover {
-      width: 160px;
-    }
 
     .fields {
       grid-template-columns: 1fr;

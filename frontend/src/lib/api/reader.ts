@@ -10,7 +10,6 @@ import { inTurn } from "./turns";
 export { Layout };
 export type { Bookmark, Highlight, Match, OpenedBook, OpenedEntry, PageBlock, Word };
 
-/** Remembers the layout for this book. */
 export function saveLayout(bookId: string, layout: string): Promise<void> {
   return Service.SetLayout(bookId, layout as Layout);
 }

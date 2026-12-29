@@ -44,7 +44,8 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 			color_code, open_last_book, hide_controls, show_minutes_left,
 			library_view, library_sort, library_descending, highlight_color
 		FROM settings`).
-		Scan(&settings.Theme, &settings.TextSize, &settings.Typeface, &settings.Spacing, &settings.Pages, &settings.LongLines, &settings.LineNumbers, &settings.ReadingRuler,
+		Scan(&settings.Theme, &settings.TextSize, &settings.Typeface, &settings.Spacing,
+			&settings.Pages, &settings.LongLines, &settings.LineNumbers, &settings.ReadingRuler,
 			&settings.ColorCode, &settings.OpenLastBook, &settings.HideControls, &settings.ShowMinutesLeft,
 			&settings.LibraryView, &settings.LibrarySort, &settings.LibraryDescending, &settings.HighlightColor)
 	if err != nil {
@@ -58,7 +59,8 @@ func (s *Store) SaveSettings(ctx context.Context, settings Settings) error {
 		UPDATE settings SET theme = ?, text_size = ?, typeface = ?, spacing = ?, pages = ?, long_lines = ?, line_numbers = ?, reading_ruler = ?,
 			color_code = ?, open_last_book = ?, hide_controls = ?, show_minutes_left = ?,
 			library_view = ?, library_sort = ?, library_descending = ?, highlight_color = ?`,
-		settings.Theme, settings.TextSize, settings.Typeface, settings.Spacing, settings.Pages, settings.LongLines, settings.LineNumbers, settings.ReadingRuler,
+		settings.Theme, settings.TextSize, settings.Typeface, settings.Spacing,
+		settings.Pages, settings.LongLines, settings.LineNumbers, settings.ReadingRuler,
 		settings.ColorCode, settings.OpenLastBook, settings.HideControls, settings.ShowMinutesLeft,
 		settings.LibraryView, settings.LibrarySort, settings.LibraryDescending, settings.HighlightColor)
 	if err != nil {

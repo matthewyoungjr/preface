@@ -85,7 +85,11 @@ func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, versi
 	if err := l.movePlaces(ctx, &next); err != nil {
 		return err
 	}
-	images := imageSwap{current: filepath.Join(l.dataDir, folder, "images"), next: filepath.Join(workDir, "images"), old: filepath.Join(workDir, "old")}
+	images := imageSwap{
+		current: filepath.Join(l.dataDir, folder, "images"),
+		next:    filepath.Join(workDir, "images"),
+		old:     filepath.Join(workDir, "old"),
+	}
 	if err := l.store.ReplaceContent(ctx, next, images.do); err != nil {
 		return errors.Join(err, images.undo())
 	}

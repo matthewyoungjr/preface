@@ -52,7 +52,13 @@
 
 <aside aria-label="Search">
   <div class="field">
-    <SearchField label="Search in this book" bind:value={search.query} bind:this={field} onsearch={() => void search.run()} onkeydown={handleKey} />
+    <SearchField
+      label="Search in this book"
+      bind:value={search.query}
+      bind:this={field}
+      onsearch={() => void search.run()}
+      onkeydown={handleKey}
+    />
   </div>
   <p aria-live="polite">{summary}</p>
   <ul>

@@ -182,7 +182,6 @@ func (s *Service) SpaceUsed() (int64, error) {
 	return s.library.SpaceUsed()
 }
 
-// ShowLibraryFolder opens the folder of the library in the file manager.
 func (s *Service) ShowLibraryFolder() error {
 	if err := s.desktop.OpenFolder(s.library.Folder()); err != nil {
 		return fmt.Errorf("show library folder: %w", err)

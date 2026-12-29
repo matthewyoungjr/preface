@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { getNote, keepNote, Layout, openLink, saveLayout, type Highlight, type Match, type OpenedBook, type PageBlock } from "../api/reader";
+  import { getNote, keepNote, Layout, openLink, saveLayout } from "../api/reader";
+  import type { Highlight, Match, OpenedBook, PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
   import { isLargerWithoutShift } from "../ui/macos";

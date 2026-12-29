@@ -13,4 +13,14 @@
   }
 </script>
 
-<input class="text-box" type="text" aria-label={label} placeholder={label} autocomplete="off" spellcheck="false" bind:value bind:this={field} {...rest} />
+<input
+  class="text-box"
+  type="text"
+  aria-label={label}
+  placeholder={label}
+  autocomplete="off"
+  spellcheck="false"
+  bind:value
+  bind:this={field}
+  {...rest}
+/>

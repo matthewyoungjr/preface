@@ -4,7 +4,7 @@ export interface Entry {
 }
 
 /** A part of the footer line. Both numbers count characters. */
-export interface Chapter {
+interface Chapter {
   start: number;
   length: number;
 }
@@ -44,7 +44,11 @@ export function sectionIndex(book: { sections: { id: string }[] | null }, id: st
 }
 
 /** Returns the title of the contents entry that a place belongs to. Section is an index. */
-export function chapterTitle(contents: (Entry & { section: number; block: number; title: string })[], section: number, block: number): string {
+export function chapterTitle(
+  contents: (Entry & { section: number; block: number; title: string })[],
+  section: number,
+  block: number,
+): string {
   const entry = contents.findLast((entry) => entry.section < section || (entry.section === section && entry.block <= block));
   return entry?.title ?? "";
 }

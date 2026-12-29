@@ -1,11 +1,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Highlight } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
+  import Popup from "../ui/Popup.svelte";
   import { changeSettings, settings } from "../ui/settings.svelte";
   import CopyButton from "./CopyButton.svelte";
   import { colors } from "./marks.svelte";
-  import PlainButton from "./PlainButton.svelte";
-  import Popup from "./Popup.svelte";
 
   interface Props {
     anchor: DOMRect;

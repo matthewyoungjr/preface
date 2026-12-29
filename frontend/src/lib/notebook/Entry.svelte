@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { NotebookEntry } from "../api/notebook";
-  import PlainButton from "../reader/PlainButton.svelte";
+  import PlainButton from "../ui/PlainButton.svelte";
 
   interface Props {
     entry: NotebookEntry;

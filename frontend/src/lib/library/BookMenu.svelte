@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { BookSummary, Status } from "../api/library";
-  import Popup from "../reader/Popup.svelte";
   import { notSaved } from "../ui/messages";
+  import Popup from "../ui/Popup.svelte";
   import CollectionChoice from "./CollectionChoice.svelte";
   import { library } from "./library.svelte";
   import { marksFor } from "./shelf";

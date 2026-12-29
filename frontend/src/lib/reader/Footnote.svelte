@@ -1,7 +1,7 @@
 <script lang="ts">
+  import PlainButton from "../ui/PlainButton.svelte";
+  import Popup from "../ui/Popup.svelte";
   import Links from "./Links.svelte";
-  import PlainButton from "./PlainButton.svelte";
-  import Popup from "./Popup.svelte";
 
   interface Props {
     html: string;

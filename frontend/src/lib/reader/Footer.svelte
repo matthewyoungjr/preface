@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Layout } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
   import { settings } from "../ui/settings.svelte";
   import { chapterAt, findChapters, minutesLeft, shareRead } from "./chapters";
-  import PlainButton from "./PlainButton.svelte";
   import type { Reading } from "./reading.svelte";
 
   let { reading }: { reading: Reading } = $props();

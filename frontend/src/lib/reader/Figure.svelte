@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PageBlock } from "../api/reader";
-  import PlainButton from "./PlainButton.svelte";
+  import PlainButton from "../ui/PlainButton.svelte";
 
   let { block, onenlarge }: { block: PageBlock; onenlarge: () => void } = $props();
 </script>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PageBlock } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
   import CopyButton from "./CopyButton.svelte";
-  import PlainButton from "./PlainButton.svelte";
 
   let { block, canCopy, onclose }: { block: PageBlock; canCopy: boolean; onclose: () => void } = $props();
 

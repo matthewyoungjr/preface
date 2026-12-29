@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Bookmark, Highlight, OpenedBook } from "../api/reader";
+  import PlainButton from "../ui/PlainButton.svelte";
   import { chapterTitle, sectionIndex } from "./chapters";
   import type { Marks } from "./marks.svelte";
-  import PlainButton from "./PlainButton.svelte";
   import { comparePlaces } from "./span";
 
   interface Props {

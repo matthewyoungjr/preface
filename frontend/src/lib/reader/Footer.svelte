@@ -2,11 +2,13 @@
   import { Layout } from "../api/reader";
   import { settings } from "../ui/settings.svelte";
   import { chapterAt, findChapters, minutesLeft, shareRead } from "./chapters";
+  import PlainButton from "./PlainButton.svelte";
   import type { Reading } from "./reading.svelte";
 
   let { reading }: { reading: Reading } = $props();
 
   const book = $derived(reading.book);
+  const wayBack = $derived(reading.wayBack);
   const chapters = $derived(findChapters(book.contents ?? [], book.charCount));
   const chapter = $derived(chapterAt(chapters, reading.character));
 
@@ -35,6 +37,11 @@
 <footer>
   <div class="text">
     <p>{[book.title, book.author].filter(Boolean).join(", ")}</p>
+    {#if wayBack}
+      <span class="back">
+        <PlainButton onclick={() => void reading.goTo(wayBack.section, wayBack.place)}>Back to page</PlainButton>
+      </span>
+    {/if}
     <p class="numbers">
       {[pageNumbers, timeLeft].filter(Boolean).join(", ")}
     </p>
@@ -66,6 +73,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .back {
+    flex: none;
+    color: var(--accent);
+    animation: fade-in var(--soft);
   }
 
   .numbers {

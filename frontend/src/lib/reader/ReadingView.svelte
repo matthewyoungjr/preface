@@ -12,10 +12,12 @@
   import Footer from "./Footer.svelte";
   import Footnote from "./Footnote.svelte";
   import HighlightPopup from "./HighlightPopup.svelte";
+  import Links from "./Links.svelte";
   import MarkedText, { type Picked } from "./MarkedText.svelte";
   import { Marks } from "./marks.svelte";
   import Notes from "./Notes.svelte";
   import Notice from "./Notice.svelte";
+  import PinnedListing from "./PinnedListing.svelte";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
   import { Ruler } from "./ruler.svelte";
@@ -34,6 +36,9 @@
 
   let { book, highlightId, active, onclose }: Props = $props();
 
+  // Beside a panel, the text of a narrower page gets too thin.
+  const panelBelow = 900;
+
   const reading = new Reading(untrack(() => book));
   const ruler = new Ruler(reading);
   const marks = new Marks(untrack(() => book));
@@ -45,6 +50,9 @@
   let layout = $state(untrack(() => book.layout));
   let notice = $state(untrack(() => book.notice));
   let enlarged = $state.raw<PageBlock>();
+  let pinned = $state.raw<{ sectionId: string; block: PageBlock }>();
+  /** The width of the page and the pinned listing together. */
+  let width = $state(0);
   // Only one pop-up is open at a time. The focus goes back to the element that opened it.
   let footnote = $state.raw<{ html: string; anchor: DOMRect }>();
   let picked = $state.raw<Picked>();
@@ -60,6 +68,7 @@
   const highlights = $derived(marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
   const found = $derived(search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
+  const pinnedHere = $derived(pinned?.sectionId === reading.sectionId ? pinned.block.number : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
   // The menu in Go has the same names.
@@ -224,9 +233,21 @@
     void reading.goTo(sectionIndex(book, sectionId), { block, offset });
   }
 
+  function togglePin(block: PageBlock) {
+    pinned = block.number === pinnedHere ? undefined : { sectionId: reading.sectionId, block };
+  }
+
+  function showPinned() {
+    const { sectionId, block } = pinned!;
+    void reading.visit(sectionIndex(book, sectionId), { block: block.number, offset: 0 });
+  }
+
   function changeLayout(next: string) {
     reading.clearPages();
     layout = next as Layout;
+    if (layout === Layout.PrintedLayout) {
+      pinned = undefined;
+    }
     notice = "";
     saveLayout(book.id, layout).catch((error) => console.error("save layout", error));
   }
@@ -342,36 +363,61 @@
     {:else if panel === "search"}
       <SearchPanel bind:this={searchPanel} {book} {search} ongo={goToMatch} />
     {/if}
-    <main>
-      <button type="button" class="previous" aria-label="Previous page" onclick={() => turn(-1)}>
-        <Icon name="back" />
-      </button>
-      {#if reading.failed}
-        <p role="alert">This chapter couldn't be loaded. Go back to the library and open the book again.</p>
-      {:else}
-        <MarkedText
-          {highlights}
-          {found}
-          currentMatch={search.current}
-          picked={picked?.span}
-          wanted={wantedHere}
-          version={[reading.blocks, reading.pages, pageTexts]}
-          onpick={openHighlight}
-        >
-          {#if layout === Layout.PrintedLayout}
-            <PrintedPages {reading} sizes={book.pages ?? []} ontext={() => pageTexts++} />
-          {:else}
-            <BookText {reading} {ruler} language={book.language} onlink={followLink} onnote={openNote} onenlarge={(block) => (enlarged = block)} />
-          {/if}
-        </MarkedText>
+    <div class={["pages", { stacked: width < panelBelow }]} bind:clientWidth={width}>
+      <main>
+        <button type="button" class="previous" aria-label="Previous page" onclick={() => turn(-1)}>
+          <Icon name="back" />
+        </button>
+        {#if reading.failed}
+          <p role="alert">This chapter couldn't be loaded. Go back to the library and open the book again.</p>
+        {:else}
+          <MarkedText
+            {highlights}
+            {found}
+            currentMatch={search.current}
+            picked={picked?.span}
+            wanted={wantedHere}
+            version={[reading.blocks, reading.pages, pageTexts]}
+            onpick={openHighlight}
+          >
+            {#if layout === Layout.PrintedLayout}
+              <PrintedPages {reading} sizes={book.pages ?? []} ontext={() => pageTexts++} />
+            {:else}
+              <BookText
+                {reading}
+                {ruler}
+                language={book.language}
+                wantedPages={pinned ? 1 : settings.pages}
+                pinned={pinnedHere}
+                onlink={followLink}
+                onnote={openNote}
+                onpin={togglePin}
+                onenlarge={(block) => (enlarged = block)}
+              />
+            {/if}
+          </MarkedText>
+        {/if}
+        {#if notice}
+          <Notice text={notice} />
+        {/if}
+        <button type="button" class="next" aria-label="Next page" onclick={() => turn(1)}>
+          <Icon name="forward" />
+        </button>
+      </main>
+      {#if pinned}
+        {#key pinned}
+          <Links onlink={followLink} onnote={openNote}>
+            <PinnedListing
+              block={pinned.block}
+              canCopy={book.canCopy}
+              below={width < panelBelow}
+              onshow={showPinned}
+              onunpin={() => (pinned = undefined)}
+            />
+          </Links>
+        {/key}
       {/if}
-      {#if notice}
-        <Notice text={notice} />
-      {/if}
-      <button type="button" class="next" aria-label="Next page" onclick={() => turn(1)}>
-        <Icon name="forward" />
-      </button>
-    </main>
+    </div>
   </div>
   <Footer {reading} />
 </div>
@@ -407,10 +453,21 @@
     min-height: 0;
   }
 
+  .pages {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stacked {
+    flex-direction: column;
+  }
+
   main {
     position: relative;
     flex: 1;
     min-width: 0;
+    min-height: 0;
     padding: 20px 80px;
   }
 

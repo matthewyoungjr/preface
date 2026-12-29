@@ -38,6 +38,7 @@ You do this once for each version that you download. The button stays for about 
 - **Export to Markdown.** One file for each book, with chapters and notes in reading order. Code stays code.
 - **Search in a book.** It ignores accents and capital letters, and finds parts of words.
 - **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
+- **Pin a listing.** Keep the code beside the page while you read about it.
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
 - **Three themes.** Paper, Mist and Night, or match your Mac. One or two pages, two typefaces.
 

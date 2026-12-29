@@ -211,7 +211,7 @@
   font: inherit;
 }
 
-[data-long-lines="wrap"] .book-text pre {
+[data-long-lines="wrap"] :is(.book-text, .pinned) pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -221,12 +221,12 @@ pre .line {
   display: block;
 }
 
-:is([data-line-numbers="on"] .book-text, .enlarged) .line {
+:is([data-line-numbers="on"] .book-text, .numbered) .line {
   padding-left: 2.6em;
   counter-increment: line;
 }
 
-:is([data-line-numbers="on"] .book-text, .enlarged) .line::before {
+:is([data-line-numbers="on"] .book-text, .numbered) .line::before {
   content: counter(line) / "";
   display: inline-block;
   min-width: 2.6em;
@@ -234,7 +234,7 @@ pre .line {
   color: var(--secondary-text);
 }
 
-:is(.book-text, .enlarged) pre {
+:is(.book-text, .numbered) pre {
   counter-reset: line;
 }
 

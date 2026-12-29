@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { BookSummary } from "../api/library";
   import Button from "../ui/Button.svelte";
   import BookGrid from "./BookGrid.svelte";
   import CurrentBook from "./CurrentBook.svelte";
@@ -8,11 +7,11 @@
 
   interface Props {
     onopen: (id: string) => void;
-    onremove: (book: BookSummary) => void;
+    ondetails: (id: string) => void;
     onlist: () => void;
   }
 
-  let { onopen, onremove, onlist }: Props = $props();
+  let { onopen, ondetails, onlist }: Props = $props();
 
   const current = $derived(library.books[0]);
   const group = $derived(groups.find(({ id }) => id === library.group) ?? groups[0]);
@@ -27,7 +26,7 @@
   <span class="view"><Button onclick={onlist}>View as list</Button></span>
 </div>
 {#if books.length > 0}
-  <BookGrid label={group.name} {books} onopen={(book) => onopen(book.id)} {onremove} />
+  <BookGrid label={group.name} {books} onopen={(book) => onopen(book.id)} ondetails={(book) => ondetails(book.id)} />
 {:else}
   <p>No books here yet.</p>
 {/if}

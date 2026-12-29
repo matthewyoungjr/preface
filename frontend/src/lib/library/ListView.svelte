@@ -13,11 +13,12 @@
 
   interface Props {
     onopen: (id: string) => void;
+    ondetails: (id: string) => void;
     onremove: (book: BookSummary) => void;
     oncovers: () => void;
   }
 
-  let { onopen, onremove, oncovers }: Props = $props();
+  let { onopen, ondetails, onremove, oncovers }: Props = $props();
 
   let menu = $state.raw<{ bookId: string; opener: HTMLElement }>();
   let dialog = $state<"rename" | "delete">();
@@ -63,7 +64,13 @@
 </div>
 {#if menu && menuBook}
   {#key menu}
-    <BookMenu book={menuBook} opener={menu.opener} onremove={() => remove(menuBook)} onclose={() => (menu = undefined)} />
+    <BookMenu
+      book={menuBook}
+      opener={menu.opener}
+      ondetails={() => ondetails(menuBook.id)}
+      onremove={() => remove(menuBook)}
+      onclose={() => (menu = undefined)}
+    />
   {/key}
 {/if}
 {#if dialog === "rename" && collection}

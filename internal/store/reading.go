@@ -19,7 +19,7 @@ var (
 // LoadText returns the book with all its text, but without HTML and images.
 func (s *Store) LoadText(ctx context.Context, bookID string) (book.Book, error) {
 	var b book.Book
-	err := s.db.QueryRowContext(ctx, "SELECT title, author, language, printed_reason FROM books WHERE id = ?", bookID).
+	err := s.db.QueryRowContext(ctx, "SELECT title, author, coalesce(nullif(own_language, ''), language), printed_reason FROM books WHERE id = ?", bookID).
 		Scan(&b.Title, &b.Author, &b.Language, &b.Printed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return book.Book{}, ErrNoBook

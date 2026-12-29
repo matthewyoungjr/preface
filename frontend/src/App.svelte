@@ -3,6 +3,7 @@
   import { chooseFiles, onFilesDropped, onImportProgress } from "./lib/api/library";
   import { onMenuAction } from "./lib/api/menu";
   import AddBooks from "./lib/library/AddBooks.svelte";
+  import BookDetails from "./lib/library/BookDetails.svelte";
   import FirstRun from "./lib/library/FirstRun.svelte";
   import { imports } from "./lib/library/imports.svelte";
   import { library } from "./lib/library/library.svelte";
@@ -14,12 +15,16 @@
   import { settings } from "./lib/ui/settings.svelte";
   import TopBar from "./lib/ui/TopBar.svelte";
 
-  let screen = $state<"library" | "add-books" | "notebook" | "reader">("library");
+  let screen = $state<"library" | "add-books" | "details" | "notebook" | "reader">("library");
   let openBookId = $state("");
+  let detailsId = $state("");
   let openHighlightId = $state<string>();
   // Settings covers the screen. The screen stays in place below it, on the same page.
   let showsSettings = $state(false);
   let settingsOpener: Element | null = null;
+
+  // The part of the top bar that each screen belongs to.
+  const tabs = { library: "library", details: "library", notebook: "notebook", "add-books": undefined, reader: undefined } as const;
 
   const menuActions: Record<string, () => void> = {
     "add-books": () => void choose(),
@@ -43,6 +48,11 @@
     openBookId = id;
     openHighlightId = highlightId;
     show("reader");
+  }
+
+  function showDetails(id: string) {
+    detailsId = id;
+    show("details");
   }
 
   function goToLibrary() {
@@ -106,7 +116,7 @@
 
 {#snippet shell()}
   <TopBar
-    current={screen === "add-books" || screen === "reader" ? undefined : screen}
+    current={tabs[screen]}
     onlibrary={goToLibrary}
     onnotebook={() => show("notebook")}
     onsettings={openSettings}
@@ -128,8 +138,10 @@
       <div class="page"><AddBooks onchoose={choose} onopen={openBook} /></div>
     {:else if library.status === "failed"}
       <p role="alert">Your library couldn't be opened. Quit the app and open it again.</p>
+    {:else if screen === "details"}
+      <div class="page"><BookDetails id={detailsId} active={!showsSettings} onopen={openBook} onclose={goToLibrary} /></div>
     {:else if library.books.length > 0}
-      <div class="page"><Shelf onopen={openBook} /></div>
+      <div class="page"><Shelf onopen={openBook} ondetails={showDetails} /></div>
     {:else if library.status === "ready"}
       <div class="page"><FirstRun onchoose={choose} /></div>
     {/if}

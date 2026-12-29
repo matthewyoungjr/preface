@@ -1,10 +1,10 @@
 import { Dialogs, Events } from "@wailsio/runtime";
 import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
 import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
-import { Status, type BookSummary, type Collection } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import { Status, type BookInfo, type BookSummary, type Collection, type Details } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
 
 export { ImportStatus, Status };
-export type { BookSummary, Collection, ImportProgress, ImportResult };
+export type { BookInfo, BookSummary, Collection, Details, ImportProgress, ImportResult };
 
 export async function listBooks(): Promise<BookSummary[]> {
   return (await Service.ListBooks()) ?? [];
@@ -12,6 +12,33 @@ export async function listBooks(): Promise<BookSummary[]> {
 
 export function removeBook(id: string, withHighlights: boolean): Promise<void> {
   return Service.RemoveBook(id, withHighlights);
+}
+
+export function getBookInfo(bookId: string): Promise<BookInfo> {
+  return Service.BookInfo(bookId);
+}
+
+export function saveDetails(bookId: string, details: Details): Promise<void> {
+  return Service.SaveDetails(bookId, details);
+}
+
+/** Go copies the image, so the file can move away later. */
+export function setCover(bookId: string, path: string): Promise<void> {
+  return Service.SetCover(bookId, path);
+}
+
+/** Brings back the cover of the book itself. */
+export function removeCover(bookId: string): Promise<void> {
+  return Service.RemoveCover(bookId);
+}
+
+/** Returns nothing when the reader cancels. */
+export function chooseImage(): Promise<string> {
+  return Dialogs.OpenFile({
+    CanChooseFiles: true,
+    ButtonText: "Use as cover",
+    Filters: [{ DisplayName: "Images", Pattern: "*.png;*.jpg;*.jpeg" }],
+  });
 }
 
 /** Changes only what the library shows. The place, the highlights and the notes stay. */
@@ -63,8 +90,9 @@ export async function chooseFiles(): Promise<string[]> {
   return paths ?? [];
 }
 
-export function coverAddress(id: string): string {
-  return `/books/${encodeURIComponent(id)}/cover`;
+/** The name of the cover makes a new address when the cover changes, so the window does not show the old one. */
+export function coverAddress({ id, cover }: BookSummary): string {
+  return `/books/${encodeURIComponent(id)}/cover?name=${encodeURIComponent(cover)}`;
 }
 
 export function onImportProgress(handle: (progress: ImportProgress) => void): () => void {

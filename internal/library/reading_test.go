@@ -170,7 +170,7 @@ func TestSavePositionInPDF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if books[0].Percent != 40 || books[0].Chapter != "Chapter One" || !books[0].HasCover {
+	if books[0].Percent != 40 || books[0].Chapter != "Chapter One" || books[0].Cover == "" {
 		t.Errorf("book = %+v", books[0])
 	}
 	if opened, err := l.OpenBook(t.Context(), id); err != nil || opened.Position != place {

@@ -1,3 +1,5 @@
+import { minutesToRead } from "../reader/chapters.ts";
+
 /** What the library needs to know of a book to filter and sort it. */
 export interface ShelfBook {
   title: string;
@@ -9,6 +11,8 @@ export interface ShelfBook {
   /** The ids of its collections. */
   collections: string[] | null;
 }
+
+type Progress = Pick<ShelfBook, "status" | "percent">;
 
 interface NamedCollection {
   id: string;
@@ -29,6 +33,31 @@ export function booksIn<Book extends ShelfBook>(books: Book[], group: string): B
     return books;
   }
   return books.filter((book) => book.status === group || book.collections?.includes(group));
+}
+
+/** What the reader can mark a book as. */
+export function marksFor(status: string): { status: string; name: string }[] {
+  if (status !== "finished") {
+    return [{ status: "finished", name: "Mark as finished" }];
+  }
+  return [
+    { status: "unread", name: "Mark as unread" },
+    { status: "reading", name: "Mark as reading" },
+  ];
+}
+
+/** An unread book can keep a saved place, and a finished one is rarely saved at 100%. */
+export function percentRead({ status, percent }: Progress): number {
+  return { unread: 0, finished: 100 }[status] ?? percent;
+}
+
+/** How long the rest of a book takes. It is empty for a finished book and for one without text. */
+export function timeLeftText({ status, percent }: Progress, charCount: number): string {
+  if (status === "finished" || charCount === 0) {
+    return "";
+  }
+  const minutes = minutesToRead(charCount * (1 - percentRead({ status, percent }) / 100));
+  return minutes < 60 ? `About ${minutes} min left` : `About ${Math.round(minutes / 60)} h left`;
 }
 
 export function progressText({ status, percent }: ShelfBook): string {

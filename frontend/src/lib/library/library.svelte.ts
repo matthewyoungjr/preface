@@ -5,10 +5,14 @@ import {
   putInCollection,
   removeBook,
   removeCollection,
+  removeCover,
   renameCollection,
+  saveDetails,
+  setCover,
   setStatus,
   type BookSummary,
   type Collection,
+  type Details,
   type Status,
 } from "../api/library";
 
@@ -31,6 +35,15 @@ class Library {
 
   remove(id: string, withHighlights: boolean): Promise<void> {
     return this.#change(removeBook(id, withHighlights));
+  }
+
+  saveDetails(id: string, details: Details): Promise<void> {
+    return this.#change(saveDetails(id, details));
+  }
+
+  /** Without a path, the cover of the book itself comes back. */
+  setCover(id: string, path?: string): Promise<void> {
+    return this.#change(path ? setCover(id, path) : removeCover(id));
   }
 
   setStatus(id: string, status: Status): Promise<void> {

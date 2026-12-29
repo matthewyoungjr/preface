@@ -6,13 +6,35 @@
 import * as book$0 from "../book/models.js";
 
 /**
+ * BookInfo is what the details screen shows, next to the summary of the book.
+ */
+export interface BookInfo {
+    "details": Details;
+
+    /**
+     * Language is the one that the book itself gives. It can be empty.
+     */
+    "language": string;
+    "hasOwnCover": boolean;
+
+    /**
+     * CharCount is the length of the text, or 0 for a book of page images.
+     */
+    "charCount": number;
+}
+
+/**
  * BookSummary is one book in the library.
  */
 export interface BookSummary {
     "id": string;
     "title": string;
     "author": string;
-    "hasCover": boolean;
+
+    /**
+     * Cover is the name of the cover file. It changes when the cover does, and is empty for a book without one.
+     */
+    "cover": string;
     "status": Status;
 
     /**
@@ -56,6 +78,25 @@ export interface Bookmark {
 export interface Collection {
     "id": string;
     "name": string;
+}
+
+/**
+ * Details are what the reader can change about a book. The original file never changes.
+ */
+export interface Details {
+    "title": string;
+    "author": string;
+    "series": string;
+
+    /**
+     * Language is a language tag. It is empty when the reader keeps the language of the book.
+     */
+    "language": string;
+
+    /**
+     * Rating is from 1 to 5, or 0.
+     */
+    "rating": number;
 }
 
 /**

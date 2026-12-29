@@ -40,6 +40,7 @@ You do this once for each version that you download. The button stays for about 
 - **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
 - **Pin a listing.** Keep the code beside the page while you read about it.
 - **A library in order.** Covers or a list that you can sort. Collections, and one place for what you are reading, have not started or have finished.
+- **Your own details.** Change the title, author, series, language or cover of a book, and give it one to five stars. The original file stays as it is.
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
 - **Three themes.** Paper, Mist and Night, or match your Mac. One or two pages, two typefaces.
 

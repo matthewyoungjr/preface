@@ -42,6 +42,10 @@ export function AddHighlight(bookID: string, selected: book$0.Passage, color: st
     return $Call.ByID(905724123, bookID, selected, color, note);
 }
 
+export function BookInfo(bookID: string): $CancellablePromise<store$0.BookInfo> {
+    return $Call.ByID(1074409739, bookID);
+}
+
 export function ChangeHighlight(id: string, color: string, note: string): $CancellablePromise<void> {
     return $Call.ByID(747377634, id, color, note);
 }
@@ -123,12 +127,20 @@ export function RemoveCollection(id: string): $CancellablePromise<void> {
     return $Call.ByID(3547605382, id);
 }
 
+export function RemoveCover(bookID: string): $CancellablePromise<void> {
+    return $Call.ByID(2198277261, bookID);
+}
+
 export function RemoveHighlight(id: string): $CancellablePromise<void> {
     return $Call.ByID(2945967538, id);
 }
 
 export function RenameCollection(id: string, name: string): $CancellablePromise<void> {
     return $Call.ByID(4136996024, id, name);
+}
+
+export function SaveDetails(bookID: string, details: store$0.Details): $CancellablePromise<void> {
+    return $Call.ByID(1209784703, bookID, details);
 }
 
 /**
@@ -144,6 +156,10 @@ export function SaveSettings(settings: store$0.Settings): $CancellablePromise<vo
 
 export function Search(bookID: string, query: string): $CancellablePromise<library$0.SearchResult> {
     return $Call.ByID(4100947042, bookID, query);
+}
+
+export function SetCover(bookID: string, imagePath: string): $CancellablePromise<void> {
+    return $Call.ByID(1631010201, bookID, imagePath);
 }
 
 export function SetLayout(bookID: string, layout: library$0.Layout): $CancellablePromise<void> {

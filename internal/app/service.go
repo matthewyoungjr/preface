@@ -46,6 +46,22 @@ func (s *Service) ListBooks(ctx context.Context) ([]store.BookSummary, error) {
 	return s.library.ListBooks(ctx)
 }
 
+func (s *Service) BookInfo(ctx context.Context, bookID string) (store.BookInfo, error) {
+	return s.library.BookInfo(ctx, bookID)
+}
+
+func (s *Service) SaveDetails(ctx context.Context, bookID string, details store.Details) error {
+	return s.library.SaveDetails(ctx, bookID, details)
+}
+
+func (s *Service) SetCover(ctx context.Context, bookID, imagePath string) error {
+	return s.library.SetCover(ctx, bookID, imagePath)
+}
+
+func (s *Service) RemoveCover(ctx context.Context, bookID string) error {
+	return s.library.RemoveCover(ctx, bookID)
+}
+
 func (s *Service) SetStatus(ctx context.Context, bookID string, status store.Status) error {
 	return s.library.SetStatus(ctx, bookID, status)
 }

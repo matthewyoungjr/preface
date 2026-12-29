@@ -8,10 +8,10 @@
     label: string;
     books: BookSummary[];
     onopen: (book: BookSummary) => void;
-    onremove: (book: BookSummary) => void;
+    ondetails: (book: BookSummary) => void;
   }
 
-  let { label, books, onopen, onremove }: Props = $props();
+  let { label, books, onopen, ondetails }: Props = $props();
 </script>
 
 <ul aria-label={label}>
@@ -21,8 +21,8 @@
       <p class="author">{book.author}</p>
       <div class="status">
         <span>{progressText(book)}</span>
-        <span class="remove">
-          <Button look="danger-text" aria-label="Remove {book.title}" onclick={() => onremove(book)}>Remove</Button>
+        <span class="details">
+          <Button aria-label="Details of {book.title}" onclick={() => ondetails(book)}>Details</Button>
         </span>
       </div>
     </li>
@@ -67,13 +67,13 @@
     font-size: 13px;
   }
 
-  .remove {
+  .details {
     opacity: 0;
     transition: opacity var(--quick);
   }
 
-  li:hover .remove,
-  li:focus-within .remove {
+  li:hover .details,
+  li:focus-within .details {
     opacity: 1;
   }
 </style>

@@ -186,9 +186,6 @@ export function ShowBookMenu(state: $models.BookMenu): $CancellablePromise<void>
     return $Call.ByID(907422461, state);
 }
 
-/**
- * ShowLibraryFolder opens the folder of the library in the file manager.
- */
 export function ShowLibraryFolder(): $CancellablePromise<void> {
     return $Call.ByID(3925549738);
 }

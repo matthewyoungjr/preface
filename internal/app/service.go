@@ -98,12 +98,12 @@ func (s *Service) OpenBook(ctx context.Context, bookID string) (library.OpenedBo
 	return s.library.OpenBook(ctx, bookID)
 }
 
-func (s *Service) GetSection(ctx context.Context, sectionID string) (library.SectionContent, error) {
-	return s.library.GetSection(ctx, sectionID)
+func (s *Service) Section(ctx context.Context, sectionID string) (library.SectionContent, error) {
+	return s.library.Section(ctx, sectionID)
 }
 
-func (s *Service) GetNote(ctx context.Context, bookID, key string) (string, error) {
-	return s.library.GetNote(ctx, bookID, key)
+func (s *Service) Note(ctx context.Context, bookID, key string) (string, error) {
+	return s.library.Note(ctx, bookID, key)
 }
 
 // AddHighlight needs no quote. The library takes it from the stored text.
@@ -152,7 +152,7 @@ func (s *Service) Search(ctx context.Context, bookID, query string) (library.Sea
 	return s.library.Search(ctx, bookID, query)
 }
 
-func (s *Service) GetPageText(ctx context.Context, sectionID string, page int) ([]pdf.Word, error) {
+func (s *Service) PageText(ctx context.Context, sectionID string, page int) ([]pdf.Word, error) {
 	return s.library.PageText(ctx, sectionID, page)
 }
 
@@ -164,7 +164,7 @@ func (s *Service) SetLayout(ctx context.Context, bookID string, layout library.L
 	return s.library.SetLayout(ctx, bookID, layout)
 }
 
-func (s *Service) GetSettings(ctx context.Context) (store.Settings, error) {
+func (s *Service) Settings(ctx context.Context) (store.Settings, error) {
 	return s.library.Settings(ctx)
 }
 
@@ -191,12 +191,12 @@ func (s *Service) ShowLibraryFolder() error {
 }
 
 // SavePosition returns at once. The library saves a moment later and logs a failure.
-func (s *Service) SavePosition(_ context.Context, bookID string, place book.Position) {
+func (s *Service) SavePosition(bookID string, place book.Position) {
 	s.library.SavePosition(bookID, place)
 }
 
 // OpenLink opens a web address from a book in the default browser.
-func (s *Service) OpenLink(_ context.Context, address string) error {
+func (s *Service) OpenLink(address string) error {
 	link, err := url.Parse(address)
 	if err != nil {
 		return fmt.Errorf("read link: %w", err)

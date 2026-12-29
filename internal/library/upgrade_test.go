@@ -108,7 +108,7 @@ func TestReplaceUndoesTheImagesWhenTheStoreFails(t *testing.T) {
 	}
 	// A contents entry without a section cannot be stored.
 	broken := book.Book{Sections: []book.Section{{}}, Contents: []book.ContentsEntry{{Section: 4}}}
-	if err := l.replace(t.Context(), "old", workDir, 2, broken); err == nil {
+	if err := l.replaceBook(t.Context(), "old", workDir, 2, broken); err == nil {
 		t.Error("the broken book was stored")
 	}
 	if cover, err := os.ReadFile(filepath.Join(l.dataDir, "books/old/images/cover.png")); err != nil || string(cover) != "old" {
@@ -154,7 +154,7 @@ func (l *Library) convertBookOf(t *testing.T, id string) error {
 	if err != nil {
 		return err
 	}
-	return l.replace(t.Context(), id, workDir, source.Converter, content)
+	return l.replaceBook(t.Context(), id, workDir, source.Converter, content)
 }
 
 func TestLayouts(t *testing.T) {

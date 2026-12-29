@@ -58,22 +58,6 @@ export function ExportBook(bookID: string, path: string): $CancellablePromise<vo
     return $Call.ByID(3049793053, bookID, path);
 }
 
-export function GetNote(bookID: string, key: string): $CancellablePromise<string> {
-    return $Call.ByID(1434307618, bookID, key);
-}
-
-export function GetPageText(sectionID: string, page: number): $CancellablePromise<pdf$0.Word[] | null> {
-    return $Call.ByID(1925134198, sectionID, page);
-}
-
-export function GetSection(sectionID: string): $CancellablePromise<library$0.SectionContent> {
-    return $Call.ByID(3173214793, sectionID);
-}
-
-export function GetSettings(): $CancellablePromise<store$0.Settings> {
-    return $Call.ByID(1342392787);
-}
-
 export function ImportBooks(paths: string[] | null): $CancellablePromise<library$0.ImportResult[] | null> {
     return $Call.ByID(1335990819, paths);
 }
@@ -98,6 +82,10 @@ export function ListCollections(): $CancellablePromise<store$0.Collection[] | nu
     return $Call.ByID(1114739895);
 }
 
+export function Note(bookID: string, key: string): $CancellablePromise<string> {
+    return $Call.ByID(1099808822, bookID, key);
+}
+
 /**
  * Notebook returns the highlights of all books that match the query.
  */
@@ -114,6 +102,10 @@ export function OpenBook(bookID: string): $CancellablePromise<library$0.OpenedBo
  */
 export function OpenLink(address: string): $CancellablePromise<void> {
     return $Call.ByID(2463809450, address);
+}
+
+export function PageText(sectionID: string, page: number): $CancellablePromise<pdf$0.Word[] | null> {
+    return $Call.ByID(701379938, sectionID, page);
 }
 
 /**
@@ -170,6 +162,10 @@ export function Search(bookID: string, query: string): $CancellablePromise<libra
     return $Call.ByID(4100947042, bookID, query);
 }
 
+export function Section(sectionID: string): $CancellablePromise<library$0.SectionContent> {
+    return $Call.ByID(3442141925, sectionID);
+}
+
 export function SetCover(bookID: string, imagePath: string): $CancellablePromise<void> {
     return $Call.ByID(1631010201, bookID, imagePath);
 }
@@ -180,6 +176,10 @@ export function SetLayout(bookID: string, layout: library$0.Layout): $Cancellabl
 
 export function SetStatus(bookID: string, status: store$0.Status): $CancellablePromise<void> {
     return $Call.ByID(3908665812, bookID, status);
+}
+
+export function Settings(): $CancellablePromise<store$0.Settings> {
+    return $Call.ByID(4018497071);
 }
 
 export function ShowBookMenu(state: $models.BookMenu): $CancellablePromise<void> {

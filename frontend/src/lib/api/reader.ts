@@ -24,12 +24,12 @@ export function openBook(id: string): Promise<OpenedBook> {
 }
 
 export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
-  return (await Service.GetSection(sectionId)).blocks ?? [];
+  return (await Service.Section(sectionId)).blocks ?? [];
 }
 
 /** The HTML of a footnote. Go has cleaned it. */
 export function getNote(bookId: string, key: string): Promise<string> {
-  return Service.GetNote(bookId, key);
+  return Service.Note(bookId, key);
 }
 
 /** Go takes the quote from the stored text, and leaves out the spaces around it. */
@@ -72,7 +72,7 @@ export function searchBook(bookId: string, query: string): Promise<SearchResult>
 
 /** The words of a section on a printed page, with their places on it. */
 export async function getPageText(sectionId: string, page: number): Promise<Word[]> {
-  return (await Service.GetPageText(sectionId, page)) ?? [];
+  return (await Service.PageText(sectionId, page)) ?? [];
 }
 
 /** Go adds the quote from the stored text and saves a moment later. */

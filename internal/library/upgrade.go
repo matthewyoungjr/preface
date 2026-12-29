@@ -70,10 +70,10 @@ func (l *Library) convertAgain(ctx context.Context, bookID string, source store.
 	if err != nil {
 		return err
 	}
-	return l.replace(ctx, bookID, workDir, versions[format], content)
+	return l.replaceBook(ctx, bookID, workDir, versions[format], content)
 }
 
-func (l *Library) replace(ctx context.Context, bookID, workDir string, version int, content book.Book) error {
+func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, version int, content book.Book) error {
 	for i := range content.Sections {
 		content.Sections[i].ID = store.SectionID(bookID, i)
 	}

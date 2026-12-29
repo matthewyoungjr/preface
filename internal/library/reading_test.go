@@ -60,7 +60,7 @@ func TestOpenBook(t *testing.T) {
 func TestGetSection(t *testing.T) {
 	l := newLibrary(t)
 	addReadingBook(t, l, "b")
-	content, err := l.GetSection(t.Context(), "b-0")
+	content, err := l.Section(t.Context(), "b-0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestGetSection(t *testing.T) {
 	if last.Number != 3 || last.Start != 4 {
 		t.Errorf("the note must keep its number and have no length: %+v", last)
 	}
-	if _, err := l.GetSection(t.Context(), "unknown"); !errors.Is(err, store.ErrNoSection) {
+	if _, err := l.Section(t.Context(), "unknown"); !errors.Is(err, store.ErrNoSection) {
 		t.Errorf("unknown section: %v", err)
 	}
 }
@@ -152,7 +152,7 @@ func TestOpenPDF(t *testing.T) {
 	if second := opened.Sections[1]; second.FirstPage != 2 || second.LastPage != 4 || opened.Sections[2].LastPage != 5 {
 		t.Errorf("sections = %+v", opened.Sections)
 	}
-	section, err := l.GetSection(t.Context(), opened.Sections[1].ID)
+	section, err := l.Section(t.Context(), opened.Sections[1].ID)
 	if err != nil {
 		t.Fatal(err)
 	}

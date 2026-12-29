@@ -75,7 +75,7 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 	if err := l.store.MarkOpened(ctx, bookID, time.Now()); err != nil {
 		return OpenedBook{}, err
 	}
-	opened := describe(content)
+	opened := newOpenedBook(content)
 	opened.ID = bookID
 	opened.Position = content.Find(saved)
 	if err := l.loadMarks(ctx, &opened, content); err != nil {
@@ -87,7 +87,7 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 	return opened, nil
 }
 
-func describe(content book.Book) OpenedBook {
+func newOpenedBook(content book.Book) OpenedBook {
 	opened := OpenedBook{
 		Title: content.Title, Author: content.Author, Language: content.Language,
 		Pages: content.Pages, Layouts: layoutsOf(content), CanCopy: canCopy(content),
@@ -154,8 +154,8 @@ func addressImages(html, bookID string) string {
 	return pageSource.ReplaceAllString(html, `${1}`+folder+`${2}?width=1200"`)
 }
 
-// GetSection leaves notes out. The numbers of the other blocks do not change.
-func (l *Library) GetSection(ctx context.Context, sectionID string) (SectionContent, error) {
+// Section leaves notes out. The numbers of the other blocks do not change.
+func (l *Library) Section(ctx context.Context, sectionID string) (SectionContent, error) {
 	bookID, section, err := l.store.LoadSection(ctx, sectionID)
 	if err != nil {
 		return SectionContent{}, err
@@ -175,8 +175,8 @@ func (l *Library) GetSection(ctx context.Context, sectionID string) (SectionCont
 	return content, nil
 }
 
-// GetNote returns the HTML of a footnote for its pop-up.
-func (l *Library) GetNote(ctx context.Context, bookID, key string) (string, error) {
+// Note returns the HTML of a footnote for its pop-up.
+func (l *Library) Note(ctx context.Context, bookID, key string) (string, error) {
 	note, err := l.store.Note(ctx, bookID, key)
 	if err != nil {
 		return "", err

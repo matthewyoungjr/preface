@@ -4,7 +4,7 @@ import type { Settings } from "../../../bindings/github.com/matthewyoungjr/quire
 export type { Settings };
 
 export function getSettings(): Promise<Settings> {
-  return Service.GetSettings();
+  return Service.Settings();
 }
 
 export function saveSettings(settings: Settings): Promise<void> {

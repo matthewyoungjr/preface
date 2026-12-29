@@ -142,7 +142,7 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	if content.Title == "" {
 		content.Title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
-	id, err = l.keep(ctx, workDir, hash, format, content)
+	id, err = l.storeBook(ctx, workDir, hash, format, content)
 	if err != nil {
 		return "", false, err
 	}
@@ -169,8 +169,8 @@ func (l *Library) convert(ctx context.Context, format importer.Format, original,
 	return content, nil
 }
 
-// keep moves the finished folder into place and stores the book. It undoes the move when the store fails.
-func (l *Library) keep(ctx context.Context, workDir, hash string, format importer.Format, content book.Book) (string, error) {
+// storeBook moves the finished folder into place and stores the book. It undoes the move when the store fails.
+func (l *Library) storeBook(ctx context.Context, workDir, hash string, format importer.Format, content book.Book) (string, error) {
 	id := rand.Text()
 	bookPath := filepath.Join("books", id)
 	bookDir := filepath.Join(l.dataDir, bookPath)

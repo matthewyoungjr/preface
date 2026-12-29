@@ -32,14 +32,14 @@ func (s *imageStore) add(path string) (string, error) {
 	if name, ok := s.names[path]; ok {
 		return name, nil
 	}
-	data, err := s.archive.read(path, s.archive.limits.ImageBytes)
+	image, err := s.archive.read(path, s.archive.limits.ImageBytes)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	name, err := s.save(data)
+	name, err := s.save(image)
 	if err != nil {
 		return "", err
 	}
@@ -47,14 +47,14 @@ func (s *imageStore) add(path string) (string, error) {
 	return name, nil
 }
 
-func (s *imageStore) save(data []byte) (string, error) {
-	extension := imageExtension(data)
+func (s *imageStore) save(image []byte) (string, error) {
+	extension := imageExtension(image)
 	if extension == "" {
 		return "", nil
 	}
 	s.count++
 	name := fmt.Sprintf("%04d%s", s.count, extension)
-	if err := os.WriteFile(filepath.Join(s.dir, name), data, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(s.dir, name), image, 0o600); err != nil {
 		return "", fmt.Errorf("store image: %w", err)
 	}
 	return name, nil
@@ -68,19 +68,19 @@ var extensions = map[string]string{
 }
 
 // imageExtension looks at the content, because names and media types in a book can be wrong.
-func imageExtension(data []byte) string {
-	if extension := extensions[http.DetectContentType(data)]; extension != "" {
+func imageExtension(image []byte) string {
+	if extension := extensions[http.DetectContentType(image)]; extension != "" {
 		return extension
 	}
-	if isSafeSVG(data) {
+	if isSafeSVG(image) {
 		return ".svg"
 	}
 	return ""
 }
 
 // isSafeSVG accepts only well-formed SVG without script, events, embedded HTML or links out of the file.
-func isSafeSVG(data []byte) bool {
-	decoder := xml.NewDecoder(bytes.NewReader(data))
+func isSafeSVG(image []byte) bool {
+	decoder := xml.NewDecoder(bytes.NewReader(image))
 	isRoot := true
 	for {
 		token, err := decoder.Token()

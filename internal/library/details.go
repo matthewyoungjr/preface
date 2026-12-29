@@ -98,7 +98,10 @@ func readCover(path string) (content []byte, format string, err error) {
 		return nil, "", ErrCoverTooBig
 	}
 	format, err = checkImage(content)
-	return content, format, err
+	if err != nil {
+		return nil, "", err
+	}
+	return content, format, nil
 }
 
 // checkImage reads the size first, because a small file can hold a huge image.

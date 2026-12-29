@@ -66,7 +66,10 @@ func splitSectionID(id string) (bookID string, ordinal int, err error) {
 		return "", 0, fmt.Errorf("section id %q has no number", id)
 	}
 	ordinal, err = strconv.Atoi(id[at+1:])
-	return id[:at], ordinal, err
+	if err != nil {
+		return "", 0, fmt.Errorf("section id %q: %w", id, err)
+	}
+	return id[:at], ordinal, nil
 }
 
 // FindUndescribed returns the books with highlights that have no parts yet.

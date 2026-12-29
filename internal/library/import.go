@@ -143,7 +143,10 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 		content.Title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
 	id, err = l.keep(ctx, workDir, hash, format, content)
-	return id, err == nil, err
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
 }
 
 // convert puts the images in a new folder "images" in workDir.

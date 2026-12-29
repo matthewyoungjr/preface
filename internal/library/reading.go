@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 // OpenedBook is what the reader needs before it loads the first section.

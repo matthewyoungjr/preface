@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 type place struct {

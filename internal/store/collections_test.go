@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 func onlyBook(t *testing.T, s *Store) BookSummary {

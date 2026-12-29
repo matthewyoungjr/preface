@@ -8,7 +8,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 // splitter divides one page into blocks.

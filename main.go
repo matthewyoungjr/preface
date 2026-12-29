@@ -11,17 +11,17 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
-	"github.com/matthewyoungjr/quire/internal/app"
-	"github.com/matthewyoungjr/quire/internal/library"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/app"
+	"github.com/matthewyoungjr/preface/internal/library"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 //go:embed all:frontend/dist
 var frontend embed.FS
 
 const (
-	appName        = "Quire"
-	appDescription = "Quire, a book reader for macOS"
+	appName        = "Preface"
+	appDescription = "Preface, a book reader for Mac"
 	libraryFile    = "library.db"
 )
 
@@ -65,7 +65,10 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	dataDir, err := findDataDir(ctx)
+	dataDir, err := findDataDir()
+	if errors.Is(err, errStopped) {
+		return nil
+	}
 	if err != nil {
 		return errors.Join(err, showProblem(err))
 	}

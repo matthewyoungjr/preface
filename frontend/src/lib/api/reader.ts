@@ -1,9 +1,9 @@
 import { Clipboard } from "@wailsio/runtime";
-import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
-import { Layout } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
-import type { Word } from "../../../bindings/github.com/matthewyoungjr/quire/internal/importer/pdf";
-import type { Highlight, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
-import { Status, type Bookmark } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
+import { Layout } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import type { Word } from "../../../bindings/github.com/matthewyoungjr/preface/internal/importer/pdf";
+import type { Highlight, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import { Status, type Bookmark } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 import type { Span } from "../reader/span";
 import { inTurn } from "./turns";
 

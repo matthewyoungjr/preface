@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 var ErrNoMark = errors.New("no such highlight or bookmark")

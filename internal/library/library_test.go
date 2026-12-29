@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 func TestRemoveBook(t *testing.T) {

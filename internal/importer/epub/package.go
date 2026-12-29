@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/importer"
 )
 
 type packageFile struct {

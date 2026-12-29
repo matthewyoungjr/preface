@@ -3,7 +3,7 @@ package pdf
 import (
 	"fmt"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 func (c *pageConverter) heading(rows []row) int {

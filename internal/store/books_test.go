@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 func newBook() NewBook {

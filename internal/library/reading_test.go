@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 func addReadingBook(t *testing.T, l *Library, id string) {

@@ -1,33 +1,33 @@
-<p align="center"><img src="build/appicon.png" width="128" alt="The Quire icon"></p>
+<p align="center"><img src="build/appicon.png" width="128" alt="The Preface icon"></p>
 
-<h1 align="center">Quire</h1>
+<h1 align="center">Preface</h1>
 
-<p align="center">A book reader for macOS</p>
+<p align="center">A book reader for Mac</p>
 
-Quire opens novels and programming books, EPUB and PDF, in one calm reading view that you can set to your own taste.
+Preface opens novels and programming books, EPUB and PDF, in one calm reading view that you can set to your own taste.
 
-<!-- SCREENSHOT: the reader with an open book. Save it as screenshots/reader.png, then replace this line with: ![A book open in Quire](screenshots/reader.png) -->
+<!-- SCREENSHOT: the reader with an open book. Save it as screenshots/reader.png, then replace this line with: ![A book open in Preface](screenshots/reader.png) -->
 
 ## Download
 
-**[Download the latest version](https://github.com/matthewyoungjr/quire/releases/latest)**
+**[Download the latest version](https://github.com/matthewyoungjr/preface/releases/latest)**
 
 macOS 14.2 or later, Apple Silicon and Intel. Windows and Linux are coming soon.
 
 ## Install
 
 1. Open the `.dmg` file.
-2. Drag Quire to Applications.
-3. Open Quire from Applications.
+2. Drag Preface to Applications.
+3. Open Preface from Applications.
 
-The first time, macOS shows a warning that Apple could not check Quire for malware. Apple checks an app only when its developer has a paid Apple developer account, and Quire does not have this check yet. To open it:
+The first time, macOS shows a warning that Apple could not check Preface for malware. Apple checks an app only when its developer has a paid Apple developer account, and Preface does not have this check yet. To open it:
 
-1. Click **Done** in the warning. Do not move Quire to the Trash.
+1. Click **Done** in the warning. Do not move Preface to the Trash.
 2. Open **System Settings** and choose **Privacy & Security**.
-3. Scroll down to **Security**. Next to the message about Quire, click **Open Anyway**.
+3. Scroll down to **Security**. Next to the message about Preface, click **Open Anyway**.
 4. Click **Open Anyway** again, and enter your password if macOS asks for it.
 
-You do this once for each version that you download. The button stays for about an hour after you try to open Quire.
+You do this once for each version that you download. The button stays for about an hour after you try to open Preface.
 
 ## Features
 
@@ -54,7 +54,7 @@ You do this once for each version that you download. The button stays for about 
 
 ## Privacy
 
-Your books, highlights and notes stay on your Mac. Quire has no account and makes no network requests. A web link in a book opens in your browser, and only when you click it. Quire copies each book that you add, and never changes your original file.
+Your books, highlights and notes stay on your Mac. Preface has no account and makes no network requests. A web link in a book opens in your browser, and only when you click it. Preface copies each book that you add, and never changes your original file.
 
 ## Known limits
 
@@ -64,12 +64,12 @@ Your books, highlights and notes stay on your Mac. Quire has no account and make
 - Books that read from right to left turn their pages in the wrong direction.
 - A new highlight needs a mouse or a trackpad.
 - The library has no search over all books.
-- Quire does not update itself. Download a new version here.
+- Preface does not update itself. Download a new version here.
 
 ## Project structure
 
 ```
-quire/
+preface/
 ├── internal/
 │   ├── app/               The calls that the screens can make
 │   ├── library/           What the app can do: import, open, search, highlight
@@ -100,8 +100,6 @@ quire/
 
 ## Licence
 
-© 2026 Matthew Young. The code is under the [GNU General Public License, version 3](LICENSE). The licence does not cover the name Quire and its logo. If you publish a changed version, give it another name and another icon.
+© 2026 Matthew Young. The code is under the [GNU General Public License, version 3](LICENSE). The licence does not cover the name Preface and its logo. If you publish a changed version, give it another name and another icon.
 
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) lists the software and the fonts in the app, with their licences.
-
-Not affiliated with the Quire task management app.

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/importer"
 )
 
 // sheet is the content of one test page, 400 by 600 points. Its fonts are Serif, Bold and Code.

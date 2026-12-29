@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 func (l *Library) Collections(ctx context.Context) ([]store.Collection, error) {

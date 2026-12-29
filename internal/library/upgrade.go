@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/importer"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 // UpgradeBooks converts every book again that an older version of the app made. It can take minutes.

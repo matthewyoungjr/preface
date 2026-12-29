@@ -18,7 +18,7 @@ import (
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/experimental"
 
-	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/importer"
 )
 
 const (

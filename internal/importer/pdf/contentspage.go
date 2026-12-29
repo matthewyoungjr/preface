@@ -3,7 +3,7 @@ package pdf
 import (
 	"regexp"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 var (

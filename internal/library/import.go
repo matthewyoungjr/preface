@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/highlight"
-	"github.com/matthewyoungjr/quire/internal/importer"
-	"github.com/matthewyoungjr/quire/internal/importer/epub"
-	"github.com/matthewyoungjr/quire/internal/importer/pdf"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/highlight"
+	"github.com/matthewyoungjr/preface/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/importer/epub"
+	"github.com/matthewyoungjr/preface/internal/importer/pdf"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 type ImportStatus string

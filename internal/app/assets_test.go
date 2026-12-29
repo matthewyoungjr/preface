@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/library"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/library"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 func TestAssets(t *testing.T) {

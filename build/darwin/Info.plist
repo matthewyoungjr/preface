@@ -4,11 +4,11 @@
         <key>CFBundlePackageType</key>
             <string>APPL</string>
         <key>CFBundleName</key>
-            <string>Quire</string>
+            <string>Preface</string>
         <key>CFBundleExecutable</key>
-            <string>Quire</string>
+            <string>Preface</string>
         <key>CFBundleIdentifier</key>
-            <string>dev.matthewyoung.quire</string>
+            <string>dev.matthewyoung.preface</string>
         <key>CFBundleShortVersionString</key>
             <string>0.1.0</string>
         <key>NSHumanReadableCopyright</key>

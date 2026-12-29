@@ -7,16 +7,16 @@ cd "$(dirname "$0")/.."
 ./scripts/build-app.sh
 
 version=$(plutil -extract CFBundleShortVersionString raw build/darwin/Info.plist)
-name="Quire-$version-macOS.dmg"
+name="Preface-$version-macOS.dmg"
 content=$(mktemp -d)
 trap 'rm -rf "$content"' EXIT
 chmod 755 "$content"
 
-cp -R bin/Quire.app "$content"
+cp -R bin/Preface.app "$content"
 ln -s /Applications "$content/Applications"
 cp LICENSE "$content/Licence.txt"
 cp THIRD_PARTY_NOTICES "$content/Third-party notices.txt"
-hdiutil create -quiet -ov -volname Quire -srcfolder "$content" -fs HFS+ -format UDZO "bin/$name"
+hdiutil create -quiet -ov -volname Preface -srcfolder "$content" -fs HFS+ -format UDZO "bin/$name"
 
 if [ -n "${SIGN_IDENTITY:-}" ]; then
   codesign --timestamp --sign "$SIGN_IDENTITY" "bin/$name"

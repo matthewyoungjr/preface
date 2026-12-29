@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 // Notebook holds the highlights of all books, also of removed ones.

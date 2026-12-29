@@ -2,9 +2,9 @@ version: '3'
 
 info:
   companyName: "Matthew Young"
-  productName: "Quire"
-  productIdentifier: "dev.matthewyoung.quire"
-  description: "Quire, a book reader for macOS"
+  productName: "Preface"
+  productIdentifier: "dev.matthewyoung.preface"
+  description: "Preface, a book reader for Mac"
   copyright: "© 2026 Matthew Young"
 
 dev_mode:

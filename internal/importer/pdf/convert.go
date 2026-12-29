@@ -9,8 +9,8 @@ import (
 
 	"github.com/klippa-app/go-pdfium/requests"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/importer"
 )
 
 // Version changes when the output of the converter changes, so that old books can be converted again.

@@ -1,5 +1,5 @@
-import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
-import type { Settings } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
+import type { Settings } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 
 export type { Settings };
 

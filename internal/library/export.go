@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 // ErrNoHighlights means that a book has nothing to export.

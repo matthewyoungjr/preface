@@ -5,7 +5,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/matthewyoungjr/quire/internal/app"
+	"github.com/matthewyoungjr/preface/internal/app"
 )
 
 // newMenu makes the menu bar with its shortcuts. It also returns the function that turns the items of the Book menu on and off.

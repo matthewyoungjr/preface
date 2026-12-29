@@ -7,7 +7,7 @@ Code contributions are not accepted for now, so please do not open a pull reques
 ## Reporting a bug
 
 - Say what you did, what you expected and what happened.
-- Add your macOS version and your Quire version. Quire > About Quire shows it.
+- Add your macOS version and your Preface version. Preface > About Preface shows it.
 - If a book causes the problem, name it. Do not attach a book that you may not share.
 
 ## Rules that shape the code

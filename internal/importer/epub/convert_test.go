@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/importer"
 )
 
 const container = `<?xml version="1.0"?>

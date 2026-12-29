@@ -26,7 +26,7 @@
 </script>
 
 <Dialog title="Remove {book.title}?" {problem} bind:this={dialog} {onclose}>
-  <p>Quire deletes its copy of the book, with your place and your bookmarks. Your original file isn’t touched.</p>
+  <p>Preface deletes its copy of the book, with your place and your bookmarks. Your original file isn’t touched.</p>
   <p class="notes">
     {withHighlights
       ? "Your highlights and notes from this book are deleted too, also in the Notebook."

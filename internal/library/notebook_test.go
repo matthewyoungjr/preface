@@ -3,8 +3,8 @@ package library
 import (
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 func addHighlight(t *testing.T, l *Library, bookID string, selected book.Passage, note string) {

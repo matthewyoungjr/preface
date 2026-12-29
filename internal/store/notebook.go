@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 // NotebookEntry is a highlight with the book that it comes from. The book can be removed.

@@ -3,7 +3,7 @@ package pdf
 import (
 	"fmt"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 // draft is a block that can still grow. A paragraph can continue on the next page.

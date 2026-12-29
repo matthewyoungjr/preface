@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 const smallBook = "../../testdata/books/small.epub"

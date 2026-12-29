@@ -1,4 +1,4 @@
-module github.com/matthewyoungjr/quire
+module github.com/matthewyoungjr/preface
 
 go 1.26.7
 

@@ -1,7 +1,7 @@
 import { Dialogs } from "@wailsio/runtime";
-import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
-import type { Notebook, NotebookBook } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
-import type { NotebookEntry } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
+import type { Notebook, NotebookBook } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import type { NotebookEntry } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 
 export type { NotebookBook, NotebookEntry };
 

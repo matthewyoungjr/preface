@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 // survey is the result of the first pass: what is normal in this book. Everything else is judged against it.

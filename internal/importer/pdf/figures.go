@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 // figure is a part of the page that stays an image, with its caption.

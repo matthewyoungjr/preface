@@ -1,7 +1,7 @@
 import { Dialogs, Events } from "@wailsio/runtime";
-import * as Service from "../../../bindings/github.com/matthewyoungjr/quire/internal/app/service";
-import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/github.com/matthewyoungjr/quire/internal/library";
-import { Status, type BookInfo, type BookSummary, type Collection, type Details } from "../../../bindings/github.com/matthewyoungjr/quire/internal/store";
+import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
+import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import { Status, type BookInfo, type BookSummary, type Collection, type Details } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 import { inTurn } from "./turns";
 
 export { ImportStatus, Status };

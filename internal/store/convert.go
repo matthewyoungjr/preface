@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/matthewyoungjr/quire/internal/book"
+	"github.com/matthewyoungjr/preface/internal/book"
 )
 
 // Source is the original file of a book, and the version of the converter that read it.

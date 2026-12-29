@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/store"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/store"
 )
 
 // draft is the text that the reader is still writing. Closing the window gives the page no time to save it.

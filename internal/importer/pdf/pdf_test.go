@@ -10,8 +10,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/matthewyoungjr/quire/internal/book"
-	"github.com/matthewyoungjr/quire/internal/importer"
+	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/importer"
 )
 
 const books = "../../../testdata/books/"

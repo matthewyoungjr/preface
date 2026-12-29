@@ -66,8 +66,10 @@
   let toolbar: Toolbar;
   let searchPanel = $state<SearchPanel>();
 
-  const highlights = $derived(marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
-  const found = $derived(search.matches.filter((match) => match.sectionId === reading.sectionId));
+  // WebKit paints the highlight colours also on a dialog that covers the page.
+  const isCovered = $derived(enlarged !== undefined || !active);
+  const highlights = $derived(isCovered ? [] : marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
+  const found = $derived(isCovered ? [] : search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
   const pinnedHere = $derived(pinned?.sectionId === reading.sectionId ? pinned.block.number : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
@@ -366,11 +368,6 @@
 
 <svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={closePopup} />
 
-<!-- It comes before the book text. After it, WebKit paints the highlight colours on the title of the enlarged view. -->
-{#if enlarged}
-  <Enlarged block={enlarged} canCopy={book.canCopy} onclose={() => (enlarged = undefined)} />
-{/if}
-
 <div class="reader">
   <Toolbar
     bind:this={toolbar}
@@ -475,6 +472,9 @@
     onwrite={keepUnfinished}
     onremove={removeHighlight}
   />
+{/if}
+{#if enlarged}
+  <Enlarged block={enlarged} canCopy={book.canCopy} onclose={() => (enlarged = undefined)} />
 {/if}
 
 <style>

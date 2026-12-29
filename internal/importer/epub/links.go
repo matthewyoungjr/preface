@@ -78,18 +78,27 @@ func (c *converter) resolveLink(token string, here place, usedNotes map[place]bo
 // Such a note stays in the page flow, because it can be part of a chapter with notes.
 func (c *converter) findPlainNotes() {
 	for s := range c.sections {
-		for b, block := range c.sections[s].Blocks {
-			for _, match := range noteMark.FindAllStringSubmatch(block.HTML, -1) {
-				at, ok := c.targetOf(match[1])
-				// The note itself starts with the same mark.
-				if !ok || strings.HasPrefix(strings.TrimSpace(block.Text), match[2]) || !c.linksTo(at, place{section: s, block: b}) {
-					continue
-				}
-				if note := &c.sections[at.section].Blocks[at.block]; note.Kind == book.Text {
-					c.noteCount++
-					note.NoteKey = "n" + strconv.Itoa(c.noteCount)
-				}
-			}
+		for b := range c.sections[s].Blocks {
+			c.findNotesOf(place{section: s, block: b})
+		}
+	}
+}
+
+func (c *converter) findNotesOf(here place) {
+	block := c.sections[here.section].Blocks[here.block]
+	for _, match := range noteMark.FindAllStringSubmatch(block.HTML, -1) {
+		link, mark := match[1], match[2]
+		// The note itself starts with the same mark.
+		if strings.HasPrefix(strings.TrimSpace(block.Text), mark) {
+			continue
+		}
+		at, ok := c.targetOf(link)
+		if !ok || !c.linksTo(at, here) {
+			continue
+		}
+		if note := &c.sections[at.section].Blocks[at.block]; note.Kind == book.Text {
+			c.noteCount++
+			note.NoteKey = "n" + strconv.Itoa(c.noteCount)
 		}
 	}
 }

@@ -4,6 +4,7 @@
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
   import { isLargerWithoutShift } from "../ui/macos";
+  import { notSaved } from "../ui/messages";
   import { changeTextSize, settings } from "../ui/settings.svelte";
   import BookText from "./BookText.svelte";
   import { entryAt, sectionIndex } from "./chapters";
@@ -248,7 +249,7 @@
       await change;
     } catch (error) {
       console.error("save mark", error);
-      notice = "This change couldn’t be saved. Try again.";
+      notice = notSaved;
     }
   }
 

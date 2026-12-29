@@ -4,6 +4,7 @@
   import { keepNote } from "../api/reader";
   import HighlightPopup from "../reader/HighlightPopup.svelte";
   import Button from "../ui/Button.svelte";
+  import { notSaved } from "../ui/messages";
   import SearchField from "../ui/SearchField.svelte";
   import SideList from "../ui/SideList.svelte";
   import SidePage from "../ui/SidePage.svelte";
@@ -53,7 +54,7 @@
       await change;
     } catch (error) {
       console.error("change notebook", error);
-      problem = "This change couldn’t be saved. Try again.";
+      problem = notSaved;
     }
   }
 

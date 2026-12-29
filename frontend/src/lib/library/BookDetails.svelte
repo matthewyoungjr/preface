@@ -3,6 +3,7 @@
   import { chooseImage, getBookInfo, keepDetails, type BookInfo, type BookSummary, type Details } from "../api/library";
   import Button from "../ui/Button.svelte";
   import Icon from "../ui/Icon.svelte";
+  import { notSaved } from "../ui/messages";
   import BookProgress from "./BookProgress.svelte";
   import CollectionChoice from "./CollectionChoice.svelte";
   import CoverChoice from "./CoverChoice.svelte";
@@ -21,8 +22,6 @@
   }
 
   let { id, active, onopen, onclose }: Props = $props();
-
-  const notSaved = "This change couldn’t be saved. Try again.";
 
   // A removed book stays on screen until the dialog has closed.
   let book = $state.raw<BookSummary>();
@@ -168,7 +167,6 @@
     gap: 72px;
   }
 
-
   .details {
     display: grid;
     flex: 1;
@@ -187,7 +185,6 @@
     margin-top: -24px;
     color: var(--secondary-text);
   }
-
 
   .fields {
     display: grid;
@@ -210,7 +207,6 @@
     .columns {
       gap: 32px;
     }
-
 
     .fields {
       grid-template-columns: 1fr;

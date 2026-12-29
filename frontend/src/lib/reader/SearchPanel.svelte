@@ -22,20 +22,19 @@
 
   const summary = $derived.by(() => {
     const count = search.matches.length;
-    switch (true) {
-      case search.status === "failed":
-        return "The search didn’t work. Try again.";
-      case search.status === "idle":
-        return "";
-      case search.hasMore:
-        return `First ${count} matches`;
-      case count === 0:
-        return "No matches";
-      case count === 1:
-        return "1 match";
-      default:
-        return `${count} matches`;
+    if (search.status === "failed") {
+      return "The search didn’t work. Try again.";
     }
+    if (search.status === "idle") {
+      return "";
+    }
+    if (search.hasMore) {
+      return `First ${count} matches`;
+    }
+    if (count === 0) {
+      return "No matches";
+    }
+    return count === 1 ? "1 match" : `${count} matches`;
   });
 
   function handleKey(event: KeyboardEvent) {

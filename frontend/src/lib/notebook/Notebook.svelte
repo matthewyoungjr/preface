@@ -65,12 +65,19 @@
     isExporting = true;
     try {
       const count = book ? Number(await exportBook(book)) : await exportAll();
-      exported = count === 0 ? "" : count === 1 ? "Exported notes from 1 book" : `Exported notes from ${count} books`;
+      exported = exportedText(count);
     } catch (error) {
       console.error("export notes", error);
       problem = "The export didn’t finish. Choose another folder and try again.";
     }
     isExporting = false;
+  }
+
+  function exportedText(count: number): string {
+    if (count === 0) {
+      return "";
+    }
+    return count === 1 ? "Exported notes from 1 book" : `Exported notes from ${count} books`;
   }
 
   /** The pop-up does not move with the page. */

@@ -47,8 +47,8 @@ class Imports {
       return;
     }
     this.#running = true;
-    let row: ImportRow | undefined;
-    while ((row = this.rows.find((row) => row.state === "waiting"))) {
+    const next = () => this.rows.find((row) => row.state === "waiting");
+    for (let row = next(); row; row = next()) {
       await this.#import(row);
     }
     this.#running = false;

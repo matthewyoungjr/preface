@@ -97,6 +97,11 @@ export interface Details {
      * Rating is from 1 to 5, or 0.
      */
     "rating": number;
+
+    /**
+     * Line is what the reader wants to remember the book by.
+     */
+    "line": string;
 }
 
 /**

@@ -15,6 +15,8 @@ type Details struct {
 	Language string `json:"language"`
 	// Rating is from 1 to 5, or 0.
 	Rating int `json:"rating"`
+	// Line is what the reader wants to remember the book by.
+	Line string `json:"line"`
 }
 
 // BookInfo is what the details screen shows, next to the summary of the book.
@@ -31,12 +33,12 @@ func (s *Store) BookInfo(ctx context.Context, bookID string) (BookInfo, error) {
 	var info BookInfo
 	d := &info.Details
 	err := s.db.QueryRowContext(ctx, `
-		SELECT title, author, series, own_language, rating, language, own_cover_path != '',
+		SELECT title, author, series, own_language, rating, line, language, own_cover_path != '',
 			iif(EXISTS (
 				SELECT 1 FROM blocks b JOIN sections s ON s.id = b.section_id WHERE s.book_id = books.id AND b.text != ''
 			), char_count, 0)
 		FROM books WHERE id = ?`, bookID).
-		Scan(&d.Title, &d.Author, &d.Series, &d.Language, &d.Rating, &info.Language, &info.HasOwnCover, &info.CharCount)
+		Scan(&d.Title, &d.Author, &d.Series, &d.Language, &d.Rating, &d.Line, &info.Language, &info.HasOwnCover, &info.CharCount)
 	if err := checkFound(err, "load book details", ErrNoBook); err != nil {
 		return BookInfo{}, err
 	}
@@ -45,9 +47,19 @@ func (s *Store) BookInfo(ctx context.Context, bookID string) (BookInfo, error) {
 
 func (s *Store) SaveDetails(ctx context.Context, bookID string, d Details) error {
 	result, err := s.db.ExecContext(ctx,
-		"UPDATE books SET title = ?, author = ?, series = ?, own_language = ?, rating = ? WHERE id = ?",
-		d.Title, d.Author, d.Series, d.Language, d.Rating, bookID)
+		"UPDATE books SET title = ?, author = ?, series = ?, own_language = ?, rating = ?, line = ? WHERE id = ?",
+		d.Title, d.Author, d.Series, d.Language, d.Rating, d.Line, bookID)
 	return checkChanged(result, err, "save book details", ErrNoBook)
+}
+
+// TakeFinishing returns true only the first time for a book, and remembers it in the same step.
+func (s *Store) TakeFinishing(ctx context.Context, bookID string) (bool, error) {
+	result, err := s.db.ExecContext(ctx, "UPDATE books SET finishing_shown = 1 WHERE id = ? AND finishing_shown = 0", bookID)
+	if err != nil {
+		return false, fmt.Errorf("remember finishing screen: %w", err)
+	}
+	changed, err := result.RowsAffected()
+	return changed == 1, err
 }
 
 // SetOwnCover returns the cover that the reader had before. Both paths are relative to the data folder, and can be empty.

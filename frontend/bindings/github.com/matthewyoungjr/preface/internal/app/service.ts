@@ -215,3 +215,7 @@ export function ShowLibraryFolder(): $CancellablePromise<void> {
 export function SpaceUsed(): $CancellablePromise<number> {
     return $Call.ByID(1391330477);
 }
+
+export function TakeFinishing(bookID: string): $CancellablePromise<boolean> {
+    return $Call.ByID(204010462, bookID);
+}

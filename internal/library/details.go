@@ -39,10 +39,16 @@ func (l *Library) SaveDetails(ctx context.Context, bookID string, d store.Detail
 
 func (l *Library) saveDetails(ctx context.Context, bookID string, d store.Details) error {
 	d.Title, d.Author, d.Series = strings.TrimSpace(d.Title), strings.TrimSpace(d.Author), strings.TrimSpace(d.Series)
+	d.Line = strings.TrimSpace(d.Line)
 	if d.Title == "" {
 		return ErrNoTitle
 	}
 	return l.store.SaveDetails(ctx, bookID, d)
+}
+
+// TakeFinishing is true when the Finishing screen of a book is due. Each book shows it once.
+func (l *Library) TakeFinishing(ctx context.Context, bookID string) (bool, error) {
+	return l.store.TakeFinishing(ctx, bookID)
 }
 
 // SetCover keeps a copy of the image next to the book. The cover of the book itself stays.

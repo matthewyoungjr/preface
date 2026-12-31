@@ -67,9 +67,9 @@ func TestDetailsSurviveANewConversion(t *testing.T) {
 		t.Fatal(err)
 	}
 	cover, content := writeImage(t, "new.png", asPNG)
-	want := store.Details{Title: "My title", Author: "Me", Series: "Gulls, 2", Language: "fr", Rating: 4}
+	want := store.Details{Title: "My title", Author: "Me", Series: "Gulls, 2", Language: "fr", Rating: 4, Line: "The sea 🙂 wins."}
 	padded := want
-	padded.Title = "  My title "
+	padded.Title, padded.Line = "  My title ", " The sea 🙂 wins. "
 	if err := errors.Join(l.SaveDetails(t.Context(), id, padded), l.SetCover(t.Context(), id, cover)); err != nil {
 		t.Fatal(err)
 	}
@@ -90,6 +90,39 @@ func TestDetailsSurviveANewConversion(t *testing.T) {
 	if err != nil || !bytes.Equal(after, before) {
 		t.Errorf("the original file changed, error = %v", err)
 	}
+}
+
+func TestFinishingShowsOnce(t *testing.T) {
+	l := newLibrary(t)
+	addOldPDF(t, l, smallPDF)
+	other := importSmallBook(t, l)
+	take := func(l *Library, id string, want bool) {
+		t.Helper()
+		if due, err := l.TakeFinishing(t.Context(), id); err != nil || due != want {
+			t.Errorf("%s: due = %v, want %v, error = %v", id, due, want, err)
+		}
+	}
+	take(l, "old", true)
+	take(l, "old", false)
+	if err := l.SetStatus(t.Context(), "old", store.Unread); err != nil {
+		t.Fatal(err)
+	}
+	repairAll(t, l)
+	take(l, "old", false)
+	take(l, "unknown", false)
+
+	// A restart reads the same file.
+	s, err := store.Open(t.Context(), filepath.Join(l.dataDir, "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	next, err := New(t.Context(), s, l.dataDir, cacheDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	take(next, "old", false)
+	take(next, other, true)
 }
 
 func TestSaveDetailsRefuses(t *testing.T) {

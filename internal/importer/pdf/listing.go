@@ -132,9 +132,18 @@ func startsAgain(rows []row, i int) bool {
 // isListing keeps the last line of a paragraph out when it is only inline code.
 func (c *pageConverter) isListing(r row) bool {
 	previous := c.last()
-	continues := previous != nil && previous.kind == book.Text && previous.open &&
-		r.baseline-previous.region.y1 < 1.1*c.book.lineSpacing && math.Abs(r.box.x0-c.margins.left) < 3
-	return !continues
+	if previous == nil || previous.kind != book.Text || r.baseline-previous.region.y1 >= 1.1*c.book.lineSpacing {
+		return true
+	}
+	atMargin := previous.open && math.Abs(r.box.x0-c.margins.left) < 3
+	return !r.isInlineCode() && !atMargin
+}
+
+// isInlineCode is true for a row of a paragraph that has only code and its punctuation, which is in the font of the text.
+func (r row) isInlineCode() bool {
+	visible := inked(r.glyphs)
+	last := visible[len(visible)-1]
+	return r.isFixed() && !last.font.fixed && strings.Contains(".,:;?!)", last.text)
 }
 
 // isTerm is true for a name in a code font, with its description indented below it.

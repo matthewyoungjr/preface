@@ -3,6 +3,7 @@ package pdf
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -51,5 +52,15 @@ func TestListingsOverTwoPages(t *testing.T) {
 				t.Errorf("got %q", listings)
 			}
 		})
+	}
+}
+
+func TestInlineCodeEndsAParagraph(t *testing.T) {
+	page := filled().lines(120, "There is a way to register such a handler in this book of boats, and you call").
+		text("Code", 9, 54, 105, "register(handler)").text("Serif", 10, 146, 105, ".")
+	result, _ := convertFile(t, writePDF(t, page, filled()))
+	block := findText(t, blocksOf(result), "There is a way")
+	if want := "and you call register(handler)."; !strings.HasSuffix(block.Text, want) {
+		t.Errorf("got %q, want the end %q", block.Text, want)
 	}
 }

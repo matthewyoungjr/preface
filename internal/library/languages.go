@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"os"
@@ -193,4 +194,115 @@ func moveChoices(content book.Book, choices store.LanguageChoices) store.Languag
 		}
 	}
 	return moved
+}
+
+// LanguageMenu is what the menu of a listing shows.
+type LanguageMenu struct {
+	// Label is what the listing shows now. It is empty for plain text.
+	Label string `json:"label"`
+	// CanChooseAll is false for output, and for a listing that the reader made plain. Such a choice is about one listing.
+	CanChooseAll bool `json:"canChooseAll"`
+	// Own is the choice for this listing, and All the one for its label. Without a choice, the app finds the language.
+	Own       *string  `json:"own"`
+	All       *string  `json:"all"`
+	Languages []string `json:"languages"`
+}
+
+func (l *Library) LanguageMenu(ctx context.Context, bookID, sectionID string, block int) (LanguageMenu, error) {
+	listings, choices, err := l.listingsOf(ctx, bookID)
+	if err != nil {
+		return LanguageMenu{}, err
+	}
+	i, err := indexOf(listings, sectionID, block)
+	if err != nil {
+		return LanguageMenu{}, err
+	}
+	listing := listings[i]
+	isOutput := listing.FoundLanguage == highlight.Output
+	menu := LanguageMenu{Label: listing.Language, Languages: highlight.Labels()}
+	if own, ok := choiceFor(choices, listing); ok {
+		menu.Own = &own
+	}
+	if all, ok := choices.Labels[highlight.Label(listing.FoundLanguage)]; ok && !isOutput {
+		menu.All = &all
+	}
+	menu.CanChooseAll = menu.Label != "" || menu.Own == nil && !isOutput
+	return menu, nil
+}
+
+// ChooseLanguage corrects one listing, or all listings of the book with the same label. An empty language is plain text.
+// Without a language, the app finds it again.
+func (l *Library) ChooseLanguage(ctx context.Context, bookID, sectionID string, block int, forAll bool, language *string) error {
+	if language != nil && *language != "" && !slices.Contains(highlight.Labels(), *language) {
+		return fmt.Errorf("unknown code language %q", *language)
+	}
+	listings, choices, err := l.listingsOf(ctx, bookID)
+	if err != nil {
+		return err
+	}
+	i, err := indexOf(listings, sectionID, block)
+	if err != nil {
+		return err
+	}
+	if forAll {
+		chooseForLabel(&choices, listings[i].Language, language)
+	} else {
+		chooseForListing(&choices, listings[i], language)
+	}
+	return l.store.SaveChoices(ctx, bookID, choices, recolor(choices, listings))
+}
+
+func (l *Library) listingsOf(ctx context.Context, bookID string) ([]store.Listing, store.LanguageChoices, error) {
+	code, err := l.store.CodeOf(ctx, bookID)
+	if err != nil {
+		return nil, store.LanguageChoices{}, err
+	}
+	if code.Rules == 0 {
+		// The app has not coloured this book again yet, so only the old label is known.
+		for i, listing := range code.Listings {
+			code.Listings[i].FoundLanguage = listing.Language
+		}
+	}
+	choices, err := l.store.LanguageChoices(ctx, bookID)
+	return code.Listings, choices, err
+}
+
+func indexOf(listings []store.Listing, sectionID string, block int) (int, error) {
+	i := slices.IndexFunc(listings, func(l store.Listing) bool { return l.SectionID == sectionID && l.Number == block })
+	if i < 0 {
+		return 0, fmt.Errorf("block %d of section %q is not a listing", block, sectionID)
+	}
+	return i, nil
+}
+
+func chooseForListing(choices *store.LanguageChoices, l store.Listing, language *string) {
+	section := book.Section{ID: l.SectionID, Blocks: make([]book.Block, l.Number+1)}
+	section.Blocks[l.Number] = l.Block
+	place := book.NewPosition(section, l.Number, 0)
+	choices.Listings = slices.DeleteFunc(choices.Listings, func(c store.ListingChoice) bool { return c.Position == place })
+	if language != nil {
+		choices.Listings = append(choices.Listings, store.ListingChoice{Position: place, Language: *language})
+	}
+}
+
+// chooseForLabel also changes the earlier choices that show this label. A listing that the reader made plain stays plain.
+func chooseForLabel(choices *store.LanguageChoices, label string, language *string) {
+	isOwn := func(c store.ListingChoice) bool { return label != "" && c.Language == label }
+	if language == nil {
+		maps.DeleteFunc(choices.Labels, func(_, chosen string) bool { return chosen == label })
+		choices.Listings = slices.DeleteFunc(choices.Listings, isOwn)
+		return
+	}
+	for other, chosen := range choices.Labels {
+		if chosen == label {
+			choices.Labels[other] = *language
+		}
+	}
+	for i, c := range choices.Listings {
+		if isOwn(c) {
+			choices.Listings[i].Language = *language
+		}
+	}
+	choices.Labels[label] = *language
+	maps.DeleteFunc(choices.Labels, func(other, chosen string) bool { return other == chosen })
 }

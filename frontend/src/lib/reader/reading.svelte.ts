@@ -116,6 +116,17 @@ export class Reading {
     }
   }
 
+  /** Loads the blocks again after their colours change. The text and the place stay. */
+  async reload(): Promise<void> {
+    const { section } = this;
+    this.#sections.clear();
+    const blocks = await this.#blocksOf(section);
+    if (section === this.section) {
+      this.blocks = blocks;
+      this.#prepareNeighbours();
+    }
+  }
+
   /** Forgets the pages, because another view lays them out next. The place stays. */
   clearPages(): void {
     this.pages = undefined;

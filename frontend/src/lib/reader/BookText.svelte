@@ -21,11 +21,12 @@
     pinned: number | undefined;
     onlink: (href: string) => void;
     onnote: (key: string, mark: HTMLElement) => void;
+    onlanguage: (block: PageBlock, label: HTMLElement) => void;
     onpin: (block: PageBlock) => void;
     onenlarge: (block: PageBlock) => void;
   }
 
-  let { reading, ruler, language, wantedPages, pinned, onlink, onnote, onpin, onenlarge }: Props = $props();
+  let { reading, ruler, language, wantedPages, pinned, onlink, onnote, onlanguage, onpin, onenlarge }: Props = $props();
 
   const widest = 1040;
   const keyStep = 60;
@@ -128,12 +129,14 @@
       onwheel={handleWheel}
       onkeydown={handleKey}
     >
-      {#each reading.blocks as block (block)}
+      <!-- A listing with a new language keeps its elements, and so the focus. -->
+      {#each reading.blocks as block (`${reading.section}.${block.number}`)}
         {#if block.kind === "code"}
           <Listing
             {block}
             canCopy={reading.book.canCopy}
             pinned={block.number === pinned}
+            onlanguage={(label) => onlanguage(block, label)}
             onpin={() => onpin(block)}
             onenlarge={() => onenlarge(block)}
           />

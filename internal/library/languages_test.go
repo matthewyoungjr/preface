@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -133,5 +135,153 @@ func TestRecolorContinuesAfterAStop(t *testing.T) {
 	}
 	if left, err := l.store.FindOldColors(t.Context(), highlight.Version); err != nil || len(left) != 0 {
 		t.Errorf("left %v, %v", left, err)
+	}
+}
+
+// Two listings are clear, one is not, one is output and one is Python. The rules have run.
+func addCode(t *testing.T, l *Library) {
+	t.Helper()
+	addOldCode(t, l, "b", goCode, "package other", "BidCapture", "Error: no such file", "def run(self):\n    return self.x")
+	recolorAll(t, l)
+}
+
+// choose corrects a listing. The first one has the number 1, because a paragraph is before it.
+func choose(t *testing.T, l *Library, number int, forAll bool, language *string) {
+	t.Helper()
+	if err := l.ChooseLanguage(t.Context(), "b", store.SectionID("b", 0), number, forAll, language); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestChooseLanguage(t *testing.T) {
+	type choice struct {
+		number   int
+		forAll   bool
+		language *string
+	}
+	const this, all = false, true
+	name := func(language string) *string { return &language }
+	tests := []struct {
+		name    string
+		choices []choice
+		want    []string
+	}{
+		{"nothing chosen", nil, []string{"Go", "Go", "", "", "Python"}},
+		{"this listing", []choice{{1, this, name("Rust")}}, []string{"Rust", "Go", "", "", "Python"}},
+		{"this listing as plain text", []choice{{1, this, name("")}}, []string{"", "Go", "", "", "Python"}},
+		{"this output", []choice{{4, this, name("Shell")}}, []string{"Go", "Go", "", "Shell", "Python"}},
+		{"all with this label", []choice{{1, all, name("Zig")}}, []string{"Zig", "Zig", "", "", "Python"}},
+		{"all plain, but not output", []choice{{3, all, name("Ruby")}}, []string{"Go", "Go", "Ruby", "", "Python"}},
+		{"one, then all with the old label", []choice{{1, this, name("C")}, {2, all, name("Zig")}}, []string{"C", "Zig", "", "", "Python"}},
+		{"all, then all with the new label", []choice{{1, all, name("Python")}, {5, all, name("Ruby")}}, []string{"Ruby", "Ruby", "", "", "Ruby"}},
+		{"a plain choice stays", []choice{{1, this, name("")}, {3, all, name("Ruby")}}, []string{"", "Go", "Ruby", "", "Python"}},
+		{"this one automatic again", []choice{{1, this, name("C")}, {1, this, nil}}, []string{"Go", "Go", "", "", "Python"}},
+		{"all automatic again", []choice{{1, all, name("Zig")}, {2, all, nil}}, []string{"Go", "Go", "", "", "Python"}},
+		{"all as plain text, then automatic", []choice{{1, all, name("")}, {1, all, nil}}, []string{"Go", "Go", "", "", "Python"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			l := newLibrary(t)
+			addCode(t, l)
+			for _, c := range test.choices {
+				choose(t, l, c.number, c.forAll, c.language)
+			}
+			if got := labelsOf(t, l, "b"); !slices.Equal(got, test.want) {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestLanguageMenu(t *testing.T) {
+	l := newLibrary(t)
+	addCode(t, l)
+	rust, plain := "Rust", ""
+	choose(t, l, 1, true, &rust)
+	choose(t, l, 2, false, &plain)
+	tests := []struct {
+		name   string
+		number int
+		label  string
+		canAll bool
+		own    *string
+		all    *string
+	}{
+		{"corrected with its label", 1, "Rust", true, nil, &rust},
+		{"made plain", 2, "", false, &plain, &rust},
+		{"not clear", 3, "", true, nil, nil},
+		{"output", 4, "", false, nil, nil},
+		{"found", 5, "Python", true, nil, nil},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := l.LanguageMenu(t.Context(), "b", store.SectionID("b", 0), test.number)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := LanguageMenu{Label: test.label, CanChooseAll: test.canAll, Own: test.own, All: test.all, Languages: highlight.Labels()}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("got %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestBadLanguageChoices(t *testing.T) {
+	l := newLibrary(t)
+	addCode(t, l)
+	klingon, rust := "Klingon", "Rust"
+	if err := l.ChooseLanguage(t.Context(), "b", store.SectionID("b", 0), 1, false, &klingon); err == nil {
+		t.Error("an unknown language was accepted")
+	}
+	if err := l.ChooseLanguage(t.Context(), "b", store.SectionID("b", 0), 0, false, &rust); err == nil {
+		t.Error("a paragraph got a language")
+	}
+}
+
+// The app has not coloured this book again yet. The other listings must keep what they show.
+func TestChooseBeforeTheNewColors(t *testing.T) {
+	l := newLibrary(t)
+	addOldCode(t, l, "b", goCode, goCode)
+	rust := "Rust"
+	choose(t, l, 1, false, &rust)
+	if got := labelsOf(t, l, "b"); !slices.Equal(got, []string{"Rust", "Ruby"}) {
+		t.Errorf("got %q", got)
+	}
+	recolorAll(t, l)
+	if got := labelsOf(t, l, "b"); !slices.Equal(got, []string{"Rust", "Go"}) {
+		t.Errorf("after the new colours: %q", got)
+	}
+}
+
+func TestChoicesSurviveANewConversion(t *testing.T) {
+	l := newLibrary(t)
+	addCode(t, l)
+	zig, rust, ruby := "Zig", "Rust", "Ruby"
+	choose(t, l, 1, true, &zig)
+	choose(t, l, 3, false, &rust)
+	choose(t, l, 5, false, &ruby)
+
+	// The new text has another paragraph at the start, and the last listing is gone.
+	content := book.Book{Sections: []book.Section{{Blocks: []book.Block{
+		{Kind: book.Text, Text: "New"}, {Kind: book.Text, Text: "Words"},
+		{Kind: book.Code, HTML: "<pre>x</pre>", Text: goCode}, {Kind: book.Code, HTML: "<pre>x</pre>", Text: "BidCapture"},
+	}}}}
+	highlight.Color(&content)
+	workDir := t.TempDir()
+	for _, folder := range []string{filepath.Join(workDir, "images"), filepath.Join(l.dataDir, "books/b/images")} {
+		if err := os.MkdirAll(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := l.replaceBook(t.Context(), "b", workDir, 6, 7, content); err != nil {
+		t.Fatal(err)
+	}
+	if got := labelsOf(t, l, "b"); !slices.Equal(got, []string{"Zig", "Rust"}) {
+		t.Errorf("got %q", got)
+	}
+	choices, err := l.store.LanguageChoices(t.Context(), "b")
+	if err != nil || len(choices.Listings) != 2 || choices.Listings[1].Language != "Ruby" {
+		t.Errorf("the choice for the missing listing is gone: %+v, %v", choices, err)
 	}
 }

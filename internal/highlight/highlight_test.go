@@ -20,6 +20,18 @@ func TestDetect(t *testing.T) {
 		{"sql", "SELECT name FROM users\nWHERE id = 1;", "sql"},
 		{"shell", "$ go test ./vm\nok  monkey/vm  0.039s", "shell"},
 		{"json", "{\n  \"name\": \"gull\"\n}", "json"},
+		{"typescript", "interface User {\n  name: string;\n}", "typescript"},
+		{"html", "<ul class=\"menu\">\n  <li>One</li>\n</ul>", "html"},
+		{"xml", "<note>\n  <to>Ann</to>\n</note>", "xml"},
+		{"css", ".menu {\n  color: red;\n}", "css"},
+		{"cpp", "std::vector<int> v;\nv.push_back(1);", "cpp"},
+		{"php", "$user->name = 'Ann';\necho $user->name;", "php"},
+		{"zig", "const std = @import(\"std\");\npub fn main() void {}", "zig"},
+		{"diff without a header", "- a := 1\n+ a := 2\n  b := 3", "diff"},
+		{"code of another language in a string", "print(\"\"\"\nSELECT * FROM users;\n\"\"\")\nx = None", "python"},
+		{"code of another language in a comment", "// def run(self):\nfmt.Println(1)", "go"},
+		{"one weak sign is not enough", "x := 1", ""},
+		{"a language without a table", "val name = \"Ann\"\nfun main() = println(name)", ""},
 		{"output", "Trade Placed: 12654A87FR4,BUY,AAPL,1254", ""},
 		{"pseudocode", "LISfirst(i):\n  best ← 0\n  for j ← i + 1 to n", ""},
 		{"one word", "BidCapture", ""},
@@ -27,7 +39,57 @@ func TestDetect(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := detect(test.code); got != test.want {
+			if got := examine(test.code).language; got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestOutputIsNotCode(t *testing.T) {
+	tests := []struct {
+		name, text string
+		want       bool
+	}{
+		{"error of python", "Traceback (most recent call last):\n  File \"a.py\", line 1\nNameError: name 'x' is not defined", true},
+		{"error of a compiler", "error[E0382]: borrow of moved value: `s1`\n --> src/main.rs:5:15", true},
+		{"error of node", "TypeError: x is not a function\n    at run (/app/a.js:3:1)", true},
+		{"tests of go", "=== RUN   TestAdd\n    add_test.go:9: got 3, want 4", true},
+		{"table", "id | name\n---+-----\n 1 | Ann", true},
+		{"list of files", ".\n./a.txt\n./b/c.txt", true},
+		{"session", "$ go test ./...\nFAIL\tapp 0.1s", false},
+		{"python session", ">>> 1/0\nTraceback (most recent call last):\nZeroDivisionError: division by zero", false},
+		{"code", "func main() {\n\tpanic(\"no\")\n}", false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := isOutput(test.text); got != test.want {
+				t.Errorf("got %t", got)
+			}
+		})
+	}
+}
+
+// JavaScript without types is also TypeScript, so the book decides.
+func TestRelatives(t *testing.T) {
+	const both, typed = "console.log(name);", "let name: string = \"Ann\";"
+	tests := []struct {
+		name  string
+		codes []string
+		want  string
+	}{
+		{"alone", []string{both}, ""},
+		{"with TypeScript", []string{both, typed}, "TypeScript"},
+		{"several without types", []string{both, both, both}, "JavaScript"},
+		{"with JavaScript", []string{both, "const fs = require('fs');"}, "JavaScript"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			listings := make([]listing, len(test.codes))
+			for i, code := range test.codes {
+				listings[i].code = code
+			}
+			if got := colored(listings)[0]; got != test.want {
 				t.Errorf("got %q, want %q", got, test.want)
 			}
 		})

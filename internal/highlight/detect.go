@@ -2,113 +2,201 @@ package highlight
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
-// cue is a sign of one language. A sign with weight 3 almost never appears in another language.
-type cue struct {
+// evidence is what one listing shows about its language.
+type evidence struct {
+	// language is empty when the listing is not clear.
 	language string
-	weight   int
-	pattern  *regexp.Regexp
+	// either is a close relative that can also be the language. It is empty when language is certain.
+	either string
+	// possible are the languages with a sign for them and none against them, for a listing that is not clear.
+	possible []string
 }
 
-func newCue(language string, weight int, pattern string) cue {
-	return cue{language, weight, regexp.MustCompile(`(?m)` + pattern)}
+// relatives are two languages that share most of their code. The older one has the signs that both have.
+type relatives struct {
+	older, newer string
+	// onlyOlder are signs that the newer language does not have, or almost never.
+	onlyOlder []*regexp.Regexp
 }
 
-// certain is the lowest score for a label, and the lead that it needs over the next language.
-const (
-	certain = 3
-	lead    = 2
+var families = []relatives{
+	{"javascript", "typescript", signs(
+		`\brequire\(|\bmodule\.exports\b|^\s*exports\.\w+ = |\.prototype\.`,
+	)},
+	{"c", "cpp", signs(
+		`^\s*#\s*include <(stdio|stdlib|string|unistd|errno|signal|math|stdint|stdbool|ctype|assert)\.h>`,
+		`\btypedef (struct|enum|union)\b|\(void\)\s*[;{]|\bstruct \w+ \*`,
+		`= (\(\w+ \*\) ?)?(malloc|calloc|realloc)\(|\bNULL\b`,
+		`\b(char|void|int) \*\w`,
+	)},
+}
+
+// examine looks for the signs of all languages in one listing.
+func examine(text string) evidence {
+	if language, ok := byForm(text); ok {
+		return evidence{language: language}
+	}
+	code := withoutWords(text)
+	switch markup := markupOf(code); {
+	case markup != "":
+		return evidence{language: markup}
+	case matchesAny(unknown, code):
+		return evidence{}
+	}
+	return compare(code)
+}
+
+// byForm knows sessions, diffs and output by their form. The language of output is empty.
+func byForm(text string) (language string, ok bool) {
+	switch {
+	case startsWithPrompt.MatchString(text):
+		return "shell", true
+	case isDiff.MatchString(text):
+		return "diff", true
+	case isOutput(text):
+		return "", true
+	case addsLines.MatchString(text) && removesLines.MatchString(text):
+		return "diff", true
+	}
+	return "", false
+}
+
+// compare counts the signs of each language. Sure signs win over weak ones.
+func compare(code string) evidence {
+	var sure, likely, possible []string
+	for _, l := range languages {
+		if matchesAny(l.against, code) {
+			continue
+		}
+		isSure, weak := matchesAny(l.sure, code), countMatches(l.weak, code)
+		if isSure {
+			sure = append(sure, l.name)
+		}
+		if weak >= 2 {
+			likely = append(likely, l.name)
+		}
+		if isSure || weak > 0 {
+			possible = append(possible, l.name)
+		}
+	}
+	if len(sure) > 0 {
+		return clearest(sure, possible, code)
+	}
+	return clearest(likely, possible, code)
+}
+
+// clearest returns the only candidate, or the one of two relatives. More candidates are not clear.
+func clearest(candidates, possible []string, code string) evidence {
+	for _, f := range families {
+		if !isSubset(candidates, f.older, f.newer) {
+			continue
+		}
+		switch {
+		case slices.Contains(candidates, f.newer):
+			return evidence{language: f.newer}
+		case matchesAny(f.onlyOlder, code):
+			return evidence{language: f.older}
+		}
+		return evidence{language: f.older, either: f.newer}
+	}
+	if len(candidates) == 1 {
+		return evidence{language: candidates[0]}
+	}
+	return evidence{possible: possible}
+}
+
+// isSubset is true when there are candidates, and each of them is one of the names.
+func isSubset(candidates []string, names ...string) bool {
+	return len(candidates) > 0 && !slices.ContainsFunc(candidates, func(c string) bool { return !slices.Contains(names, c) })
+}
+
+func matchesAny(patterns []*regexp.Regexp, text string) bool { return countMatches(patterns, text) > 0 }
+
+func countMatches(patterns []*regexp.Regexp, text string) int {
+	count := 0
+	for _, pattern := range patterns {
+		if pattern.MatchString(text) {
+			count++
+		}
+	}
+	return count
+}
+
+var (
+	startsWithPrompt = regexp.MustCompile(`\A\s*[$%] [\w./~]`)
+	isDiff           = regexp.MustCompile(`(?m)^diff --git |^@@ -\d+(,\d+)? \+\d+|^--- \S.*\n\+\+\+ \S`)
+	// Books often show a diff without its header.
+	addsLines    = regexp.MustCompile(`(?m)^\+\s+\S`)
+	removesLines = regexp.MustCompile(`(?m)^-\s+\S`)
 )
 
-var cues = []cue{
-	newCue("go", 3, `^package \w+$`),
-	newCue("go", 3, `^\s*func (\(\w+ \*?[\w.]+\) )?\w*\([^)]*\) ?(\(?[\w*\[\]., ]+\)? ?)?\{$`),
-	newCue("go", 3, `:= range |\bif err != nil\b|\bchan<- |<-chan |\bmap\[\w+\][\w*\[{]|\binterface ?\{|^type \w+ (struct|interface|func|\[\]|map\[)`),
-	newCue("go", 2, `\bfmt\.\w+\(|\bmake\(|\[\]\w+\{|\bgo func\(|\bcase \*?\w+\.\w+:$|\bdefer \w`),
-	newCue("go", 2, `^\s*\w+(, \w+)* := `),
-	newCue("go", 1, `^\s*(for|if|switch) .*\{$|\bnil\b|^\s*(var|const) \w+ `),
+const htmlTags = `(?i:html|head|body|title|meta|link|script|style|template|slot|div|span|p|a|b|i|em|strong|code|pre|br|hr|h[1-6]|` +
+	`ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|td|th|caption|form|fieldset|legend|label|input|button|select|option|textarea|` +
+	`section|article|aside|header|footer|nav|main|figure|figcaption|picture|source|img|video|audio|canvas|iframe|svg|details|summary|dialog|blockquote|` +
+	`map|area|progress|meter|ruby|rt|rp|ins|del|mark|kbd|samp|var|abbr|cite|q|sub|sup|time|output|datalist|optgroup|col|colgroup|track|embed|noscript|menu|search|hgroup|address|small|u|s|bdi|bdo|wbr)`
 
-	newCue("rust", 3, `^\s*(pub )?(async )?(unsafe )?fn \w+(<[^>]+>)?\(`),
-	newCue("rust", 3, `^\s*let mut \w|^\s*impl(<[^>]+>)? .*\{|\b(println|vec|format|assert_eq|panic)!|^\s*#!?\[\w+|^\s*use (std|crate|super)::`),
-	newCue("rust", 2, `\) -> [\w&<>:\[\]]+ \{|&mut |&self\b|\bmatch \w.*\{|\w::<|\.unwrap\(\)|::new\(`),
-	newCue("rust", 1, `^\s*(pub )?(struct|enum|trait|mod) \w|\blet \w+(: [\w<>&]+)? = |=> `),
+var (
+	isHTML    = regexp.MustCompile(`(?i)\A\s*<!doctype html`)
+	isXML     = regexp.MustCompile(`\A\s*<\?xml|<[^<>]*\s(xmlns|android|xsi)(:\w+)?=`)
+	isPHP     = regexp.MustCompile(`<\?(php\b|=)`)
+	firstTag  = regexp.MustCompile(`\A(\s*(\{\{[^\n]*\}\}|\.\.\.))*\s*</?([\w:-]+)[^<]*?/?>?`)
+	closedTag = regexp.MustCompile(`</[\w:-]+>|/>|<(meta|input|img|br|link)\b`)
+	// Tags with a hyphen are custom elements.
+	htmlTag = regexp.MustCompile(`\A(` + htmlTags + `|[a-z]+(-[a-z]+)+)\z`)
+)
 
-	newCue("python", 3, `^\s*(async )?def \w+\(.*\)( -> .+)?:|^>>> |^\s*(elif .*|except.*|if __name__ == .*):$`),
-	newCue("python", 3, `^\s*class \w+(\([\w., ]*\))?:$|^from [\w.]+ import |^\s*for \w+(, \w+)* in .+:$`),
-	newCue("python", 2, `^import \w+( as \w+)?$|\bself\.\w|^\s*(if|while|else|try|with)\b.*:$|\bprint\(`),
-	newCue("python", 1, `\b(None|True|False)\b|\blen\(|\brange\(|^\s*#`),
-
-	newCue("java", 3, `\bpublic static void main\b|\bSystem\.out\.|^import (static )?java|^\s*@(Override|Autowired|Test)\b`),
-	newCue("java", 2, `^\s*(public|private|protected)( static)?( final)? [\w<>\[\], ]+ \w+( =.*;|;|\(.*)|^package [\w.]+;|\bthrows \w+Exception|\bextends \w+|\bimplements \w+`),
-	newCue("java", 1, `\bnew \w+(<.*>)?\(|\bString\b|\bfinal \w`),
-
-	newCue("csharp", 3, `^using [\w.]+;|\bConsole\.Write|^namespace [\w.]+|\{ get; (private )?(set; )?\}|\basync Task\b`),
-	newCue("csharp", 1, `\bvar \w+ = new |\bstring \w|\bpublic (class|override|virtual)\b`),
-
-	newCue("cpp", 3, `\bstd::\w|^\s*template ?<|\bcout ?<<|^#include <(iostream|vector|string|map|memory|algorithm|atomic|thread)>`),
-	newCue("c", 3, `^#include ["<][\w/.]+\.h[">]|\bprintf\(".*\\n"|\bmalloc\(|\bsizeof\(|\bstruct \w+ \*\w`),
-	newCue("c", 2, `^\s*#(define|ifdef|ifndef|endif)\b|^(static )?(const )?(int|void|char|double|size_t|uint\d+_t) \*?\w+\([^)]*\) ?\{?$|\bchar \*`),
-	newCue("c", 1, `^\s*(int|char|float|double|long) \*?\w+( = .*|\[.*\].*)?;|->\w`),
-
-	newCue("typescript", 3, `^\s*(export )?(interface|type) \w+(<\w+>)? (= )?\{|\w\??: (string|number|boolean|void|any)(\[\])?[;,)= ]`),
-	newCue("javascript", 3, `\bconsole\.log\(|\bdocument\.\w|\brequire\(['"]|\bmodule\.exports\b|===|^\s*(export )?(async )?function\*? \w*\(.*\{$`),
-	newCue("javascript", 2, `^\s*(const|let) (\w+|\{.*\}|\[.*\]) = .*;?$|\) => |\b(async|await) \w|^import .* from ['"]`),
-	newCue("javascript", 1, `^\s*var \w+ = |\bnull\b|\bfunction ?\(`),
-
-	newCue("ruby", 3, `^\s*def (self\.)?\w+[?!]?(\(.*\))?$|\bdo \|[\w, ]+\||^\s*require ['"]|^\s*(attr_accessor|attr_reader|elsif)\b|^\s*puts ["\w#]|\.each \{`),
-	newCue("ruby", 1, `^\s*end$|^\s*module \w|@\w+ = |\bnil\b`),
-
-	newCue("php", 3, `<\?php|\$this->|^\s*(public |private )?function \w+\(\$`),
-
-	newCue("sql", 3, `(?i)^\s*(select\b[^;]*\bfrom|insert into|update \S+ set|delete from|create (unique |temporary )?(table|index|view|function|database|extension)|alter table|drop (table|index|view)|with \w+ as \()`),
-	newCue("sql", 3, `^\s*(SELECT|WHERE|GROUP BY|ORDER BY|(LEFT |RIGHT |INNER )?JOIN|HAVING|LIMIT \d|EXPLAIN|BEGIN;|COMMIT;)`),
-
-	newCue("shell", 3, `^\s*[$%] [\w./~]|^#!.*\b(ba|z)?sh\b|^\s*(sudo|apt-get|brew|npm|pip3?|curl|cd|mkdir|export|echo|chmod|docker|kubectl) \S`),
-	newCue("shell", 3, `^(git|go|cargo|python3?|make|yarn) [a-z-]+( [\w./:@<>=-]+)*$`),
-	newCue("shell", 1, `\s--?\w[\w-]*( |=|$)|\$\{?\w+|\s\| \w`),
-
-	newCue("json", 3, `\A\s*[\[{]\s*"[^"]+"\s*:\s*[^=]`),
-	newCue("yaml", 2, `\A(---\n|(#.*\n)*[\w-]+:( [^{}();]*)?\n(\s*- |\s+)?[\w-]+:)`),
-	newCue("yaml", 1, `^\s+- [\w-]+(: |$)|^\s*(apiVersion|kind|version|services|image|name):`),
-	newCue("html", 3, `(?i)<!doctype html|^\s*</?(html|head|body|div|p|span|script|style|table|form|input|button|ul|li|a|h\d|img)\b[^>]*>`),
-	newCue("xml", 3, `^\s*<\?xml|\bxmlns(:\w+)?=`),
-	newCue("css", 3, `^\s*[.#@]?[\w-]+([ ,.:#>][\w-]+)* \{\s*\n?(\s*[\w-]+: [^;{}]+;\s*)+\}`),
-	newCue("diff", 3, `^(diff --git |@@ -\d+(,\d+)? \+\d+)`),
-}
-
-// score adds the weights of the signs that appear.
-func score(code string) map[string]int {
-	scores := map[string]int{}
-	for _, c := range cues {
-		if c.pattern.MatchString(code) {
-			scores[c.language] += c.weight
-		}
-	}
-	return scores
-}
-
-// detect returns the language of a listing, or nothing when it is not certain. A wrong label is worse than none.
-func detect(code string) string {
+// markupOf tells HTML from XML by the first tag, and knows PHP inside HTML. It returns nothing for other text.
+func markupOf(code string) string {
+	tag := firstTag.FindStringSubmatch(code)
 	switch {
-	case startsWithPrompt.MatchString(code):
-		return "shell"
-	case strings.Contains(code, "\n@@ -"):
-		return "diff"
-	}
-	best, highest, next := "", 0, 0
-	for language, points := range score(code) {
-		if points > highest {
-			best, highest, next = language, points, highest
-		} else {
-			next = max(next, points)
-		}
-	}
-	if highest < certain || highest-next < lead {
+	case isPHP.MatchString(code):
+		return "php"
+	case isHTML.MatchString(code):
+		return "html"
+	case isXML.MatchString(code) && !strings.Contains(code, "<svg"):
+		return "xml"
+	case tag == nil || !closedTag.MatchString(code):
 		return ""
+	case htmlTag.MatchString(tag[3]):
+		return "html"
 	}
-	return best
+	return "xml"
 }
 
-var startsWithPrompt = regexp.MustCompile(`\A\s*[$%] [\w./~]`)
+// words matches comments and strings. The groups hold what stays: the text before a comment or a quote.
+var words = regexp.MustCompile(`(?m)` + strings.Join([]string{
+	`<!--(?s:.*?)-->`,
+	// A line of text in Zig.
+	`^\s*\\\\.*$`,
+	`/\*(?s:.*?)(\*/|\z)`,
+	`(?:^|\s)//.*$|(?:[;,{})]) *//.*$`,
+	`(?:^|\s)# .*$`,
+	`(?:^|\s)-- .*$`,
+	`"""(?s:.*?)"""`,
+	`"(?:[^"\\\n]|\\.)*"`,
+	`(?:^|[\s(\[{,=:+|])'(?:[^'\\\n]|\\.)*'`,
+	"`[^`]*`",
+}, "|"))
+
+// withoutWords empties strings and removes comments, because their words are not code. The quotes stay.
+func withoutWords(text string) string {
+	return words.ReplaceAllStringFunc(text, func(found string) string {
+		last := found[len(found)-1]
+		switch {
+		case strings.HasPrefix(found, "/*"), strings.HasPrefix(found, "<!--"):
+			return ""
+		case found[0] == '"' || found[0] == '`':
+			return string([]byte{last, last})
+		case last == '\'' && strings.IndexByte(found, '\'') == 1:
+			return found[:1] + "''"
+		case last == '\'' && found[0] == '\'':
+			return "''"
+		}
+		// A comment. Only the space or the sign before it stays.
+		return strings.TrimRight(found[:1], "/#-")
+	})
+}

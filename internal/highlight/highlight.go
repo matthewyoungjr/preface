@@ -33,52 +33,20 @@ func Color(b *book.Book) {
 // languagesOf prefers what the book says, then what the listing shows, then the main language of the book.
 func languagesOf(listings []*book.Block) []string {
 	languages := make([]string, len(listings))
+	unnamed := make([]evidence, len(listings))
 	for i, block := range listings {
 		languages[i] = block.Language
 		if languages[i] == "" {
-			languages[i] = detect(block.Text)
+			unnamed[i] = examine(block.Text)
 		}
 	}
-	for _, main := range mainLanguages(languages) {
-		for i, block := range listings {
-			if languages[i] == "" && fits(block.Text, main) {
-				languages[i] = main
-			}
+	context := contextOf(languages, unnamed)
+	for i, found := range unnamed {
+		if languages[i] == "" {
+			languages[i] = context.choose(found)
 		}
 	}
 	return languages
-}
-
-// mainLanguages returns each language of at least half of the known listings. There can be two.
-func mainLanguages(languages []string) []string {
-	const fewest = 10
-	counts, known := map[string]int{}, 0
-	for _, language := range languages {
-		if language != "" {
-			counts[language]++
-			known++
-		}
-	}
-	var main []string
-	for language, count := range counts {
-		if count >= fewest && count*2 >= known {
-			main = append(main, language)
-		}
-	}
-	return main
-}
-
-// fits is true when a listing has a sign of the language, and no other language has more.
-func fits(code, language string) bool {
-	scores := score(code)
-	own := scores[language]
-	delete(scores, language)
-	for _, other := range scores {
-		if other >= own {
-			return false
-		}
-	}
-	return own > 1
 }
 
 // names are the labels in the reader where chroma has a longer or another one.

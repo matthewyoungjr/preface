@@ -15,9 +15,12 @@ import (
 
 const (
 	publicListings = "testdata/listings"
-	// Listings from books are not in the repository. The tests also pass without them.
+	// Listings from books are not in the repository. The tests also pass without this folder.
 	privateListings = "../../trial-books/listings"
 	notCode         = "output"
+	unknownCode     = "other"
+	// No colour is better than a wrong one.
+	mostWrong = 0.02
 )
 
 type listing struct {
@@ -28,7 +31,7 @@ func (l listing) isShort() bool { return strings.Count(l.code, "\n") < 4 }
 
 // label is what the reader must show for the listing. It is empty for plain text.
 func (l listing) label() string {
-	if l.language == notCode {
+	if l.language == notCode || l.language == unknownCode {
 		return ""
 	}
 	return labelOf(lexers.Get(l.language))
@@ -88,6 +91,7 @@ func (r *result) add(got, want string) {
 
 func (r result) String() string { return fmt.Sprintf("%5d %5d %5d", r.right, r.plain, r.wrong) }
 
+// wrongShare is a part of all listings, from 0 to 1.
 func (r result) wrongShare() float64 { return float64(r.wrong) / float64(r.right+r.plain+r.wrong) }
 
 // measurement has the results of one language: each listing alone, in a book with others, and the short ones in that book.
@@ -138,8 +142,20 @@ func measure(t *testing.T, listings map[string][]listing, half string) measureme
 }
 
 func TestLanguagesOfRealListings(t *testing.T) {
-	listings := readListings(t, publicListings)
-	for _, half := range []string{"rules", "check"} {
-		t.Run(half, func(t *testing.T) { measure(t, listings, half) })
+	for _, folder := range []string{publicListings, privateListings} {
+		listings := readListings(t, folder)
+		for _, half := range []string{"rules", "check"} {
+			t.Run(filepath.Base(filepath.Dir(folder))+"/"+half, func(t *testing.T) {
+				if len(listings) == 0 {
+					t.Skip("this folder is not on this computer")
+				}
+				total := measure(t, listings, half)
+				for name, r := range map[string]result{"alone": total.alone, "in a book": total.inBook, "2 to 4 lines": total.short} {
+					if r.wrongShare() >= mostWrong {
+						t.Errorf("%s: %.1f percent of the languages are wrong", name, r.wrongShare()*100)
+					}
+				}
+			})
+		}
 	}
 }

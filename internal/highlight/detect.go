@@ -14,6 +14,7 @@ type evidence struct {
 	either string
 	// possible are the languages with a sign for them and none against them, for a listing that is not clear.
 	possible []string
+	isOutput bool
 }
 
 // relatives are two languages that share most of their code. The older one has the signs that both have.
@@ -37,8 +38,8 @@ var families = []relatives{
 
 // examine looks for the signs of all languages in one listing.
 func examine(text string) evidence {
-	if language, ok := byForm(text); ok {
-		return evidence{language: language}
+	if found, ok := byForm(text); ok {
+		return found
 	}
 	code := withoutWords(text)
 	switch markup := markupOf(code); {
@@ -50,19 +51,19 @@ func examine(text string) evidence {
 	return compare(code)
 }
 
-// byForm knows sessions, diffs and output by their form. The language of output is empty.
-func byForm(text string) (language string, ok bool) {
+// byForm knows sessions, diffs and output by their form.
+func byForm(text string) (found evidence, ok bool) {
 	switch {
 	case startsWithPrompt.MatchString(text):
-		return "shell", true
+		return evidence{language: "shell"}, true
 	case isDiff.MatchString(text):
-		return "diff", true
+		return evidence{language: "diff"}, true
 	case isOutput(text):
-		return "", true
+		return evidence{isOutput: true}, true
 	case addsLines.MatchString(text) && removesLines.MatchString(text):
-		return "diff", true
+		return evidence{language: "diff"}, true
 	}
-	return "", false
+	return evidence{}, false
 }
 
 // compare counts the signs of each language. Sure signs win over weak ones.

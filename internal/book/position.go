@@ -38,6 +38,15 @@ func (b Book) Find(p Position) Position {
 	return b.start(b.sectionIndex(p.SectionID))
 }
 
+// FindListing returns where the code block that starts with the quote is now.
+func (b Book) FindListing(p Position) (Position, bool) {
+	found, ok := b.find(p)
+	if !ok || b.Sections[b.sectionIndex(found.SectionID)].Blocks[found.Block].Kind != Code {
+		return Position{}, false
+	}
+	return found, true
+}
+
 func (b Book) find(p Position) (Position, bool) {
 	index := b.sectionIndex(p.SectionID)
 	if index >= 0 && b.Sections[index].matches(p) {

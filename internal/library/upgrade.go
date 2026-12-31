@@ -11,6 +11,7 @@ import (
 	"strconv"
 
 	"github.com/matthewyoungjr/preface/internal/book"
+	"github.com/matthewyoungjr/preface/internal/highlight"
 	"github.com/matthewyoungjr/preface/internal/importer"
 	"github.com/matthewyoungjr/preface/internal/store"
 )
@@ -32,6 +33,8 @@ func (l *Library) convertAgain(ctx context.Context, bookID string) (err error) {
 	if err != nil {
 		return err
 	}
+	content.Title = source.Title
+	highlight.Color(&content)
 	return l.open.whileClosed(bookID, func() error {
 		return l.replaceBook(ctx, bookID, workDir, source.Converter, versions[format], content)
 	})
@@ -42,13 +45,14 @@ func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, oldVe
 		content.Sections[i].ID = store.SectionID(bookID, i)
 	}
 	folder := filepath.Join("books", bookID)
-	next := store.NewContent{BookID: bookID, Converter: version, Content: content}
+	next := store.NewContent{BookID: bookID, Converter: version, LanguageRules: highlight.Version, Content: content}
 	if content.Cover != "" {
 		next.CoverPath = filepath.Join(folder, "images", content.Cover)
 	}
 	if err := l.movePlaces(ctx, &next); err != nil {
 		return err
 	}
+	applyChoices(&next.Content, next.Choices)
 	images := imageSwap{
 		current: filepath.Join(l.dataDir, folder, "images"),
 		next:    filepath.Join(workDir, "images"),
@@ -64,7 +68,7 @@ func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, oldVe
 	return nil
 }
 
-// movePlaces finds the reading place, the bookmarks and the highlights in the new text.
+// movePlaces finds the reading place, the bookmarks, the highlights and the corrected listings in the new text.
 func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error {
 	if err := l.SavePending(ctx); err != nil {
 		return err
@@ -81,6 +85,10 @@ func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error 
 	if err != nil {
 		return err
 	}
+	choices, err := l.store.LanguageChoices(ctx, next.BookID)
+	if err != nil {
+		return err
+	}
 	old, err := l.store.LoadText(ctx, next.BookID)
 	if err != nil {
 		return err
@@ -94,6 +102,7 @@ func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error 
 		next.Bookmarks = append(next.Bookmarks, b)
 	}
 	moveHighlights(next, old, highlights)
+	next.Choices = moveChoices(next.Content, choices)
 	return nil
 }
 

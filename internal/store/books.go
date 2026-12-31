@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/matthewyoungjr/preface/internal/book"
@@ -25,8 +26,10 @@ type NewBook struct {
 	SourcePath   string
 	CoverPath    string
 	Converter    int
-	AddedAt      time.Time
-	Content      book.Book
+	// LanguageRules is the version of the rules that found the code languages.
+	LanguageRules int
+	AddedAt       time.Time
+	Content       book.Book
 }
 
 // FindByHash returns the id of the book that was made from the same file.
@@ -69,17 +72,19 @@ func insertContent(ctx context.Context, tx *sql.Tx, bookID string, b book.Book) 
 
 func insertBook(ctx context.Context, tx *sql.Tx, b NewBook) error {
 	_, err := tx.ExecContext(ctx, `
-		INSERT INTO books (id, sha256, title, author, language, source_format, source_path, cover_path, converter, char_count, printed_reason, added_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO books (id, sha256, title, author, language, source_format, source_path, cover_path, converter, char_count, printed_reason, added_at,
+			subjects, language_rules)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		b.ID, b.SHA256, b.Content.Title, b.Content.Author, b.Content.Language, b.SourceFormat, b.SourcePath,
-		b.CoverPath, b.Converter, b.Content.CharCount(), b.Content.Printed, timestamp(b.AddedAt))
+		b.CoverPath, b.Converter, b.Content.CharCount(), b.Content.Printed, timestamp(b.AddedAt),
+		strings.Join(b.Content.Subjects, "\n"), b.LanguageRules)
 	return err
 }
 
 func insertSections(ctx context.Context, tx *sql.Tx, bookID string, sections []book.Section) error {
 	insertBlock, err := tx.PrepareContext(ctx, `
-		INSERT INTO blocks (section_id, ordinal, kind, html, text, language, note_key, page, page_starts)
-		VALUES (?, ?, ?, ?, ?, ?, ?, nullif(?, 0), ?)`)
+		INSERT INTO blocks (section_id, ordinal, kind, html, text, given_language, found_language, language, note_key, page, page_starts)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, 0), ?)`)
 	if err != nil {
 		return err
 	}
@@ -98,7 +103,8 @@ func insertSections(ctx context.Context, tx *sql.Tx, bookID string, sections []b
 			if err != nil {
 				return err
 			}
-			_, err = insertBlock.ExecContext(ctx, id, j, block.Kind, block.HTML, block.Text, block.Language, block.NoteKey, block.Page, string(starts))
+			_, err = insertBlock.ExecContext(ctx, id, j, block.Kind, block.HTML, block.Text,
+				block.GivenLanguage, block.FoundLanguage, block.Language, block.NoteKey, block.Page, string(starts))
 			if err != nil {
 				return err
 			}

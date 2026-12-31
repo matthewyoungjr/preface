@@ -67,7 +67,9 @@ type Block struct {
 	Text string
 	// GivenLanguage is the name that the file gives to the code language, as it is written there.
 	GivenLanguage string
-	// Language is the code language that the reader shows. It is empty for plain text.
+	// FoundLanguage is the code language that the app finds. The reader can choose another one.
+	FoundLanguage string
+	// Language is the name of the code language that the reader shows. It is empty for plain text.
 	Language string
 	// NoteKey links a note to its marker in the text.
 	NoteKey string

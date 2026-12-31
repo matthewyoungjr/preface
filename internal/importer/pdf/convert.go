@@ -64,6 +64,16 @@ func Convert(ctx context.Context, engine *Engine, path, imageDir string, limits 
 	}, nil
 }
 
+// Subjects reads the topics and keywords of the PDF at path, without its text.
+func Subjects(engine *Engine, path string) (subjects []string, err error) {
+	file, err := engine.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, file.Close()) }()
+	return file.subjects(), nil
+}
+
 func (f *File) subjects() []string {
 	var subjects []string
 	for _, name := range []string{"Subject", "Keywords"} {

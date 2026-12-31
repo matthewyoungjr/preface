@@ -5,6 +5,7 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"strconv"
 )
 
 var (
@@ -22,18 +23,21 @@ type edgeLine struct {
 	outside bool
 }
 
-// findFurniture finds running headers, footers and page numbers.
+// furniturePlaces are the heights on the page that hold page numbers or running headers and footers.
+type furniturePlaces struct{ numbers, texts map[float64]bool }
+
+// findFurniture finds running headers, footers and page numbers. When it is not sure, the line stays in the text.
 func findFurniture(pages []surveyPage) []map[int]bool {
 	edges := make([][]edgeLine, len(pages))
 	for i, p := range pages {
 		edges[i] = edgeLines(p)
 	}
-	known := countHeights(edges)
+	places := furniturePlaces{numbers: numberPlaces(edges), texts: textPlaces(edges)}
 	found := make([]map[int]bool, len(pages))
 	for i := range edges {
 		found[i] = map[int]bool{}
 		for _, e := range edges[i] {
-			if isFurniture(edges, i, e, known[height(e)]) {
+			if places.hold(e, repeatsNearby(edges, i, e)) {
 				found[i][e.index] = true
 			}
 		}
@@ -41,27 +45,58 @@ func findFurniture(pages []surveyPage) []map[int]bool {
 	return found
 }
 
-// countHeights counts how often each height holds a page number or a repeated text.
-func countHeights(edges [][]edgeLine) map[float64]int {
+// numberPlaces finds the heights where numbers count up with the pages. The line numbers of a listing do not.
+func numberPlaces(edges [][]edgeLine) map[float64]bool {
+	const fewest = 3
+	type series struct {
+		height float64
+		offset int
+	}
+	counts := map[series]int{}
+	places := map[float64]bool{}
+	for page := range edges {
+		for _, e := range edges[page] {
+			number, err := strconv.Atoi(digits.FindString(e.text))
+			if err != nil || !pageNumber.MatchString(e.text) {
+				continue
+			}
+			s := series{height(e), number - page}
+			counts[s]++
+			if counts[s] >= fewest {
+				places[s.height] = true
+			}
+		}
+	}
+	return places
+}
+
+// textPlaces finds the heights that hold a repeated text on a large part of the pages.
+// Text that repeats on a few pages, such as "Exercises", can be part of the book.
+func textPlaces(edges [][]edgeLine) map[float64]bool {
+	const fewest = 6
 	counts := map[float64]int{}
-	for i := range edges {
-		for _, e := range edges[i] {
-			if pageNumber.MatchString(e.text) || repeatsNearby(edges, i, e) {
+	places := map[float64]bool{}
+	for page := range edges {
+		for _, e := range edges[page] {
+			if repeatsNearby(edges, page, e) {
 				counts[height(e)]++
 			}
 		}
 	}
-	return counts
+	for height, count := range counts {
+		places[height] = count >= fewest && count*4 >= len(edges)
+	}
+	return places
 }
 
 func height(e edgeLine) float64 { return math.Round(e.baseline/2) * 2 }
 
-// A place that holds headers on many pages holds one here too, even if its text is new.
-func isFurniture(edges [][]edgeLine, page int, e edgeLine, seen int) bool {
-	if pageNumber.MatchString(e.text) && e.outside {
+// hold is true for a line that is furniture. A header that is new on this page counts too, when a gap separates it from the text.
+func (p furniturePlaces) hold(e edgeLine, repeats bool) bool {
+	if e.outside && p.numbers[height(e)] && pageNumber.MatchString(e.text) {
 		return true
 	}
-	return !e.isFixed() && seen >= 6 && (e.outside || repeatsNearby(edges, page, e))
+	return p.texts[height(e)] && !e.isFixed() && (e.outside || repeats)
 }
 
 // edgeLines returns the two highest and the two lowest lines.

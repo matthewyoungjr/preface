@@ -179,7 +179,7 @@ button {
 }
 
 /* The text cursor shows the focus. */
-input.text-box:focus-visible {
+.text-box:is(input, textarea):focus-visible {
   outline: none;
 }
 

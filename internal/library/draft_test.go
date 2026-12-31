@@ -20,6 +20,10 @@ func TestSaveDraftOfDetails(t *testing.T) {
 			l.KeepDetails(id, store.Details{Title: " New ", Author: "Me", Rating: 3})
 			return nil
 		}, store.Details{Title: "New", Author: "Me", Rating: 3}},
+		{"an unfinished line", func(l *Library, id string) error {
+			l.KeepDetails(id, store.Details{Title: "Old", Author: "Me", Rating: 3, Line: "Remember the se"})
+			return nil
+		}, store.Details{Title: "Old", Author: "Me", Rating: 3, Line: "Remember the se"}},
 		{"no title", func(l *Library, id string) error {
 			l.KeepDetails(id, store.Details{Title: " ", Author: "Me", Rating: 3})
 			return nil

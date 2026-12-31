@@ -5,10 +5,14 @@ import { changeHighlight, removeHighlight } from "../api/reader";
 export class NotebookEntries {
   query = $state("");
   /** The id of the book to show. It is empty for all books. */
-  bookId = $state("");
+  bookId: string;
   books = $state.raw<NotebookBook[]>([]);
   status = $state<"loading" | "ready" | "failed">("loading");
   #entries = $state.raw<NotebookEntry[]>([]);
+
+  constructor(bookId: string) {
+    this.bookId = $state(bookId);
+  }
 
   get entries(): NotebookEntry[] {
     return this.bookId ? this.#entries.filter((entry) => entry.bookId === this.bookId) : this.#entries;

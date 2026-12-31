@@ -1,7 +1,14 @@
 <script lang="ts">
   import Icon from "../ui/Icon.svelte";
 
-  let { value, onchange }: { value: number; onchange: (value: number) => void } = $props();
+  interface Props {
+    value: number;
+    /** The label is always there for VoiceOver. */
+    showsLabel?: boolean;
+    onchange: (value: number) => void;
+  }
+
+  let { value, showsLabel = true, onchange }: Props = $props();
   const group = $props.id();
 
   /** Space does nothing on a chosen radio button, so it needs its own way to remove the rating. */
@@ -15,7 +22,7 @@
 
 <!-- A click on the same star removes the rating. The arrow keys also send a click. -->
 <fieldset>
-  <legend>Your rating</legend>
+  <legend class={{ "visually-hidden": !showsLabel }}>Your rating</legend>
   {#each [1, 2, 3, 4, 5] as stars (stars)}
     <label>
       <input

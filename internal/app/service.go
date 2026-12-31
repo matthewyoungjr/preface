@@ -58,6 +58,10 @@ func (s *Service) KeepDetails(bookID string, details store.Details) {
 	s.library.KeepDetails(bookID, details)
 }
 
+func (s *Service) TakeFinishing(ctx context.Context, bookID string) (bool, error) {
+	return s.library.TakeFinishing(ctx, bookID)
+}
+
 func (s *Service) SetCover(ctx context.Context, bookID, imagePath string) error {
 	return s.library.SetCover(ctx, bookID, imagePath)
 }

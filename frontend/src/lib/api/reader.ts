@@ -88,6 +88,11 @@ export function finishBook(bookId: string): Promise<void> {
   return Service.SetStatus(bookId, Status.Finished);
 }
 
+/** Returns true when the Finishing screen is due. Go remembers that it showed, so the next answer is false. */
+export function takeFinishing(bookId: string): Promise<boolean> {
+  return Service.TakeFinishing(bookId);
+}
+
 /** The image of a printed page. Width is in pixels of the screen. */
 export function pageAddress(bookId: string, page: number, width: number): string {
   return `/books/${encodeURIComponent(bookId)}/pages/${page}?width=${width}`;

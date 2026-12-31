@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { booksIn, collectionText, dayText, marksFor, progressText, sortBooks, timeLeftText, type ShelfBook } from "./shelf.ts";
+import { booksIn, bookToContinue, collectionText, dayText, marksFor, progressText, sortBooks, timeLeftText, type ShelfBook } from "./shelf.ts";
 
 const collections = [
   { id: "p", name: "Programming" },
@@ -23,6 +23,18 @@ test("booksIn", () => {
   assert.deepEqual(booksIn(books, "finished"), [nine]);
   assert.deepEqual(booksIn(books, "unread"), [walden]);
   assert.deepEqual(booksIn(books, "p"), [ten]);
+});
+
+test("bookToContinue", () => {
+  const opened = [
+    { id: "now", status: "finished" },
+    { id: "done", status: "finished" },
+    { id: "last", status: "reading" },
+    { id: "older", status: "reading" },
+  ];
+  assert.equal(bookToContinue(opened, "now")?.id, "last");
+  assert.equal(bookToContinue(opened, "last")?.id, "older");
+  assert.equal(bookToContinue(opened.slice(0, 3), "last"), undefined);
 });
 
 test("sortBooks", () => {

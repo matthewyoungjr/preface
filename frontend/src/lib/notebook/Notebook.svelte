@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { onMenuAction } from "../api/menu";
   import { exportAll, exportBook, type NotebookEntry } from "../api/notebook";
   import { keepNote } from "../api/reader";
@@ -11,9 +12,15 @@
   import Entry from "./Entry.svelte";
   import { NotebookEntries } from "./entries.svelte";
 
-  let { onopen }: { onopen: (bookId: string, highlightId: string) => void } = $props();
+  interface Props {
+    /** The book to show first. It is empty for all books. */
+    bookId: string;
+    onopen: (bookId: string, highlightId: string) => void;
+  }
 
-  const notebook = new NotebookEntries();
+  let { bookId, onopen }: Props = $props();
+
+  const notebook = new NotebookEntries(untrack(() => bookId));
   let problem = $state("");
   let exported = $state("");
   let isExporting = $state(false);

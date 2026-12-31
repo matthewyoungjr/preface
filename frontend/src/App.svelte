@@ -19,6 +19,7 @@
   let screen = $state<"library" | "add-books" | "details" | "notebook" | "reader">("library");
   let openBookId = $state("");
   let detailsId = $state("");
+  let notebookBookId = $state("");
   let openHighlightId = $state<string>();
   // Settings covers the screen. The screen stays in place below it, on the same page.
   let showsSettings = $state(false);
@@ -54,6 +55,11 @@
   function showDetails(id: string) {
     detailsId = id;
     show("details");
+  }
+
+  function showNotebook(bookId = "") {
+    notebookBookId = bookId;
+    show("notebook");
   }
 
   function goToLibrary() {
@@ -105,13 +111,21 @@
 <div class="window" data-file-drop-target>
   <div class={["screen", { covered: showsSettings }]}>
     {#if screen === "reader"}
-      <Reader bookId={openBookId} highlightId={openHighlightId} active={!showsSettings} onclose={goToLibrary} />
+      <Reader
+        bookId={openBookId}
+        highlightId={openHighlightId}
+        active={!showsSettings}
+        onclose={goToLibrary}
+        onopen={(id) => openBook(id)}
+        onnotebook={showNotebook}
+        onsettings={openSettings}
+      />
     {:else}
       {@render shell()}
     {/if}
   </div>
   {#if showsSettings}
-    <Settings onclose={closeSettings} onlibrary={goToLibrary} onnotebook={() => show("notebook")} />
+    <Settings onclose={closeSettings} onlibrary={goToLibrary} onnotebook={() => showNotebook()} />
   {/if}
 </div>
 
@@ -119,7 +133,7 @@
   <TopBar
     current={tabs[screen]}
     onlibrary={goToLibrary}
-    onnotebook={() => show("notebook")}
+    onnotebook={() => showNotebook()}
     onsettings={openSettings}
   >
     {#if screen === "library" && library.books.length > 0}
@@ -127,7 +141,7 @@
     {/if}
   </TopBar>
   {#if screen === "notebook"}
-    <Notebook onopen={openBook} />
+    <Notebook bookId={notebookBookId} onopen={openBook} />
   {:else}
     {@render libraryPage()}
   {/if}

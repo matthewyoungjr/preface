@@ -35,6 +35,11 @@ export function booksIn<Book extends ShelfBook>(books: Book[], group: string): B
   return books.filter((book) => book.status === group || book.collections?.includes(group));
 }
 
+/** The book that the reader read last and did not finish. The books come with the last opened first. */
+export function bookToContinue<Book extends { id: string; status: string }>(books: Book[], finishedId: string): Book | undefined {
+  return books.find(({ id, status }) => status === "reading" && id !== finishedId);
+}
+
 /** What the reader can mark a book as. */
 export function marksFor(status: string): { status: string; name: string }[] {
   if (status !== "finished") {

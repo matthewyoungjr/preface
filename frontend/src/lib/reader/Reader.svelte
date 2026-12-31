@@ -10,9 +10,13 @@
     /** False when Settings covers the reader. */
     active: boolean;
     onclose: () => void;
+    onopen: (bookId: string) => void;
+    /** Shows the highlights of one book, or of all. */
+    onnotebook: (bookId?: string) => void;
+    onsettings: () => void;
   }
 
-  let { bookId, highlightId, active, onclose }: Props = $props();
+  let { bookId, highlightId, active, onclose, onopen, onnotebook, onsettings }: Props = $props();
 
   // The first layout must already use the book fonts, or the text would move.
   const sans = ["", "italic ", "bold "].map((style) => `${style}19px Atkinson Hyperlegible`);
@@ -32,7 +36,7 @@
 {#await open(bookId)}
   <p class="wait" role="status">Preparing this book…</p>
 {:then book}
-  <ReadingView {book} {highlightId} {active} {onclose} />
+  <ReadingView {book} {highlightId} {active} {onclose} {onopen} {onnotebook} {onsettings} />
 {:catch}
   <div role="alert">
     <p>This book couldn't be opened.</p>

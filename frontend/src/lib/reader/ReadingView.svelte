@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { untrack } from "svelte";
-  import { getNote, keepNote, Layout, openLink, saveLayout } from "../api/reader";
+  import { tick, untrack } from "svelte";
+  import { getNote, keepNote, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
   import type { Highlight, Match, OpenedBook, PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
@@ -11,6 +11,7 @@
   import { entryAt, sectionIndex } from "./chapters";
   import Contents from "./Contents.svelte";
   import Enlarged from "./Enlarged.svelte";
+  import Finished from "./Finished.svelte";
   import Footer from "./Footer.svelte";
   import Footnote from "./Footnote.svelte";
   import HighlightPopup from "./HighlightPopup.svelte";
@@ -34,9 +35,12 @@
     highlightId?: string;
     active: boolean;
     onclose: () => void;
+    onopen: (bookId: string) => void;
+    onnotebook: (bookId?: string) => void;
+    onsettings: () => void;
   }
 
-  let { book, highlightId, active, onclose }: Props = $props();
+  let { book, highlightId, active, onclose, onopen, onnotebook, onsettings }: Props = $props();
 
   // Beside a panel, the text of a narrower page gets too thin.
   const panelBelow = 900;
@@ -64,11 +68,15 @@
   let highlightPopup = $state<HighlightPopup>();
   let pageTexts = $state(0);
   let toolbarFaded = $state(false);
+  // The Finishing screen covers the page, as Settings does.
+  let finished = $state(false);
+  let focusedOnPage: Element | null = null;
   let toolbar: Toolbar;
   let searchPanel = $state<SearchPanel>();
 
   // WebKit paints the highlight colours also on a dialog that covers the page.
-  const isCovered = $derived(enlarged !== undefined || !active);
+  const isReading = $derived(active && !finished);
+  const isCovered = $derived(enlarged !== undefined || !isReading);
   const highlights = $derived(isCovered ? [] : marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
   const found = $derived(isCovered ? [] : search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
@@ -101,9 +109,9 @@
 
   $effect(() =>
     showBookMenu({
-      isOpen: active,
-      canSearch: active && book.canCopy,
-      canResize: active && layout === Layout.BookLayout,
+      isOpen: isReading,
+      canSearch: isReading && book.canCopy,
+      canResize: isReading && layout === Layout.BookLayout,
     }),
   );
   $effect(() => () => showBookMenu({ isOpen: false, canSearch: false, canResize: false }));
@@ -121,10 +129,34 @@
     toolbarFaded = settings.hideControls;
     notice = "";
     closePopup();
+    if (step === 1 && reading.isOver) {
+      await finish();
+      return;
+    }
     const { section, page } = reading;
     await (step === 1 ? reading.next() : reading.previous());
     if (section !== reading.section || page !== reading.page) {
       ruler.start(rulerStep);
+    }
+  }
+
+  async function finish() {
+    try {
+      // The second of two quick presses gets false.
+      if (await takeFinishing(book.id)) {
+        focusedOnPage = document.activeElement;
+        finished = true;
+      }
+    } catch (error) {
+      console.error("show finishing screen", error);
+    }
+  }
+
+  async function goBackToPage() {
+    finished = false;
+    await tick();
+    if (focusedOnPage instanceof HTMLElement) {
+      focusedOnPage.focus({ preventScroll: true });
     }
   }
 
@@ -287,7 +319,7 @@
   }
 
   function handleKey(event: KeyboardEvent) {
-    if (!active) {
+    if (!isReading) {
       return;
     }
     if (isLargerWithoutShift(event) && layout === Layout.BookLayout) {
@@ -347,7 +379,7 @@
   /** A click beside the Aa panel or a pop-up closes it. The button of the panel also does. */
   function handlePress(event: PointerEvent) {
     const target = event.target as Element;
-    if (!active || target.closest("[role='dialog']")) {
+    if (!isReading || target.closest("[role='dialog']")) {
       return;
     }
     closePopup();
@@ -369,7 +401,7 @@
 
 <svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={closePopup} />
 
-<div class="reader">
+<div class={["reader", { covered: finished }]}>
   <Toolbar
     bind:this={toolbar}
     faded={toolbarFaded && panel !== "settings"}
@@ -477,6 +509,18 @@
 {#if enlarged}
   <Enlarged block={enlarged} canCopy={book.canCopy} onclose={() => (enlarged = undefined)} />
 {/if}
+{#if finished}
+  <Finished
+    bookId={book.id}
+    highlightCount={marks.highlights.length}
+    {active}
+    onback={goBackToPage}
+    {onopen}
+    onlibrary={onclose}
+    {onnotebook}
+    {onsettings}
+  />
+{/if}
 
 <style>
   .reader {
@@ -484,6 +528,10 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+  }
+
+  .covered {
+    visibility: hidden;
   }
 
   .middle {

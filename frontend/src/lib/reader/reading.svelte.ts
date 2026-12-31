@@ -26,6 +26,8 @@ export class Reading {
   #isVisit = false;
   // A turn to the last page finishes the book. A jump to it does not.
   #isTurn = false;
+  // The place of the turn to the last page. Each other move changes the place.
+  #ending?: Place;
   #jump = $state.raw<{ from: SectionPlace; to: Place }>();
 
   constructor(book: OpenedBook) {
@@ -67,6 +69,15 @@ export class Reading {
       return sections?.[this.section + 1]?.start ?? charCount;
     }
     return this.#characterAt(this.pages.placeAt(after));
+  }
+
+  /** True on the last page, after a turn to it. */
+  get isOver(): boolean {
+    return this.pages !== undefined && this.#ending === this.#place && this.#isAtEnd;
+  }
+
+  get #isAtEnd(): boolean {
+    return this.screenEnd >= this.book.charCount;
   }
 
   /** Opens the saved place, or a highlight. */
@@ -223,7 +234,8 @@ export class Reading {
   }
 
   #finishAtEnd(): void {
-    if (this.screenEnd >= this.book.charCount) {
+    if (this.#isAtEnd) {
+      this.#ending = this.#place;
       finishBook(this.book.id).catch((error) => console.error("finish book", error));
     }
   }

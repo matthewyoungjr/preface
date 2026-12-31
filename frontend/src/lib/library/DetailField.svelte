@@ -56,7 +56,7 @@
 <label>
   {label}
   {#if wraps}
-    <textarea class="text-box" rows="2" bind:value={text} oninput={write} onblur={save} onkeydown={handleKey}></textarea>
+    <textarea class="text-box" bind:value={text} oninput={write} onblur={save} onkeydown={handleKey}></textarea>
   {:else}
     <TextField
       {label}
@@ -86,6 +86,7 @@
   textarea {
     display: block;
     height: auto;
+    min-height: 80px;
     padding: 9px 12px;
     line-height: 20px;
     resize: none;

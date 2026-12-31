@@ -23,21 +23,28 @@ function maxShift(block: HTMLElement): number {
 }
 
 export function moveSideways(block: HTMLElement, by: number): void {
+  moveWithin(block, by, maxShift(block));
+}
+
+function moveWithin(block: HTMLElement, by: number, max: number): void {
   const content = contentOf(block);
   if (content) {
-    const shift = Math.min(Math.max(sidewaysShift(block) + by, 0), maxShift(block));
+    const shift = Math.min(Math.max(sidewaysShift(block) + by, 0), max);
     content.style.left = `${-shift}px`;
   }
 }
 
 /** Lets the keyboard reach the blocks that are too wide, and only those. */
 export function updateWideBlocks(flow: HTMLElement): void {
-  for (const block of flow.querySelectorAll<HTMLElement>(wideBlocks)) {
-    moveSideways(block, 0);
-    if (maxShift(block) > 0) {
+  const blocks = [...flow.querySelectorAll<HTMLElement>(wideBlocks)];
+  // A change between two measurements makes WebKit lay out the whole chapter again.
+  const shifts = blocks.map(maxShift);
+  blocks.forEach((block, i) => {
+    moveWithin(block, 0, shifts[i]);
+    if (shifts[i] > 0) {
       block.tabIndex = 0;
     } else {
       block.removeAttribute("tabindex");
     }
-  }
+  });
 }

@@ -23,6 +23,7 @@ type packageFile struct {
 	Titles    []string       `xml:"metadata>title"`
 	Creators  []creator      `xml:"metadata>creator"`
 	Languages []string       `xml:"metadata>language"`
+	Subjects  []string       `xml:"metadata>subject"`
 	Metas     []meta         `xml:"metadata>meta"`
 	Manifest  []manifestItem `xml:"manifest>item"`
 	Spine     spine          `xml:"spine"`
@@ -78,6 +79,16 @@ func (p packageFile) title() string {
 
 func (p packageFile) language() string {
 	return firstText(p.Languages)
+}
+
+func (p packageFile) subjects() []string {
+	var subjects []string
+	for _, subject := range p.Subjects {
+		if text := singleLine(subject); text != "" {
+			subjects = append(subjects, text)
+		}
+	}
+	return subjects
 }
 
 func firstText(values []string) string {

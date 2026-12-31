@@ -98,7 +98,7 @@ func TestRelatives(t *testing.T) {
 
 func colorOne(language, code string) book.Block {
 	b := book.Book{Sections: []book.Section{{Blocks: []book.Block{{
-		Kind: book.Code, Language: language, Text: code, HTML: "<pre><code>" + html.EscapeString(code) + "</code></pre>",
+		Kind: book.Code, GivenLanguage: language, Text: code, HTML: "<pre><code>" + html.EscapeString(code) + "</code></pre>",
 	}}}}}
 	Color(&b)
 	return b.Sections[0].Blocks[0]
@@ -150,7 +150,7 @@ func TestUnknownLanguageStaysPlain(t *testing.T) {
 
 func TestLinksInCodeStay(t *testing.T) {
 	b := book.Book{Sections: []book.Section{{Blocks: []book.Block{{
-		Kind: book.Code, Language: "go", Text: "return x", HTML: `<pre><code>return <a href="https://a.test">x</a></code></pre>`,
+		Kind: book.Code, GivenLanguage: "go", Text: "return x", HTML: `<pre><code>return <a href="https://a.test">x</a></code></pre>`,
 	}}}}}
 	Color(&b)
 	if block := b.Sections[0].Blocks[0]; block.Language != "Go" || !strings.Contains(block.HTML, "<a href") {
@@ -159,15 +159,78 @@ func TestLinksInCodeStay(t *testing.T) {
 }
 
 func TestMainLanguageOfTheBook(t *testing.T) {
-	var blocks []book.Block
-	for range 10 {
-		blocks = append(blocks, book.Block{Kind: book.Code, Text: "package main\n\nfunc main() {\n}"})
+	const goListing, unclear = "package main\n\nfunc main() {\n}", "x := 1"
+	tests := []struct {
+		name, title string
+		subjects    []string
+		clear       int
+		code, want  string
+	}{
+		{"enough listings", "", nil, 5, unclear, "Go"},
+		{"too few listings", "", nil, 4, unclear, ""},
+		{"the title names it", "Writing Programs in Go", nil, 3, unclear, "Go"},
+		{"a subject names it", "Programs", []string{"Computers", "Golang"}, 3, unclear, "Go"},
+		{"a title alone does not decide", "Writing Programs in Go", nil, 0, unclear, ""},
+		{"the title names another one", "Writing Programs in Rust", nil, 3, unclear, ""},
+		{"a listing without a sign of it", "", nil, 5, "Total 12", ""},
+		{"a sign against it", "", nil, 5, "x := 1;", ""},
 	}
-	blocks = append(blocks, book.Block{Kind: book.Code, Text: "x := 1"}, book.Block{Kind: book.Code, Text: "Total: 12"})
-	b := book.Book{Sections: []book.Section{{Blocks: blocks}}}
-	Color(&b)
-	if got := b.Sections[0].Blocks; got[10].Language != "Go" || got[11].Language != "" {
-		t.Errorf("got %q and %q", got[10].Language, got[11].Language)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			blocks := []book.Block{{Kind: book.Code, Text: test.code}}
+			for range test.clear {
+				blocks = append(blocks, book.Block{Kind: book.Code, Text: goListing})
+			}
+			b := book.Book{Title: test.title, Subjects: test.subjects, Sections: []book.Section{{Blocks: blocks}}}
+			Color(&b)
+			if got := b.Sections[0].Blocks[0].Language; got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestTitleDecidesBetweenRelatives(t *testing.T) {
+	const both, typed = "console.log(name);", "let name: string = \"Ann\";"
+	tests := []struct {
+		name, title string
+		codes       []string
+		want        string
+	}{
+		{"TypeScript", "Learning TypeScript", []string{both}, "TypeScript"},
+		{"JavaScript", "Learning JavaScript", []string{both}, "JavaScript"},
+		{"both", "JavaScript and TypeScript", []string{both}, ""},
+		{"the listings win", "Learning JavaScript", []string{both, typed}, "TypeScript"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var blocks []book.Block
+			for _, code := range test.codes {
+				blocks = append(blocks, book.Block{Kind: book.Code, Text: code})
+			}
+			b := book.Book{Title: test.title, Sections: []book.Section{{Blocks: blocks}}}
+			Color(&b)
+			if got := b.Sections[0].Blocks[0].Language; got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestGivenLanguageWins(t *testing.T) {
+	tests := []struct{ name, given, want string }{
+		{"a name", "python", "Python"},
+		{"another form", "golang", "Go"},
+		{"plain text", "text", ""},
+		{"output", "output", ""},
+		{"an unknown name", "listing-3", "Go"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := colorOne(test.given, "package main").Language; got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
 	}
 }
 

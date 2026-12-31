@@ -124,6 +124,7 @@ func (c *converter) finish(p packageFile) (book.Book, error) {
 		Title:    p.title(),
 		Author:   p.author(),
 		Language: p.language(),
+		Subjects: p.subjects(),
 		Cover:    cover,
 		Sections: c.sections,
 		Contents: contents,

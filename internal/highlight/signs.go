@@ -213,7 +213,7 @@ var languages = []language{
 			`^\s*using namespace \w|^\s*using (::)?[a-z]\w*(::\w+)+;`,
 			`^\s*(public|private|protected):$`,
 			`\bconst [\w:<>]+ ?& ?\w|\bbenchmark::|\btesting::|\bnlohmann::`,
-			`\b(auto|const auto) ?[&*]* ?\w+ (=|:) `,
+			`\bauto( |[&*]+ ?| [&*]+)\w+ (=|:) `,
 			`\bvirtual \w[^\n]*(= 0;|override|\);)|\bnoexcept\b|\bconstexpr\b|\bconsteval\b|\boperator ?([=+\-*/<>!\[(]|\w+\()|~\w+\(\)`,
 			`\b(EXPECT|ASSERT)_[A-Z_]+\(|^\s*TEST(_F|_P)?\(|\bMOCK_METHOD\(|\bON_CALL\(|^\s*BENCHMARK\w*\(`,
 			`\benum class \w|\bnew \w+\[|\bdelete(\[\])? \w`,
@@ -401,7 +401,7 @@ var languages = []language{
 	{
 		name: "ruby",
 		sure: signs(
-			`^\s*def (self\.)?\w+[?!=]?( ?\([^:{}]*\))?$`,
+			`^\s*def (self\.)?\w+[?!=]?( ?\([^:{}]*\))?$(?s:.*)^\s*end\b`,
 			`\bdo \|[^|\n]+\|`,
 			`^\s*require(_relative)? (""|'')\s*$`,
 			`^\s*(attr_accessor|attr_reader|attr_writer|elsif|unless) `,

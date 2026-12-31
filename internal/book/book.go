@@ -11,6 +11,8 @@ type Book struct {
 	Title    string
 	Author   string
 	Language string
+	// Subjects are the topics and keywords that the file gives.
+	Subjects []string
 	// Cover is the name of an image file. It is empty when the book has no cover.
 	Cover string
 	// Pages are the printed pages. It is empty when the book has no page images.
@@ -63,7 +65,9 @@ type Block struct {
 	HTML string
 	// Text is the text content of HTML, character for character. Positions count in it.
 	Text string
-	// Language is the code language, for code blocks only.
+	// GivenLanguage is the name that the file gives to the code language, as it is written there.
+	GivenLanguage string
+	// Language is the code language that the reader shows. It is empty for plain text.
 	Language string
 	// NoteKey links a note to its marker in the text.
 	NoteKey string

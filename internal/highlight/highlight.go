@@ -13,7 +13,7 @@ import (
 	"github.com/matthewyoungjr/preface/internal/book"
 )
 
-// Color names the language of every code block and marks its parts with classes. The text does not change.
+// Color finds the language of every code block and marks its parts with classes. The text does not change.
 func Color(b *book.Book) {
 	var listings []*book.Block
 	for i := range b.Sections {
@@ -23,7 +23,7 @@ func Color(b *book.Book) {
 			}
 		}
 	}
-	languages := languagesOf(listings)
+	languages := languagesOf(listings, strings.Join(append([]string{b.Title}, b.Subjects...), "\n"))
 	for i, block := range listings {
 		colorBlock(block, languages[i])
 		block.HTML = markLines(block.HTML)
@@ -31,22 +31,51 @@ func Color(b *book.Book) {
 }
 
 // languagesOf prefers what the book says, then what the listing shows, then the main language of the book.
-func languagesOf(listings []*book.Block) []string {
+// The title and the subjects are in about.
+func languagesOf(listings []*book.Block, about string) []string {
 	languages := make([]string, len(listings))
-	unnamed := make([]evidence, len(listings))
+	found := make([]evidence, len(listings))
 	for i, block := range listings {
-		languages[i] = block.Language
+		languages[i] = givenLanguage(block.GivenLanguage)
 		if languages[i] == "" {
-			unnamed[i] = examine(block.Text)
+			found[i] = examine(block.Text)
+		} else {
+			found[i] = evidence{language: tableName(languages[i])}
 		}
 	}
-	context := contextOf(languages, unnamed)
-	for i, found := range unnamed {
+	context := contextOf(found, about)
+	for i := range languages {
 		if languages[i] == "" {
-			languages[i] = context.choose(found)
+			languages[i] = context.choose(found[i])
 		}
 	}
 	return languages
+}
+
+const plainText = "plaintext"
+
+var givenAsPlain = regexp.MustCompile(`^(text|txt|plain|plaintext|none|output|console-output|nohighlight|no-highlight)$`)
+
+// givenLanguage returns the name that the book gives, or nothing when no lexer knows it.
+func givenLanguage(name string) string {
+	switch {
+	case givenAsPlain.MatchString(name):
+		return plainText
+	case name == "" || lexers.Get(name) == nil:
+		return ""
+	}
+	return name
+}
+
+// tableName returns the name in the tables of signs. A book can also say "golang" or "js".
+func tableName(given string) string {
+	label := labelOf(lexers.Get(given))
+	for _, l := range languages {
+		if labelOf(lexers.Get(l.name)) == label {
+			return l.name
+		}
+	}
+	return ""
 }
 
 // names are the labels in the reader where chroma has a longer or another one.

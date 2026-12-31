@@ -55,12 +55,23 @@ func Convert(ctx context.Context, engine *Engine, path, imageDir string, limits 
 	return book.Book{
 		Title:    file.detail("Title"),
 		Author:   file.detail("Author"),
+		Subjects: file.subjects(),
 		Cover:    coverName,
 		Pages:    pages,
 		Printed:  content.reason,
 		Sections: sections,
 		Contents: contents,
 	}, nil
+}
+
+func (f *File) subjects() []string {
+	var subjects []string
+	for _, name := range []string{"Subject", "Keywords"} {
+		if text := f.detail(name); text != "" {
+			subjects = append(subjects, text)
+		}
+	}
+	return subjects
 }
 
 func (f *File) readPages(limit int) ([]book.PageSize, error) {

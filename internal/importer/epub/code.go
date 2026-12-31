@@ -34,7 +34,7 @@ func (s *splitter) code(node *html.Node) error {
 	if err != nil {
 		return err
 	}
-	return s.store(book.Block{Kind: book.Code, Language: language}, content, ids)
+	return s.store(book.Block{Kind: book.Code, GivenLanguage: language}, content, ids)
 }
 
 // listingRoot is the code element when a listing holds nothing else.
@@ -82,7 +82,7 @@ func breakLines(parent *html.Node, atStart bool) bool {
 
 var languageName = regexp.MustCompile(`^[\w+#.-]+$`)
 
-// codeLanguage reads class="language-go", or the data attributes that some publishers use.
+// codeLanguage reads the name of the language from the listing, or from one of the two elements around it.
 func codeLanguage(pre *html.Node) string {
 	nodes := []*html.Node{pre}
 	for child := range pre.Descendants() {
@@ -90,8 +90,11 @@ func codeLanguage(pre *html.Node) string {
 			nodes = append(nodes, child)
 		}
 	}
+	for parent := pre.Parent; parent != nil && len(nodes) < 4; parent = parent.Parent {
+		nodes = append(nodes, parent)
+	}
 	for _, node := range nodes {
-		language := strings.ToLower(declaredLanguage(node))
+		language := strings.ToLower(givenLanguage(node))
 		if languageName.MatchString(language) {
 			return language
 		}
@@ -99,19 +102,20 @@ func codeLanguage(pre *html.Node) string {
 	return ""
 }
 
-func declaredLanguage(node *html.Node) string {
+// The tools that make books write the name in different ways: "language-go", "sourceCode go" or "brush: go;".
+var languageClass = regexp.MustCompile(`(?:^|\s)(?:language-|lang-|highlight-source-|highlight-|sourceCode\s+(?:numberLines\s+)?|brush:\s*)([\w+#.-]+)`)
+
+func givenLanguage(node *html.Node) string {
 	classes, _ := attribute(node, "class")
-	for class := range strings.FieldsSeq(classes) {
-		if language, ok := strings.CutPrefix(class, "language-"); ok {
-			return language
-		}
+	if found := languageClass.FindStringSubmatch(classes); found != nil {
+		return found[1]
 	}
 	if language, ok := attribute(node, "data-code-language"); ok {
 		return language
 	}
 	// "programlisting" says that this is code, not which language it is in.
 	language, _ := attribute(node, "data-type")
-	if language == "programlisting" {
+	if language == "programlisting" || node.DataAtom != atom.Pre && node.DataAtom != atom.Code {
 		return ""
 	}
 	return language

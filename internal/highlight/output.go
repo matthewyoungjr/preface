@@ -13,7 +13,7 @@ var outputSigns = signs(
 	`^\s*[│├└┌]|^\s*[✓✔✗✘●✖×] `,
 	`^Tests?( Suites| Files)?: +\d|\b\d+ (passed|failed)\b|^running \d+ tests?`,
 	`^\[?\d{4}-\d\d-\d\d[T ]\d\d:\d\d`,
-	`^npm (ERR|WARN)|^Segmentation fault|^#\d+ `,
+	`^npm (ERR|WARN)|\A[Uu]sage: \S|^Segmentation fault|^#\d+ `,
 	`^[\da-f]{6,8}:? ([\da-f]{2,4} )+`,
 	`^\s*(Expected|Actual|Value of)(: |:$)`,
 	`\A\s*-{5,}$`,

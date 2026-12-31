@@ -176,8 +176,11 @@ func mark(lexer chroma.Lexer, code string) (string, bool) {
 	for i, token := range tokens {
 		text.WriteString(token.Value)
 		class := classOf(token.Type)
-		if isCall(tokens, i) {
+		switch {
+		case isCall(tokens, i):
 			class = "f"
+		case isComment(token):
+			class = "c"
 		}
 		if class != open {
 			marked.WriteString(switchClass(open, class))
@@ -187,6 +190,13 @@ func mark(lexer chroma.Lexer, code string) (string, bool) {
 	}
 	marked.WriteString(switchClass(open, ""))
 	return marked.String(), text.String() == code
+}
+
+var directive = regexp.MustCompile(`^//([a-z0-9]+:[a-z0-9]|(line|export|extern) )`)
+
+// isComment finds a comment without a space after its slashes. The Go lexer calls every such comment a directive.
+func isComment(token chroma.Token) bool {
+	return token.Type == chroma.CommentPreproc && strings.HasPrefix(token.Value, "//") && !directive.MatchString(token.Value)
 }
 
 func switchClass(from, to string) string {

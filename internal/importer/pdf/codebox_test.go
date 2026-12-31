@@ -44,7 +44,14 @@ func grid(s *sheet) *sheet {
 	return frame(s).lineBoxes(0, 50, 300, 0.5).box(0, 200, 296, 0.5, 132)
 }
 
-// chart has bars behind the letters, but they are taller than a line.
+// tallBoxes has letters in every box, but each box is taller than a line.
+func tallBoxes(s *sheet) *sheet {
+	for i := range listing {
+		s.box(0.8, 55+10*float64(i%2), 296+10*float64(i), 285, 32)
+	}
+	return s
+}
+
 func chart(s *sheet) *sheet {
 	for i := range listing {
 		s.box(0.8, 55+26*float64(i), 296, 20, 34+10*float64(i))
@@ -88,7 +95,7 @@ func TestCodeWithABackgroundIsText(t *testing.T) {
 
 func TestDrawingWithCodeIsAPicture(t *testing.T) {
 	for name, draw := range map[string]func(*sheet) *sheet{
-		"table with rules": rules, "table with a grid": grid, "chart": chart, "lines across the code": arrows,
+		"table with rules": rules, "table with a grid": grid, "chart": chart, "boxes taller than a line": tallBoxes, "lines across the code": arrows,
 	} {
 		t.Run(name, func(t *testing.T) {
 			page := draw(new(sheet).lines(500, prose...)).code(419, listing...).lines(240, prose...)

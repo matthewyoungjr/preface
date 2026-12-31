@@ -71,9 +71,14 @@ export class Reading {
     return this.#characterAt(this.pages.placeAt(after));
   }
 
-  /** True on the last page, after a turn to it. */
+  /** True on the last page, after a turn to it, or when the whole last chapter is on screen from its start. */
   get isOver(): boolean {
-    return this.pages !== undefined && this.#ending === this.#place && this.#isAtEnd;
+    const isRead = this.#ending === this.#place || this.#isAtSectionStart;
+    return this.pages !== undefined && isRead && this.#isAtEnd;
+  }
+
+  get #isAtSectionStart(): boolean {
+    return this.character === this.book.sections?.[this.section]?.start;
   }
 
   get #isAtEnd(): boolean {

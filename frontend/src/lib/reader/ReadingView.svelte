@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
-  import { getNote, keepNote, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
+  import { finishBook, getNote, keepNote, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
   import type { Highlight, Match, OpenedBook, PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
@@ -142,6 +142,8 @@
 
   async function finish() {
     try {
+      // A short last chapter can be over without a page turn.
+      await finishBook(book.id);
       // The second of two quick presses gets false.
       if (await takeFinishing(book.id)) {
         focusedOnPage = document.activeElement;

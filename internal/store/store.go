@@ -12,6 +12,7 @@ import (
 
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/sqlite"
+	"github.com/golang-migrate/migrate/v4/source"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 )
 
@@ -96,8 +97,20 @@ func dataSource(path string) string {
 	return address.String()
 }
 
-// migrateUp uses its own connection, because closing the migrator closes the database.
-func migrateUp(path string) (err error) {
+func migrateUp(path string) error {
+	return withMigrator(path, func(db *sql.DB, migrator *migrate.Migrate, migrations source.Driver) error {
+		if err := backUp(db, path, migrator, migrations); err != nil {
+			return err
+		}
+		if err := migrator.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+			return fmt.Errorf("migrate database: %w", err)
+		}
+		return nil
+	})
+}
+
+// withMigrator uses its own connection, because closing the migrator closes the database.
+func withMigrator(path string, use func(*sql.DB, *migrate.Migrate, source.Driver) error) (err error) {
 	db, err := sql.Open("sqlite", dataSource(path))
 	if err != nil {
 		return fmt.Errorf("open database to migrate: %w", err)
@@ -108,19 +121,13 @@ func migrateUp(path string) (err error) {
 	if err != nil {
 		return fmt.Errorf("prepare migrations: %w", err)
 	}
-	source, err := iofs.New(migrations, "migrations")
+	files, err := iofs.New(migrations, "migrations")
 	if err != nil {
 		return fmt.Errorf("read migrations: %w", err)
 	}
-	migrator, err := migrate.NewWithInstance("iofs", source, "sqlite", target)
+	migrator, err := migrate.NewWithInstance("iofs", files, "sqlite", target)
 	if err != nil {
 		return fmt.Errorf("prepare migrations: %w", err)
 	}
-	if err := backUp(db, path, migrator, source); err != nil {
-		return err
-	}
-	if err := migrator.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-		return fmt.Errorf("migrate database: %w", err)
-	}
-	return nil
+	return use(db, migrator, files)
 }

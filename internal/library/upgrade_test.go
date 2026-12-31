@@ -16,7 +16,12 @@ const smallPDF = "../../testdata/books/small.pdf"
 // addOldPDF stores the small PDF as version 1 did: one empty image block for each page.
 func addOldPDF(t *testing.T, l *Library, source string) {
 	t.Helper()
-	folder := filepath.Join(l.dataDir, "books", "old")
+	addOldPDFAs(t, l, "old", source)
+}
+
+func addOldPDFAs(t *testing.T, l *Library, id, source string) {
+	t.Helper()
+	folder := filepath.Join(l.dataDir, "books", id)
 	file, err := os.ReadFile(source)
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +37,7 @@ func addOldPDF(t *testing.T, l *Library, source string) {
 	image := func(page int) book.Block { return book.Block{Kind: book.Image, Page: page} }
 	size := book.PageSize{Width: 400, Height: 600}
 	err = l.store.AddBook(t.Context(), store.NewBook{
-		ID: "old", SHA256: "old", SourceFormat: "pdf", SourcePath: "books/old/original.pdf", CoverPath: "books/old/images/cover.png",
+		ID: id, SHA256: id, SourceFormat: "pdf", SourcePath: "books/" + id + "/original.pdf", CoverPath: "books/" + id + "/images/cover.png",
 		Converter: 1, AddedAt: time.Now(),
 		Content: book.Book{
 			Title: "My title", Pages: []book.PageSize{size, size, size, size, size},
@@ -48,9 +53,7 @@ func TestUpgradeKeepsThePlace(t *testing.T) {
 	l := newLibrary(t)
 	addOldPDF(t, l, smallPDF)
 	l.SavePosition("old", book.Position{SectionID: "old-0", Block: 2})
-	if err := l.UpgradeBooks(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	repairAll(t, l)
 	opened, err := l.OpenBook(t.Context(), "old")
 	if err != nil {
 		t.Fatal(err)
@@ -71,13 +74,10 @@ func TestUpgradeKeepsThePlace(t *testing.T) {
 	}
 }
 
-func TestOpenBookUpgradesFirst(t *testing.T) {
+func TestRepairAddsNoPlace(t *testing.T) {
 	l := newLibrary(t)
 	addOldPDF(t, l, smallPDF)
-	opened, err := l.OpenBook(t.Context(), "old")
-	if err != nil || len(opened.Sections) != 3 {
-		t.Errorf("opened = %+v, error = %v", opened, err)
-	}
+	repairAll(t, l)
 	if _, found, err := l.store.Position(t.Context(), "old"); found || err != nil {
 		t.Errorf("a book that was never read has a position: %v", err)
 	}
@@ -87,9 +87,7 @@ func TestFailedUpgradeKeepsTheOldBook(t *testing.T) {
 	l := newLibrary(t)
 	addOldPDF(t, l, "../../testdata/books/locked.pdf")
 	l.SavePosition("old", book.Position{SectionID: "old-0", Block: 2})
-	if err := l.UpgradeBooks(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	repairAll(t, l)
 	opened, err := l.OpenBook(t.Context(), "old")
 	if err != nil || opened.Position.Block != 2 || opened.CharCount != 5 {
 		t.Errorf("opened = %+v, error = %v", opened, err)
@@ -108,7 +106,7 @@ func TestReplaceUndoesTheImagesWhenTheStoreFails(t *testing.T) {
 	}
 	// A contents entry without a section cannot be stored.
 	broken := book.Book{Sections: []book.Section{{}}, Contents: []book.ContentsEntry{{Section: 4}}}
-	if err := l.replaceBook(t.Context(), "old", workDir, 2, broken); err == nil {
+	if err := l.replaceBook(t.Context(), "old", workDir, 1, 2, broken); err == nil {
 		t.Error("the broken book was stored")
 	}
 	if cover, err := os.ReadFile(filepath.Join(l.dataDir, "books/old/images/cover.png")); err != nil || string(cover) != "old" {
@@ -154,7 +152,7 @@ func (l *Library) convertBookOf(t *testing.T, id string) error {
 	if err != nil {
 		return err
 	}
-	return l.replaceBook(t.Context(), id, workDir, source.Converter, content)
+	return l.replaceBook(t.Context(), id, workDir, source.Converter, source.Converter, content)
 }
 
 func TestLayouts(t *testing.T) {

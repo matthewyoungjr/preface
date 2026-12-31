@@ -15,6 +15,20 @@ import (
 
 const smallBook = "../../testdata/books/small.epub"
 
+// One cache for all tests, because PDFium takes a second to compile.
+var cacheDir string
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "pdfium")
+	if err != nil {
+		panic(err)
+	}
+	cacheDir = dir
+	code := m.Run()
+	os.RemoveAll(dir)
+	os.Exit(code)
+}
+
 func newLibrary(t *testing.T) *Library {
 	t.Helper()
 	dir := t.TempDir()
@@ -23,7 +37,7 @@ func newLibrary(t *testing.T) *Library {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	l, err := New(s, dir, t.TempDir())
+	l, err := New(t.Context(), s, dir, cacheDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +211,7 @@ func TestNewClearsInterruptedImports(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(l.importingDir(), "half.epub"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(l.store, l.dataDir, t.TempDir()); err != nil {
+	if _, err := New(t.Context(), l.store, l.dataDir, t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	if left := bookFiles(t, l); len(left) != 0 {

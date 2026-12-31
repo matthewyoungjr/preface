@@ -4,61 +4,23 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/matthewyoungjr/preface/internal/book"
 	"github.com/matthewyoungjr/preface/internal/importer"
 	"github.com/matthewyoungjr/preface/internal/store"
 )
 
-// UpgradeBooks converts every book again that an older version of the app made. It can take minutes.
-// A book that fails keeps its old text.
-func (l *Library) UpgradeBooks(ctx context.Context) error {
-	for format, version := range versions {
-		books, err := l.store.FindOutdated(ctx, string(format), version)
-		if err != nil {
-			return err
-		}
-		for _, id := range books {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			l.upgrade(ctx, id)
-		}
-	}
-	return nil
-}
-
-// upgrade does nothing for a book that is up to date.
-func (l *Library) upgrade(ctx context.Context, bookID string) {
-	err := l.convertIfOutdated(ctx, bookID)
-	if err != nil && !errors.Is(err, store.ErrNoBook) && ctx.Err() == nil {
-		slog.Error("convert book again", "book", bookID, "error", err)
-	}
-}
-
-func (l *Library) convertIfOutdated(ctx context.Context, bookID string) error {
+// convertAgain reads the original file of a book again. The old version stays until the new one is complete.
+func (l *Library) convertAgain(ctx context.Context, bookID string) (err error) {
 	source, err := l.store.Source(ctx, bookID)
-	if err != nil || !isOutdated(source) {
+	if err != nil {
 		return err
 	}
-	l.importing.Lock()
-	defer l.importing.Unlock()
-	// Another call can finish the same book while this one waits.
-	source, err = l.store.Source(ctx, bookID)
-	if err != nil || !isOutdated(source) {
-		return err
-	}
-	return l.convertAgain(ctx, bookID, source)
-}
-
-func isOutdated(source store.Source) bool {
-	return source.Converter < versions[importer.Format(source.Format)]
-}
-
-func (l *Library) convertAgain(ctx context.Context, bookID string, source store.Source) (err error) {
 	workDir, err := os.MkdirTemp(l.importingDir(), "")
 	if err != nil {
 		return fmt.Errorf("create work folder: %w", err)
@@ -70,10 +32,12 @@ func (l *Library) convertAgain(ctx context.Context, bookID string, source store.
 	if err != nil {
 		return err
 	}
-	return l.replaceBook(ctx, bookID, workDir, versions[format], content)
+	return l.open.whileClosed(bookID, func() error {
+		return l.replaceBook(ctx, bookID, workDir, source.Converter, versions[format], content)
+	})
 }
 
-func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, version int, content book.Book) error {
+func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, oldVersion, version int, content book.Book) error {
 	for i := range content.Sections {
 		content.Sections[i].ID = store.SectionID(bookID, i)
 	}
@@ -88,16 +52,19 @@ func (l *Library) replaceBook(ctx context.Context, bookID, workDir string, versi
 	images := imageSwap{
 		current: filepath.Join(l.dataDir, folder, "images"),
 		next:    filepath.Join(workDir, "images"),
-		old:     filepath.Join(workDir, "old"),
+		old:     filepath.Join(l.dataDir, folder, oldImages+strconv.Itoa(oldVersion)),
 	}
 	if err := l.store.ReplaceContent(ctx, next, images.do); err != nil {
 		return errors.Join(err, images.undo())
 	}
+	// The next start tries again.
+	if err := os.RemoveAll(images.old); err != nil {
+		slog.Warn("remove old images", "book", bookID, "error", err)
+	}
 	return nil
 }
 
-// movePlaces finds the reading place and the bookmarks in the new text.
-// Highlights need no move, because OpenBook finds each of them by its whole quote.
+// movePlaces finds the reading place, the bookmarks and the highlights in the new text.
 func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error {
 	if err := l.SavePending(ctx); err != nil {
 		return err
@@ -107,6 +74,10 @@ func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error 
 		return err
 	}
 	bookmarks, err := l.store.Bookmarks(ctx, next.BookID)
+	if err != nil {
+		return err
+	}
+	highlights, err := l.store.Highlights(ctx, next.BookID)
 	if err != nil {
 		return err
 	}
@@ -122,7 +93,56 @@ func (l *Library) movePlaces(ctx context.Context, next *store.NewContent) error 
 		b.Position = next.Content.FindFrom(old, b.Position)
 		next.Bookmarks = append(next.Bookmarks, b)
 	}
+	moveHighlights(next, old, highlights)
 	return nil
+}
+
+func moveHighlights(next *store.NewContent, old book.Book, highlights []store.Highlight) {
+	if len(highlights) == 0 {
+		return
+	}
+	finder := book.NewFinder(old, next.Content)
+	for _, h := range highlights {
+		passage, found := finder.Find(h.Passage)
+		if !found {
+			next.Lost = append(next.Lost, h.ID)
+			continue
+		}
+		h.Passage = passage
+		next.Highlights = append(next.Highlights, h)
+	}
+}
+
+// oldImages starts the name of the folder that keeps the images of an older version during the swap. The version follows.
+const oldImages = "old-images-"
+
+// finishSwaps puts the images of a book right when the app stopped in the middle of a swap.
+func (l *Library) finishSwaps(ctx context.Context) error {
+	left, err := fs.Glob(os.DirFS(l.dataDir), "books/*/"+oldImages+"*")
+	if err != nil {
+		return fmt.Errorf("look for old images: %w", err)
+	}
+	for _, path := range left {
+		if err := l.finishSwap(ctx, path); err != nil {
+			return fmt.Errorf("finish the swap of images: %w", err)
+		}
+	}
+	return nil
+}
+
+func (l *Library) finishSwap(ctx context.Context, path string) error {
+	folder, name := filepath.Split(path)
+	old := filepath.Join(l.dataDir, path)
+	source, err := l.store.Source(ctx, filepath.Base(folder))
+	if err != nil && !errors.Is(err, store.ErrNoBook) {
+		return err
+	}
+	if name != oldImages+strconv.Itoa(source.Converter) {
+		return os.RemoveAll(old)
+	}
+	// The database still has the old text, so the old images belong to it.
+	images := filepath.Join(l.dataDir, folder, "images")
+	return errors.Join(os.RemoveAll(images), os.Rename(old, images))
 }
 
 // imageSwap puts the new images of a book in the place of the old ones.

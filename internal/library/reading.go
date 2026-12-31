@@ -63,7 +63,7 @@ func (l *Library) OpenBook(ctx context.Context, bookID string) (OpenedBook, erro
 	if err := l.drawer.closeUnless(bookID); err != nil {
 		return OpenedBook{}, err
 	}
-	l.upgrade(ctx, bookID)
+	l.open.set(bookID)
 	content, err := l.store.LoadText(ctx, bookID)
 	if err != nil {
 		return OpenedBook{}, err

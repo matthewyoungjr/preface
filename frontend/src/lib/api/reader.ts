@@ -22,6 +22,11 @@ export function openBook(id: string): Promise<OpenedBook> {
   return Service.OpenBook(id);
 }
 
+/** Go does not change the text of an open book. This call lets it go on, after everything from the book is saved. */
+export function closeBook(id: string): void {
+  inTurn(() => Service.CloseBook(id)).catch((error) => console.error("close book", error));
+}
+
 export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
   return (await Service.Section(sectionId)).blocks ?? [];
 }
@@ -76,7 +81,7 @@ export async function getPageText(sectionId: string, page: number): Promise<Word
 
 /** Go adds the quote from the stored text and saves a moment later. */
 export function savePosition(bookId: string, sectionId: string, block: number, offset: number): Promise<void> {
-  return Service.SavePosition(bookId, { sectionId, block, offset, quote: "" });
+  return inTurn(() => Service.SavePosition(bookId, { sectionId, block, offset, quote: "" }));
 }
 
 export function finishBook(bookId: string): Promise<void> {

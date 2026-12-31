@@ -14,7 +14,7 @@ import (
 )
 
 // Version changes when the output of the converter changes, so that old books can be converted again.
-const Version = 4
+const Version = 5
 
 const (
 	coverName  = "cover.png"
@@ -123,7 +123,7 @@ func (r *pageReader) convert(ctx context.Context, known *survey, outline []outli
 		if err != nil {
 			return content{}, fmt.Errorf("page %d: %w", number, err)
 		}
-		p.rows = known.withoutFurniture(p)
+		p.rows = known.textRows(p)
 		c := &pageConverter{page: p, book: known, pictures: saved, titles: titlesOn(outline, number)}
 		if err := c.convert(); err != nil {
 			return content{}, fmt.Errorf("page %d: %w", number, err)

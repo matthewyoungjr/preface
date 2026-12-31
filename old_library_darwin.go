@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"syscall"
 
 	"github.com/matthewyoungjr/preface/internal/store"
 )
@@ -106,11 +105,11 @@ func checkSpace(old, target string) error {
 	if err != nil {
 		return fmt.Errorf("measure the library: %w", err)
 	}
-	var disk syscall.Statfs_t
-	if err := syscall.Statfs(target, &disk); err != nil {
-		return fmt.Errorf("find the free disk space: %w", err)
+	free, err := freeSpace(target)
+	if err != nil {
+		return err
 	}
-	if free := int64(disk.Bavail) * int64(disk.Bsize); free < needed {
+	if free < needed {
 		return fmt.Errorf("there is not enough free disk space: the copy needs %.0f MB, and %.0f MB is free",
 			math.Ceil(float64(needed)/1e6), math.Floor(float64(free)/1e6))
 	}

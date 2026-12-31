@@ -50,12 +50,20 @@ export function ChangeHighlight(id: string, color: string, note: string): $Cance
     return $Call.ByID(2132729398, id, color, note);
 }
 
+export function CloseBook(bookID: string): $CancellablePromise<void> {
+    return $Call.ByID(857455551, bookID);
+}
+
 export function ExportAll(folder: string): $CancellablePromise<number> {
     return $Call.ByID(314834239, folder);
 }
 
 export function ExportBook(bookID: string, path: string): $CancellablePromise<void> {
     return $Call.ByID(543946313, bookID, path);
+}
+
+export function ForgetLost(): $CancellablePromise<void> {
+    return $Call.ByID(3995349517);
 }
 
 export function ImportBooks(paths: string[] | null): $CancellablePromise<library$0.ImportResult[] | null> {
@@ -80,6 +88,10 @@ export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {
 
 export function ListCollections(): $CancellablePromise<store$0.Collection[] | null> {
     return $Call.ByID(521355947);
+}
+
+export function LostHighlights(): $CancellablePromise<store$0.LostHighlight[] | null> {
+    return $Call.ByID(2414336093);
 }
 
 export function Note(bookID: string, key: string): $CancellablePromise<string> {
@@ -141,6 +153,13 @@ export function RemoveHighlight(id: string): $CancellablePromise<void> {
 
 export function RenameCollection(id: string, name: string): $CancellablePromise<void> {
     return $Call.ByID(3825476916, id, name);
+}
+
+/**
+ * Repair tells how far the new conversion of old PDFs is.
+ */
+export function Repair(): $CancellablePromise<library$0.Repair> {
+    return $Call.ByID(1787465235);
 }
 
 export function SaveDetails(bookID: string, details: store$0.Details): $CancellablePromise<void> {

@@ -17,7 +17,7 @@ func TestAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	l, err := library.New(s, dir, t.TempDir())
+	l, err := library.New(t.Context(), s, dir, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

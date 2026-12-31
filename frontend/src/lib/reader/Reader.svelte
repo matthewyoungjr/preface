@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { openBook } from "../api/reader";
+  import { closeBook, openBook } from "../api/reader";
   import Button from "../ui/Button.svelte";
   import ReadingView from "./ReadingView.svelte";
 
@@ -22,6 +22,11 @@
     const [book] = await Promise.all([openBook(id), ...fonts.map((font) => document.fonts.load(font))]);
     return book;
   }
+
+  $effect(() => {
+    const id = bookId;
+    return () => closeBook(id);
+  });
 </script>
 
 {#await open(bookId)}
@@ -36,7 +41,7 @@
 {/await}
 
 <style>
-  /* Most books open at once. Only a book that Go converts again takes longer. */
+  /* Most books open at once. A book that Go is just replacing takes longer. */
   .wait {
     padding: 92px;
     color: var(--secondary-text);

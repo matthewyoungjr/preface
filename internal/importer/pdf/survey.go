@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -17,10 +18,16 @@ type survey struct {
 	// body is the font of the running text.
 	body                  *font
 	bodySize, lineSpacing float64
+	// textBottom is the usual height of the last line of a page.
+	textBottom float64
+	// codeTop is the usual height of the first line of a page that starts with code, or 0.
+	codeTop float64
 	// usual holds the margins of left and right pages, for pages without prose.
 	usual map[pageSide]margins
 	// furniture holds the row numbers of headers, footers and page numbers, for each page.
 	furniture []map[int]bool
+	// lineNumbers holds the printed line numbers of listings, for each page by row number.
+	lineNumbers []map[int]int
 	// characters and unknown count the visible characters of the book.
 	characters, unknown int
 }
@@ -28,6 +35,8 @@ type survey struct {
 type surveyPage struct {
 	box   rect
 	lines []line
+	// numbers holds the leading number of each line that has one.
+	numbers map[int]*leadingNumber
 	// textless is true for a scan, or a page with pictures and no text.
 	textless bool
 }
@@ -59,15 +68,19 @@ func (r *pageReader) survey(ctx context.Context, count int, progress func(done i
 		s.unknown += f.unknown
 	}
 	s.furniture = findFurniture(s.pages)
+	s.lineNumbers = s.findLineNumbers()
 	s.measure()
 	return s, nil
 }
 
 func (s *survey) add(p *page) {
-	kept := surveyPage{box: p.box, textless: p.isPicture()}
+	kept := surveyPage{box: p.box, numbers: map[int]*leadingNumber{}, textless: p.isPicture()}
 	isSplit := false
-	for _, r := range p.rows {
+	for i, r := range p.rows {
 		kept.lines = append(kept.lines, r.line)
+		if number := leadingNumberOf(r); number != nil {
+			kept.numbers[i] = number
+		}
 		words := strings.Fields(r.text)
 		// The two halves of a split word are not words.
 		if isSplit {
@@ -111,6 +124,55 @@ func (s *survey) measure() {
 	s.bodySize, s.lineSpacing = mostCommon(sizes), mostCommon(spacings)
 	s.body = mostUsed(fonts)
 	s.usual = s.usualMargins()
+	s.textBottom = s.usualBottom()
+	s.codeTop = s.usualCodeTop()
+}
+
+// usualCodeTop is the highest place where the code of several pages starts. Code below it starts with an empty line.
+func (s *survey) usualCodeTop() float64 {
+	const fewest = 3
+	pages := map[float64]int{}
+	for i, p := range s.pages {
+		first := slices.IndexFunc(p.lines, func(l line) bool { return l.isFixed() })
+		if first >= 0 && !s.hasTextAbove(i, first) {
+			pages[math.Round(p.lines[first].baseline)]++
+		}
+	}
+	top := 0.0
+	for height, count := range pages {
+		if count >= fewest && (top == 0 || height < top) {
+			top = height
+		}
+	}
+	return top
+}
+
+func (s *survey) hasTextAbove(page, index int) bool {
+	for i := range index {
+		if !s.furniture[page][i] {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *survey) usualBottom() float64 {
+	var bottoms []float64
+	for i, p := range s.pages {
+		bottom := 0.0
+		for j, l := range p.lines {
+			if !s.furniture[i][j] {
+				bottom = max(bottom, l.baseline)
+			}
+		}
+		if bottom > 0 {
+			bottoms = append(bottoms, bottom)
+		}
+	}
+	if len(bottoms) == 0 {
+		return 0
+	}
+	return median(bottoms)
 }
 
 func mostUsed(fonts map[*font]int) *font {
@@ -194,12 +256,21 @@ func (s *survey) printedReason(formulas int) book.PrintedReason {
 	return ""
 }
 
-func (s *survey) withoutFurniture(p *page) []row {
+// textRows returns the rows without headers, footers, page numbers and line numbers.
+func (s *survey) textRows(p *page) []row {
 	var kept []row
 	for i, r := range p.rows {
-		if !s.furniture[p.number-1][i] {
-			kept = append(kept, r)
+		if s.furniture[p.number-1][i] {
+			continue
 		}
+		if number, ok := s.lineNumbers[p.number-1][i]; ok {
+			code, hasCode := r.withoutNumber(number)
+			if !hasCode {
+				continue
+			}
+			r = code
+		}
+		kept = append(kept, r)
 	}
 	return kept
 }

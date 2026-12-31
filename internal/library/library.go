@@ -29,13 +29,16 @@ type Library struct {
 	draft     draft
 	pdf       *pdf.Engine
 	drawer    pageDrawer
+	open      openBook
+	repair    repairState
 }
 
 // New prepares the data folder and removes what an interrupted import left behind.
 // Everything in cacheDir can be made again.
-func New(s *store.Store, dataDir, cacheDir string) (*Library, error) {
+func New(ctx context.Context, s *store.Store, dataDir, cacheDir string) (*Library, error) {
 	engine := pdf.NewEngine(filepath.Join(cacheDir, "pdfium"))
-	l := &Library{store: s, dataDir: dataDir, limits: importer.DefaultLimits, pdf: engine, drawer: pageDrawer{engine: engine}}
+	l := &Library{store: s, dataDir: dataDir, limits: importer.DefaultLimits, pdf: engine, drawer: pageDrawer{engine: engine},
+		open: openBook{changed: make(chan struct{}, 1)}}
 	err := errors.Join(
 		os.RemoveAll(l.importingDir()),
 		os.MkdirAll(l.importingDir(), 0o700),
@@ -43,6 +46,9 @@ func New(s *store.Store, dataDir, cacheDir string) (*Library, error) {
 	)
 	if err != nil {
 		return nil, fmt.Errorf("prepare data folder: %w", err)
+	}
+	if err := l.finishSwaps(ctx); err != nil {
+		return nil, err
 	}
 	return l, nil
 }

@@ -98,6 +98,23 @@ func (s *Service) OpenBook(ctx context.Context, bookID string) (library.OpenedBo
 	return s.library.OpenBook(ctx, bookID)
 }
 
+func (s *Service) CloseBook(bookID string) {
+	s.library.CloseBook(bookID)
+}
+
+// Repair tells how far the new conversion of old PDFs is.
+func (s *Service) Repair() library.Repair {
+	return s.library.Repair()
+}
+
+func (s *Service) LostHighlights(ctx context.Context) ([]store.LostHighlight, error) {
+	return s.library.LostHighlights(ctx)
+}
+
+func (s *Service) ForgetLost(ctx context.Context) error {
+	return s.library.ForgetLost(ctx)
+}
+
 func (s *Service) Section(ctx context.Context, sectionID string) (library.SectionContent, error) {
 	return s.library.Section(ctx, sectionID)
 }

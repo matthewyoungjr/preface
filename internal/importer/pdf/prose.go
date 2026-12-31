@@ -37,7 +37,11 @@ func (c *pageConverter) prose(r row) {
 }
 
 func (c *pageConverter) continuesParagraph(previous draft, r row) bool {
-	if previous.kind != book.Text || previous.tag != "p" || math.Abs(previous.size-r.size) > 0.6 {
+	if previous.kind != book.Text || previous.tag != "p" {
+		return false
+	}
+	// Inline code is often smaller than the text around it.
+	if math.Abs(previous.size-r.size) > 0.6 && !r.isInlineCode() {
 		return false
 	}
 	last := previous.lastRow()

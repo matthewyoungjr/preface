@@ -1,0 +1,309 @@
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/cashier-paddle.md#L341
+<x-paddle-button :checkout="$checkout" class="px-8 py-4">
+    Subscribe
+</x-paddle-button>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/global_attributes/enterkeyhint/index.md#L16
+<input enterkeyhint="go" />
+
+<p contenteditable enterkeyhint="go">https://example.org</p>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/values/basic-shape/inset/index.md#L31
+<section class="default-example" id="default-example">
+  <div class="transition-all" id="example-element"></div>
+</section>
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/folio.md#L144
+<div>
+    User {{ $id }}
+</div>
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/folio.md#L181
+<div>
+    User {{ $user->id }}
+</div>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/extensions/forms/ui_pseudo-classes/index.md#L915
+<div>
+  <label for="name">Name: </label>
+  <input id="name" name="name" type="text" value="Mr Soft" readonly />
+</div>
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/cashier-paddle.md#L475
+<x-paddle-button :checkout="$checkout" class="px-8 py-4" data-theme="light">
+    Subscribe
+</x-paddle-button>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/properties/background-repeat/index.md#L39
+<section id="default-example">
+  <div id="example-element"></div>
+</section>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/tr/index.md#L128
+<table>
+  <tbody>
+    <tr>
+      <th scope="row">A</th>
+      <td>Alfa</td>
+      <td>AL fah</td>
+    </tr>
+    <tr>
+      <th scope="row">B</th>
+      <td>Bravo</td>
+      <td>BRAH voh</td>
+    </tr>
+    <tr>
+      <th scope="row">C</th>
+      <td>Charlie</td>
+      <td>CHAR lee</td>
+    </tr>
+    <tr>
+      <th scope="row">D</th>
+      <td>Delta</td>
+      <td>DELL tah</td>
+    </tr>
+  </tbody>
+</table>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/input/date/index.md#L209
+<div class="nativeDatePicker">
+  <label for="bday">Enter your birthday:</label>
+  <input type="date" id="bday" name="bday" />
+  <span class="validity"></span>
+</div>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/source/index.md#L114
+<picture>
+  <source srcset="mdn-logo-wide.png" media="(width >= 800px)" />
+  <source srcset="mdn-logo-medium.png" media="(width >= 600px)" />
+  <img src="mdn-logo-narrow.png" alt="MDN Web Docs" />
+</picture>
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/head.md#L380
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Introducing Laravel Head">
+<meta name="twitter:description" content="A fluent API for Laravel document head metadata.">
+<meta name="twitter:image" content="https://example.com/social.jpg">
+<meta name="twitter:image:alt" content="Introducing Laravel Head">
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/head.md#L230
+<meta property="og:image" content="/images/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Final cover">
+<meta property="og:image" content="/images/gallery.jpg">
+<meta property="og:image:alt" content="Gallery image">
+%%%% rules | MIT | https://github.com/gin-gonic/gin/blob/151065a00ee3/docs/doc.md#L2002
+{{ define "users/index.tmpl" }}
+<html>
+  <h1>{{ .title }}</h1>
+  <p>Using users/index.tmpl</p>
+</html>
+{{ end }}
+%%%% rules | MIT | https://github.com/gin-gonic/gin/blob/151065a00ee3/docs/doc.md#L1462
+<form action="/" method="POST">
+  <p>Check some colors</p>
+  <label for="red">Red</label>
+  <input type="checkbox" name="colors[]" value="red" id="red" />
+  <label for="green">Green</label>
+  <input type="checkbox" name="colors[]" value="green" id="green" />
+  <label for="blue">Blue</label>
+  <input type="checkbox" name="colors[]" value="blue" id="blue" />
+  <input type="submit" />
+</form>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/dl/index.md#L103
+<dl>
+  <dt>Firefox</dt>
+  <dd>
+    A free, open source, cross-platform, graphical web browser developed by the
+    Mozilla Corporation and hundreds of volunteers.
+  </dd>
+  <dd>
+    The Red Panda also known as the Lesser Panda, Wah, Bear Cat or Firefox, is a
+    mostly herbivorous mammal, slightly larger than a domestic cat (60 cm long).
+  </dd>
+
+  <!-- Other terms and descriptions -->
+</dl>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/core/scripting/silly_story_generator/index.md#L18
+<div>
+  <label for="custom-name">Enter custom name:</label>
+  <input id="custom-name" type="text" placeholder="" />
+</div>
+<fieldset>
+  <legend>Choose locale:</legend>
+  <label for="us">US</label
+  ><input id="us" type="radio" name="uk-us" value="us" checked />
+  <label for="uk">UK</label
+  ><input id="uk" type="radio" name="uk-us" value="uk" />
+</fieldset>
+<div>
+  <button class="generate">Generate random story</button>
+</div>
+<!-- Thanks a lot to Willy Aguirre for his help with the code for this assessment -->
+<p class="story"></p>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/figure/index.md#L62
+<!-- Just an image -->
+<figure>
+  <img src="favicon-192x192.png" alt="The beautiful MDN logo." />
+</figure>
+
+<!-- Image with a caption -->
+<figure>
+  <img src="favicon-192x192.png" alt="The beautiful MDN logo." />
+  <figcaption>MDN Logo</figcaption>
+</figure>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/javascript/guide/representing_dates_times/cookbook/index.md#L783
+<form>
+  <label>
+    Enter future date:
+    <input type="date" name="future-date" />
+  </label>
+  <button>Submit</button>
+</form>
+
+<div id="future-date-results"></div>
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/core/scripting/return_values/index.md#L103
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Function library example</title>
+    <style>
+      input {
+        font-size: 2em;
+        margin: 10px 1px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <input class="numberInput" type="text" />
+    <p></p>
+
+    <script>
+      const input = document.querySelector(".numberInput");
+      const para = document.querySelector("p");
+    </script>
+  </body>
+</html>
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/precognition.md#L450
+<template x-if="form.hasErrors">
+    <div><!-- ... --></div>
+</template>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/values/transform-function/rotatey/index.md#L100
+<div>Normal</div>
+<div class="rotated">Rotated</div>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/em/index.md#L73
+<p>
+  Ice cream is made with milk, sweetener, and cream. Frozen custard, on the
+  other hand, is made of milk, cream, sweetener, and <em>egg yolks</em>.
+</p>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/extensions/forms/how_to_structure_a_web_form/index.md#L93
+<label for="name">
+  Name: <input type="text" id="name" name="user_name" />
+</label>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/values/gradient/index.md#L37
+<section class="display-block" id="default-example">
+  <div id="example-element"></div>
+</section>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/elements/input/password/index.md#L163
+<label for="pin">PIN: </label>
+<input id="pin" type="password" inputmode="numeric" />
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/properties/border-end-start-radius/index.md#L95
+<div>
+  <p class="exampleText">Example</p>
+</div>
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/precognition.md#L346
+<button disabled={form.processing}>
+    Submit
+</button>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/html/reference/global_attributes/hidden/index.md#L148
+<a href="#until-found-box">Go to hidden content</a>
+
+<div>I'm not hidden</div>
+<div id="until-found-box" hidden="until-found">Hidden until found</div>
+<div>I'm not hidden, either</div>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/core/frameworks_libraries/introduction/index.md#L162
+<h1>TodoMatic</h1>
+<form id="todo-form">
+  <label for="todo-input">What needs to be done?</label>
+  <input type="text" id="todo-input" autocomplete="on" />
+  <button type="submit">Add</button>
+</form>
+<ul id="todo-list"></ul>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/properties/rx/index.md#L65
+<svg xmlns="http://www.w3.org/2000/svg">
+  <rect width="50" height="120" y="5" x="5" />
+  <rect width="50" height="120" y="5" x="60" />
+  <rect width="50" height="120" y="5" x="115" />
+  <rect width="50" height="120" y="5" x="170" />
+  <rect width="50" height="120" y="5" x="225" />
+</svg>
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/local-development/customizing-email-templates.mdx#L32
+<html>
+  <body>
+    <h2>Confirm your email address</h2>
+    <p>Follow the link below to confirm this email address and finish signing up.</p>
+    <p><a href="{{ .ConfirmationURL }}">Confirm email address</a></p>
+  </body>
+</html>
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/local-development/customizing-email-templates.mdx#L199
+<p>Follow the link below to confirm this email address and finish signing up.</p>
+<p>
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+    >Confirm email address</a
+  >
+</p>
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/social-sign-in/auth-google.mdx#L301
+<div
+  id="g_id_onload"
+  data-client_id="<client ID>"
+  data-context="signin"
+  data-ux_mode="popup"
+  data-callback="handleSignInWithGoogle"
+  data-nonce="<HASHED_NONCE>"
+  data-auto_select="true"
+  data-itp_support="true"
+  data-use_fedcm_for_prompt="true"
+></div>
+
+<div
+  class="g_id_signin"
+  data-type="standard"
+  data-shape="pill"
+  data-theme="outline"
+  data-text="signin_with"
+  data-size="large"
+  data-logo_alignment="left"
+></div>
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/vite.md#L459
+<!-- This asset is not handled by Vite and will not be included in the build -->
+<img src="/taylor.png">
+
+<!-- This asset will be re-written, versioned, and bundled by Vite -->
+<img src="../../images/abigail.png">
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/vite.md#L777
+<script>
+    addEventListener('load', () => setTimeout(() => {
+        dispatchEvent(new Event('vite:prefetch'))
+    }, 3000))
+</script>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/extensions/forms/how_to_structure_a_web_form/index.md#L273
+<section>
+  <p>
+    <button type="submit">Validate the payment</button>
+  </p>
+</section>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/properties/border-top-width/index.md#L35
+<section class="default-example" id="default-example">
+  <div class="transition-all" id="example-element">
+    This is a box with a border around it.
+  </div>
+</section>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/properties/column-rule-style/index.md#L35
+<section id="default-example">
+  <p id="example-element">
+    London. Noel term lately over, and the Lord George sitting in Lincoln's Inn
+    Hall. Great May weather. As much mud in the streets as if the waters had but
+    newly retired from the face of the earth, and it would not be weird to meet
+    a platypus, two feet long or so, waddling like a lizard up Morgan Hill.
+  </p>
+</section>
+%%%% check | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/web/css/reference/properties/padding-block-start/index.md#L35
+<section id="default-example">
+  <div class="transition-all" id="example-element">
+    <div class="box">
+      Far out in the uncharted backwaters of the unfashionable end of the
+      western spiral arm of the Galaxy lies a small unregarded yellow sun.
+    </div>
+  </div>
+</section>

@@ -1,0 +1,2 @@
+# The test listings are not the code of this project, so GitHub leaves them out of its languages.
+internal/highlight/testdata/** linguist-vendored -diff

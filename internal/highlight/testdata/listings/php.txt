@@ -1,0 +1,364 @@
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/helpers.md#L2463
+broadcast_unless($user->isBanned(), new UserRegistered($user));
+
+broadcast_unless($user->isBanned(), new UserRegistered($user))->toOthers();
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/helpers.md#L2482
+cache(['key' => 'value'], 300);
+
+cache(['key' => 'value'], now()->plus(seconds: 10));
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/http-client.md#L550
+$responses = Http::pool(fn (Pool $pool) => [
+    // ...
+], concurrency: 5);
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/cookies.md#L22
+// Use a shared client cookie jar
+$client = new \GuzzleHttp\Client(['cookies' => true]);
+$r = $client->request('GET', 'http://httpbin.org/cookies');
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/eloquent-factories.md#L234
+use App\Models\User;
+
+$user = User::factory()->make();
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/eloquent-relationships.md#L211
+$comment = Post::find(1)->comments()
+    ->where('title', 'foo')
+    ->first();
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/eloquent-relationships.md#L1672
+// Retrieve posts that have at least one comment with images...
+$posts = Post::has('comments.images')->get();
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/http-client.md#L813
+Http::fakeSequence()
+    ->push('Hello World', 200)
+    ->whenEmpty(Http::response());
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/strings.md#L3842
+use Illuminate\Support\Str;
+use Illuminate\Support\Stringable;
+
+$string = Str::of('tony stark')
+    ->whenContains(['tony', 'hulk'], function (Stringable $string) {
+        return $string->title();
+    });
+
+// Tony Stark
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/mail.md#L1040
+$message = (new OrderShipped($order))
+    ->onConnection('sqs')
+    ->onQueue('emails');
+
+Mail::to($request->user())
+    ->cc($moreUsers)
+    ->bcc($evenMoreUsers)
+    ->queue($message);
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/strings.md#L2786
+use Illuminate\Support\Str;
+
+$result = Str::of('01gd6r360bp37zj17nxb55yv40')->isUlid();
+
+// true
+
+$result = Str::of('Taylor')->isUlid();
+
+// false
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/middleware.md#L14
+use Psr\Http\Message\RequestInterface;
+
+function my_middleware()
+{
+    return function (callable $handler) {
+        return function (RequestInterface $request, array $options) use ($handler) {
+            return $handler($request, $options);
+        };
+    };
+}
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/mail.md#L1258
+use App\Mail\InvoicePaid;
+use App\Models\User;
+
+public function test_mailable_content(): void
+{
+    $user = User::factory()->create();
+
+    $mailable = new InvoicePaid($user);
+
+    $mailable->assertFrom('jeffrey@example.com');
+    $mailable->assertTo('taylor@example.com');
+    $mailable->assertHasCc('abigail@example.com');
+    $mailable->assertHasBcc('victoria@example.com');
+    $mailable->assertHasReplyTo('tyler@example.com');
+    $mailable->assertHasSubject('Invoice Paid');
+    $mailable->assertHasTag('example-tag');
+    $mailable->assertHasMetadata('key', 'value');
+
+    $mailable->assertSeeInHtml($user->email);
+    $mailable->assertDontSeeInHtml('Invoice Not Paid');
+    $mailable->assertSeeInOrderInHtml(['Invoice Paid', 'Thanks']);
+
+    $mailable->assertSeeInText($user->email);
+    $mailable->assertDontSeeInText('Invoice Not Paid');
+    $mailable->assertSeeInOrderInText(['Invoice Paid', 'Thanks']);
+
+    $mailable->assertHasAttachment('/path/to/file');
+    $mailable->assertHasAttachment(Attachment::fromPath('/path/to/file'));
+    $mailable->assertHasAttachedData($pdfData, 'name.pdf', ['mime' => 'application/pdf']);
+    $mailable->assertHasAttachmentFromStorage('/path/to/file', 'name.pdf', ['mime' => 'application/pdf']);
+    $mailable->assertHasAttachmentFromStorageDisk('s3', '/path/to/file', 'name.pdf', ['mime' => 'application/pdf']);
+}
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/middleware.md#L204
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\MessageFormatter;
+use GuzzleHttp\Middleware;
+
+// $logger is any Psr\Log\LoggerInterface implementation.
+$stack = HandlerStack::create();
+$stack->push(Middleware::log($logger, new MessageFormatter(MessageFormatter::DEBUG), 'debug'));
+
+$client = new Client(['handler' => $stack]);
+$client->request('GET', 'https://example.com');
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/quick-start.md#L80
+$response = $client->get('http://httpbin.org/get');
+$response = $client->delete('http://httpbin.org/delete');
+$response = $client->head('http://httpbin.org/get');
+$response = $client->patch('http://httpbin.org/patch');
+$response = $client->post('http://httpbin.org/post');
+$response = $client->put('http://httpbin.org/put');
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/cookies.md#L84
+$cookie = $jar->getCookieByName('some_cookie');
+
+$cookie->getValue(); // 'foo'
+$cookie->getDomain(); // 'example.org'
+$cookie->getExpires(); // expiration date as a Unix timestamp
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/quick-start.md#L154
+use Psr\Http\Message\ResponseInterface;
+use GuzzleHttp\Exception\TransferException;
+
+$promise = $client->requestAsync('GET', 'http://httpbin.org/get');
+$promise->then(
+    function (ResponseInterface $res) {
+        echo $res->getStatusCode();
+    },
+    function ($reason) {
+        if ($reason instanceof TransferException) {
+            echo $reason->getMessage();
+        }
+    }
+);
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/contributing/exception-guidelines.md#L136
+try {
+    $uri = $uriFactory->createUri($location);
+} catch (\InvalidArgumentException $e) { // global type: also catches Guzzle's
+    throw new BadResponseException("Redirect URI, {$location}, is invalid", $request, $response, $e);
+}
+%%%% rules | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/contributing/exception-guidelines.md#L196
+// OK — construction/environment check, no request involved, not on the
+// per-request sendRequest() path.
+if (!\extension_loaded('curl')) {
+    throw new \RuntimeException('The cURL extension is required.');
+}
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/helpers.md#L3574
+$waiting = /* ... */;
+
+$seconds = 1;
+
+while ($waiting) {
+    Sleep::for($seconds++)->seconds();
+
+    $waiting = /* ... */;
+}
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/views.md#L129
+return view('greeting')
+    ->with('name', 'Victoria')
+    ->with('occupation', 'Astronaut');
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/artisan.md#L830
+$exitCode = Artisan::call('migrate:refresh', [
+    '--force' => true,
+]);
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/artisan.md#L185
+Artisan::command('mail:send {user}', function (string $user) {
+    $this->info("Sending email to: {$user}!");
+});
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/collections.md#L3254
+collect([1, 2, 3, 4, 5])->sum();
+
+// 15
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/collections.md#L962
+$collection->eachSpread(function (string $name, int $age) {
+    return false;
+});
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/prompts.md#L135
+use function Laravel\Prompts\textarea;
+
+$story = textarea('Tell me a story.');
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/head.md#L243
+Head::title($post->title)
+    ->when($post->isDraft(), fn ($head) => $head->hiddenFromRobots());
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/migrations.md#L1372
+Schema::table('users', function (Blueprint $table) {
+    $table->date('birthday')->using('birthday::date')->change();
+});
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/authentication.md#L781
+<?php
+
+namespace Illuminate\Contracts\Auth;
+
+interface Authenticatable
+{
+    public function getAuthIdentifierName();
+    public function getAuthIdentifier();
+    public function getAuthPasswordName();
+    public function getAuthPassword();
+    public function getRememberToken();
+    public function setRememberToken($value);
+    public function getRememberTokenName();
+}
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/concurrency.md#L62
+use Illuminate\Support\Facades\Concurrency;
+use Illuminate\Support\Facades\DB;
+
+$results = Concurrency::run([
+    'users' => fn () => DB::table('users')->count(),
+    'orders' => fn () => DB::table('orders')->count(),
+]);
+
+$userCount = $results['users'];
+$orderCount = $results['orders'];
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/prompts.md#L247
+$copies = number(
+    label: 'How many copies would you like?',
+    validate: fn (?int $value) => match (true) {
+        $value < 1 => 'At least one copy is required.',
+        $value > 100 => 'You may not create more than 100 copies.',
+        default => null
+    }
+);
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/errors.md#L90
+<?php
+
+namespace App\Exceptions;
+
+use Exception;
+
+class InvalidOrderException extends Exception
+{
+    // ...
+
+    /**
+     * Get the exception's context information.
+     *
+     * @return array<string, mixed>
+     */
+    public function context(): array
+    {
+        return ['order_id' => $this->orderId];
+    }
+}
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/pulse.md#L73
+'serializable_classes' => [
+    // ...
+    Carbon\CarbonImmutable::class,
+    Illuminate\Support\Collection::class,
+    stdClass::class,
+],
+%%%% check | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/handlers.md#L215
+use GuzzleHttp\Exception\HandlerClosedException;
+use GuzzleHttp\Psr7\Request;
+
+$promise = $handler(new Request('GET', 'https://example.com'), []);
+
+$handler->close();
+
+try {
+    $promise->wait();
+} catch (HandlerClosedException $e) {
+    // The handler was closed before this transfer completed.
+}
+%%%% check | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/handlers.md#L195
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\CurlMultiHandler;
+use GuzzleHttp\HandlerStack;
+
+$handler = new CurlMultiHandler();
+$stack = HandlerStack::create($handler);
+$client = new Client(['handler' => $stack]);
+
+try {
+    $client->request('GET', 'https://example.com');
+} finally {
+    $handler->close();
+}
+%%%% check | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/faq.md#L267
+$client = new GuzzleHttp\Client();
+
+// Disable the expect header on a single request
+$response = $client->request('PUT', '/', ['expect' => false]);
+
+// Disable the expect header on all client requests
+$client = new GuzzleHttp\Client(['expect' => false]);
+%%%% check | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/faq.md#L30
+$promise = $client->requestAsync('GET', 'http://httpbin.org/get');
+$promise->then(function ($response) {
+    echo 'Got a response! ' . $response->getStatusCode();
+}, function ($reason) {
+    // The rejection reason is often a Guzzle exception, but custom handlers can
+    // reject with other values.
+});
+%%%% check | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/testing-guzzle-clients.md#L39
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Exception\RequestException;
+
+// Create a mock and queue two responses.
+$mock = new MockHandler([
+    new Response(200, ['X-Foo' => 'Bar'], 'Hello, World'),
+    new Response(202, ['Content-Length' => '0']),
+    new RequestException('Error Communicating with Server', new Request('GET', 'test'))
+]);
+
+$handlerStack = HandlerStack::create($mock);
+$client = new Client(['handler' => $handlerStack]);
+
+// The first request is intercepted with the first response.
+$response = $client->request('GET', '/');
+echo $response->getStatusCode();
+//> 200
+echo $response->getBody();
+//> Hello, World
+// The second request is intercepted with the second response.
+echo $client->request('GET', '/')->getStatusCode();
+//> 202
+
+// Reset the queue and queue up a new response
+$mock->reset();
+$mock->append(new Response(201));
+
+// As the mock was reset, the new response is the 201 CREATED,
+// instead of the previously queued RequestException
+echo $client->request('GET', '/')->getStatusCode();
+//> 201
+%%%% check | MIT | https://github.com/guzzle/guzzle/blob/69dc6662a952/docs/guzzle-and-psr-7.md#L13
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
+
+$client = new Client();
+$request = new Request('GET', 'https://example.com/api');
+$response = $client->send($request);
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/collections.md#L1807
+class Currency
+{
+    /**
+     * Create a new currency instance.
+     */
+    function __construct(
+        public string $code,
+    ) {}
+}
+
+$collection = collect(['USD', 'EUR', 'GBP']);
+
+$currencies = $collection->mapInto(Currency::class);
+
+$currencies->all();
+
+// [Currency('USD'), Currency('EUR'), Currency('GBP')]

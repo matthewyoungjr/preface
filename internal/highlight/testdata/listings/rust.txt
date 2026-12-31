@@ -1,0 +1,436 @@
+%%%% rules | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/chat.rs#L101
+/// Shorthand for the transmit half of the message channel.
+type Tx = mpsc::UnboundedSender<String>;
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/core/logger.rs#L18
+/// A singleton used as the target for an implementation of the `Log` trait.
+const LOGGER: &'static Logger = &Logger(());
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/ignore/src/gitignore.rs#L5
+Note that this module implements the specification as described in the
+`gitignore` man page from scratch. That is, this module does *not* shell out to
+the `git` command line tool.
+*/
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/matcher/tests/util.rs#L66
+#[derive(Debug)]
+pub(crate) struct RegexMatcherNoCaps(pub(crate) Regex);
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/core/logger.rs#L1
+/*!
+Defines a super simple logger that works with the `log` crate.
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/printer/src/lib.rs#L8
+The [`Standard`] printer shows results in a human readable format, and is
+modeled after the formats used by standard grep-like tools. Features include,
+but are not limited to, cross platform terminal coloring, search & replace,
+multi-line result handling and reporting summary statistics.
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/core/flags/doc/version.rs#L4
+Version strings can be just the digits, an overall short one-line description
+or something more verbose that includes things like CPU target feature support.
+*/
+%%%% rules | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/print_each_packet.rs#L56
+use tokio::net::TcpListener;
+use tokio_stream::StreamExt;
+use tokio_util::codec::{BytesCodec, Decoder};
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/printer/src/stats.rs#L138
+impl<'a> AddAssign<&'a Stats> for Stats {
+    fn add_assign(&mut self, rhs: &'a Stats) {
+        self.elapsed.0 += rhs.elapsed.0;
+        self.searches += rhs.searches;
+        self.searches_with_match += rhs.searches_with_match;
+        self.bytes_searched += rhs.bytes_searched;
+        self.bytes_printed += rhs.bytes_printed;
+        self.matched_lines += rhs.matched_lines;
+        self.matches += rhs.matches;
+    }
+}
+%%%% rules | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/derive_ref/hand_subcommand.rs#L69
+#[derive(Parser, Debug)]
+struct Cli {
+    #[arg(short, long)]
+    top_level: bool,
+    #[command(subcommand)]
+    subcommand: CliSub,
+}
+%%%% rules | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/hello_world.rs#L19
+#[tokio::main]
+pub async fn main() -> Result<(), Box<dyn Error>> {
+    // Open a TCP stream to the socket address.
+    //
+    // Note that this is the Tokio TcpStream, which is fully async.
+    let mut stream = TcpStream::connect("127.0.0.1:6142").await?;
+    println!("created stream");
+
+    let result = stream.write_all(b"hello world\n").await;
+    println!("wrote to stream; success={:?}", result.is_ok());
+
+    Ok(())
+}
+%%%% rules | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/ignore/src/gitignore.rs#L672
+/// Returns the file contents of git's system-level config file.
+///
+/// Checks `GIT_CONFIG_SYSTEM` first, then falls back to `/etc/gitconfig`.
+fn gitconfig_system_contents() -> Option<Vec<u8>> {
+    let path = std::env::var_os("GIT_CONFIG_SYSTEM")
+        .map(PathBuf::from)
+        .filter(|x| !x.as_os_str().is_empty())
+        .unwrap_or_else(|| PathBuf::from("/etc/gitconfig"));
+    let mut file = BufReader::new(File::open(path).ok()?);
+    let mut contents = vec![];
+    file.read_to_end(&mut contents).ok().map(|_| contents)
+}
+%%%% rules | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/repl-derive.rs#L53
+#[derive(Debug, Subcommand)]
+enum Commands {
+    Ping,
+    Exit,
+}
+%%%% rules | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/connect-udp.rs#L22
+use bytes::Bytes;
+use futures::{Sink, SinkExt, Stream, StreamExt};
+use std::env;
+use std::error::Error;
+use std::net::SocketAddr;
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/traits/issue-97576.rs#L1
+struct Foo {
+    bar: String,
+}
+
+impl Foo {
+    pub fn new(bar: impl ToString) -> Self {
+        Self {
+            bar: bar.into(),
+        }
+    }
+}
+
+fn main() {}
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/traits/unspecified-self-in-trait-ref.rs#L2
+pub trait Foo<A=Self> {
+    fn foo(&self);
+}
+
+pub trait Bar<X=usize, A=Self> {
+    fn foo(&self);
+}
+
+fn main() {
+    let a = Foo::lol();
+
+
+
+    let b = Foo::<_>::lol();
+
+
+
+    let c = Bar::lol();
+
+
+
+    let d = Bar::<usize, _>::lol();
+
+
+
+    let e = Bar::<usize>::lol();
+
+
+
+}
+%%%% rules | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/tutorial_derive/03_01_flag_bool.rs#L1
+use clap::Parser;
+
+#[derive(Parser)]
+#[command(version, about, long_about = None)]
+struct Cli {
+    #[arg(short, long)]
+    verbose: bool,
+}
+
+fn main() {
+    let cli = Cli::parse();
+
+    println!("verbose: {:?}", cli.verbose);
+}
+%%%% rules | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/derive_ref/hand_subcommand.rs#L16
+#[derive(Debug)]
+enum CliSub {
+    Add(AddArgs),
+    Remove(RemoveArgs),
+}
+%%%% rules | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/connect-udp.rs#L70
+async fn send(
+    mut stdin: impl Stream<Item = Result<Bytes, std::io::Error>> + Unpin,
+    writer: &UdpSocket,
+) -> Result<(), std::io::Error> {
+    while let Some(item) = stdin.next().await {
+        let buf = item?;
+        writer.send(&buf[..]).await?;
+    }
+
+    Ok(())
+}
+%%%% rules | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/connect-tcp.rs#L28
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn Error>> {
+    // Parse what address we're going to connect to
+    let args = env::args().skip(1).collect::<Vec<_>>();
+    let addr = args
+        .first()
+        .ok_or("this program requires at least one argument")?;
+    let addr = addr.parse::<SocketAddr>()?;
+
+    let stdin = FramedRead::new(stdin(), BytesCodec::new());
+    let stdin = stdin.map(|i| i.map(|bytes| bytes.freeze()));
+    let stdout = FramedWrite::new(stdout(), BytesCodec::new());
+
+    connect(&addr, stdin, stdout).await?;
+
+    Ok(())
+}
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/core/flags/defs.rs#L2175
+/// -l/--files-with-matches
+#[derive(Debug)]
+struct FilesWithMatches;
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/core/flags/defs.rs#L7538
+/// --type-list
+#[derive(Debug)]
+struct TypeList;
+%%%% check | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/traits/issue-6334.rs#L24
+impl B for Foo {
+    fn b(&self) -> usize { 2 }
+}
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/cli/src/lib.rs#L111
+Each reader has a corresponding builder for additional configuration, such as
+whether to read stderr asynchronously in order to avoid deadlock (which is
+enabled by default).
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/searcher/src/testutil.rs#L11
+use crate::{
+    searcher::{BinaryDetection, Searcher, SearcherBuilder},
+    sink::{Sink, SinkContext, SinkFinish, SinkMatch},
+};
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/cli/src/lib.rs#L66
+```
+use grep_cli::unescape;
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/printer/src/jsont.rs#L48
+pub(crate) struct Begin<'a> {
+    pub(crate) path: Option<&'a Path>,
+}
+%%%% check | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/typed-derive/implicit.rs#L1
+use clap::Args;
+use clap::ValueEnum;
+%%%% check | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/named-pipe-multi-client.rs#L85
+#[tokio::main]
+async fn main() -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        windows_main().await?;
+    }
+
+    #[cfg(not(windows))]
+    {
+        println!("Named pipes are only supported on Windows!");
+    }
+
+    Ok(())
+}
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/regex/src/ast.rs#L3
+/// The results of analyzing AST of a regular expression (e.g., for supporting
+/// smart case).
+#[derive(Clone, Debug)]
+pub(crate) struct AstAnalysis {
+    /// True if and only if a literal uppercase character occurs in the regex.
+    any_uppercase: bool,
+    /// True if and only if the regex contains any literal at all.
+    any_literal: bool,
+}
+%%%% check | MIT | https://github.com/BurntSushi/ripgrep/blob/496a9db8afad/crates/printer/src/jsont.rs#L203
+impl<'a> serde::Serialize for Data<'a> {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+
+        let mut state = s.serialize_struct("Data", 1)?;
+        match *self {
+            Data::Text { ref text } => state.serialize_field("text", text)?,
+            Data::Bytes { bytes } => {
+                // use base64::engine::{general_purpose::STANDARD, Engine};
+                // let encoded = STANDARD.encode(bytes);
+                state.serialize_field("bytes", &base64_standard(bytes))?;
+            }
+        }
+        state.end()
+    }
+}
+%%%% check | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/tinydb.rs#L151
+fn handle_request(line: &str, db: &Arc<Database>) -> Response {
+    let request = match Request::parse(line) {
+        Ok(req) => req,
+        Err(e) => return Response::Error { msg: e },
+    };
+
+    let mut db = db.map.lock().unwrap();
+    match request {
+        Request::Get { key } => match db.get(&key) {
+            Some(value) => Response::Value {
+                key,
+                value: value.clone(),
+            },
+            None => Response::Error {
+                msg: format!("no key {key}"),
+            },
+        },
+        Request::Set { key, value } => {
+            let previous = db.insert(key.clone(), value.clone());
+            Response::Set {
+                key,
+                value,
+                previous,
+            }
+        }
+    }
+}
+%%%% check | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/custom-executor.rs#L10
+fn main() {
+    let (tx, rx) = oneshot::channel();
+
+    my_custom_runtime::spawn(async move {
+        let listener = TcpListener::bind("0.0.0.0:0").await.unwrap();
+
+        println!("addr: {:?}", listener.local_addr());
+
+        tx.send(()).unwrap();
+    });
+
+    futures::executor::block_on(rx).unwrap();
+}
+%%%% check | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/tutorial_derive/02_app_settings.rs#L1
+use clap::Parser;
+
+#[derive(Parser)]
+#[command(version, about, long_about = None)]
+#[command(next_line_help = true)]
+struct Cli {
+    #[arg(long)]
+    two: String,
+    #[arg(long)]
+    one: String,
+}
+
+fn main() {
+    let cli = Cli::parse();
+
+    println!("two: {:?}", cli.two);
+    println!("one: {:?}", cli.one);
+}
+%%%% check | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/tutorial_derive/04_02_validate.rs#L5
+#[derive(Parser)]
+#[command(version, about, long_about = None)]
+struct Cli {
+    /// Network port to use
+    #[arg(value_parser = port_in_range)]
+    port: u16,
+}
+%%%% check | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/prewarm-fd-table.rs#L66
+fn main() {
+    #[cfg(target_os = "linux")]
+    {
+        const FD_TARGET: i32 = 10_000;
+
+        println!("Pre-warming FD table to {FD_TARGET} entries...");
+        if let Err(e) = prewarm_fd_table(FD_TARGET) {
+            eprintln!("Warning: failed to pre-warm FD table: {e}");
+        } else {
+            println!("FD table pre-warmed successfully.");
+        }
+    }
+
+    // Build the runtime *after* pre-warming.
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+
+    rt.block_on(async {});
+}
+%%%% check | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/traits/issue-90195.rs#L2
+pub trait Archive {
+    type Archived;
+}
+
+impl<T> Archive for Option<T> {
+    type Archived = ();
+}
+pub type Archived<T> = <T as Archive>::Archived;
+
+pub trait Deserialize<D> {}
+
+const ARRAY_SIZE: usize = 32;
+impl<__D> Deserialize<__D> for ()
+where
+    Option<[u8; ARRAY_SIZE]>: Archive,
+    Option<[u8; ARRAY_SIZE]>: Archive,
+    Archived<Option<[u8; ARRAY_SIZE]>>: Deserialize<__D>,
+{
+}
+fn main() {}
+%%%% check | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/typed-derive/implicit.rs#L49
+impl std::str::FromStr for BumpLevel {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        use clap::ValueEnum;
+
+        for variant in Self::value_variants() {
+            if variant.to_possible_value().unwrap().matches(s, false) {
+                return Ok(*variant);
+            }
+        }
+        Err(format!("Invalid variant: {s}"))
+    }
+}
+%%%% check | MIT | https://github.com/tokio-rs/tokio/blob/a5f315c9d0f1/examples/udp-codec.rs#L70
+async fn pong(socket: &mut UdpFramed<BytesCodec>) -> Result<(), io::Error> {
+    let timeout = Duration::from_millis(200);
+
+    while let Ok(Some(Ok((bytes, addr)))) = time::timeout(timeout, socket.next()).await {
+        println!("[b] recv: {}", String::from_utf8_lossy(&bytes));
+
+        socket.send((Bytes::from(&b"PONG"[..]), addr)).await?;
+    }
+
+    Ok(())
+}
+%%%% check | MIT | https://github.com/clap-rs/clap/blob/275db34ea9ac/examples/tutorial_derive/04_03_relations.rs#L41
+fn main() {
+    let cli = Cli::parse();
+
+    // Let's assume the old version 1.2.3
+    let mut major = 1;
+    let mut minor = 2;
+    let mut patch = 3;
+
+    // See if --set_ver was used to set the version manually
+    let vers = &cli.vers;
+    let version = if let Some(ver) = vers.set_ver.as_deref() {
+        ver.to_owned()
+    } else {
+        // Increment the one requested (in a real program, we'd reset the lower numbers)
+        let (maj, min, pat) = (vers.major, vers.minor, vers.patch);
+        match (maj, min, pat) {
+            (true, _, _) => major += 1,
+            (_, true, _) => minor += 1,
+            (_, _, true) => patch += 1,
+            _ => unreachable!(),
+        };
+        format!("{major}.{minor}.{patch}")
+    };
+
+    println!("Version: {version}");
+
+    // Check for usage of -c
+    if let Some(config) = cli.config.as_deref() {
+        let input = cli
+            .input_file
+            .as_deref()
+            .unwrap_or_else(|| cli.spec_in.as_deref().unwrap());
+        println!("Doing work using input {input} and config {config}");
+    }
+}

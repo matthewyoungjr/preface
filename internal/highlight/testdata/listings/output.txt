@@ -1,0 +1,564 @@
+%%%% rules | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/jest.config.js.test.ts.snap#L26
+PASS __tests__/a-banana.js
+  ✓ banana
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/ai/skills/install.md#L18
+/plugin marketplace add docker/skills
+/plugin install docker-skills@docker
+%%%% rules | BSD-3-Clause | https://github.com/google/googletest/blob/4d92401b26ef/docs/gmock_cook_book.md#L1883
+Value of: foo.GetValue()
+  Actual: 0
+Expected: 42
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/build/building/cdi.md#L141
+Devices:
+ Name:                  vendor1.com/device=foo
+ Automatically allowed: false
+%%%% rules | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/cli.md#L1402
+# This is a comment
+PORT=3000 # This is also a comment
+%%%% rules | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/injectGlobals.test.ts.snap#L4
+PASS __tests__/test.js
+  ✓ no globals injected
+%%%% rules | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/jest.config.js.test.ts.snap#L12
+PASS ../../../__tests__/a-banana.js
+  ✓ banana
+  ✓ abc
+%%%% rules | BSD-3-Clause | https://github.com/google/googletest/blob/4d92401b26ef/docs/advanced.md#L100
+Value of: IsEven(Fib(4))
+  Actual: false (3 is odd)
+Expected: true
+%%%% rules | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/getting-started.rst#L157
+.                                                                    [100%]
+1 passed in 0.12s
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/observability/detecting.mdx#L202
+growth_per_day = (latest_value - earliest_value) / elapsed_days
+days_remaining = (confirmed_limit - latest_value) / growth_per_day
+%%%% rules | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/fs.md#L5179
+- txtDir
+-- file.txt
+- app.js
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/engine/storage/drivers/device-mapper-driver.md#L301
+activation {
+  thin_pool_autoextend_threshold=80
+  thin_pool_autoextend_percent=20
+}
+%%%% rules | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/nonpython.rst#L96
+nonpython $ pytest --collect-only
+=========================== test session starts ============================
+platform linux -- Python 3.x.y, pytest-9.x.y, pluggy-1.x.y
+rootdir: /home/sweet/project/nonpython
+collected 2 items
+
+<Package nonpython>
+  <YamlFile test_simple.yaml>
+    <YamlItem hello>
+    <YamlItem ok>
+
+======================== 2 tests collected in 0.12s ========================
+%%%% rules | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/pythoncollection.rst#L270
+#$ pytest --collect-only
+====== test session starts ======
+platform linux2 -- Python 2.7.10, pytest-2.9.1, py-1.4.31, pluggy-0.3.1
+rootdir: $REGENDOC_TMPDIR, inifile: pytest.ini
+collected 1 items
+<Module 'pkg/module_py2.py'>
+  <Function 'test_only_on_python2'>
+
+====== 1 tests found in 0.04 seconds ======
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/borrowck-match-binding-is-assignment.stderr#L69
+error[E0384]: cannot assign twice to immutable variable `x`
+  --> $DIR/borrowck-match-binding-is-assignment.rs:38:13
+   |
+LL |         [x,_,_] => {
+   |          - first assignment to `x`
+LL |             x += 1;
+   |             ^^^^^^ cannot assign twice to immutable variable
+   |
+help: consider making this binding mutable
+   |
+LL |         [mut x,_,_] => {
+   |          +++
+help: to modify the original value, take a borrow instead
+   |
+LL |         [ref mut x,_,_] => {
+   |          +++++++
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/derive-clone-implicit-bound.stderr#L1
+error[E0382]: use of moved value: `offset`
+  --> $DIR/derive-clone-implicit-bound.rs:26:26
+   |
+LL |     fn update_value<T, F>(&self, offset: TypedAddress<T>, update: F)
+   |                                  ------ move occurs because `offset` has type `TypedAddress<T>`, which does not implement the `Copy` trait
+...
+LL |         let old = self.return_value(offset);
+   |                                     ------ value moved here
+...
+LL |         self.write_value(offset, &new);
+   |                          ^^^^^^ value used here after move
+   |
+note: consider changing this parameter type in method `return_value` to borrow instead if owning the value isn't necessary
+  --> $DIR/derive-clone-implicit-bound.rs:15:39
+   |
+LL |     fn return_value<T>(&self, offset: TypedAddress<T>) -> T;
+   |        ------------ in this method    ^^^^^^^^^^^^^^^ this parameter takes ownership of the value
+note: if all bounds were met, you could clone the value
+  --> $DIR/derive-clone-implicit-bound.rs:6:1
+   |
+LL | #[derive(Clone, Copy)]
+   |          ----- derived `Clone` adds implicit bounds on type parameters
+LL | pub struct TypedAddress<T>{
+   | ^^^^^^^^^^^^^^^^^^^^^^^^-^
+   |                         |
+   |                         introduces an implicit `T: Clone` bound
+...
+LL |         let old = self.return_value(offset);
+   |                                     ------ you could clone this value
+   = help: consider manually implementing `Clone` to avoid undesired bounds
+help: consider further restricting type parameter `T` with trait `Copy`
+   |
+LL |         where F: FnOnce(T) -> T, T: Copy
+   |                                +++++++++
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/borrowck-describe-lvalue.stderr#L248
+error[E0502]: cannot borrow `s.x.y` as immutable because it is also borrowed as mutable
+  --> $DIR/borrowck-describe-lvalue.rs:190:28
+   |
+LL |         let x = &mut s;
+   |                 ------ mutable borrow occurs here
+...
+LL |             S  { x: F { y: ref x0, .. }, .. } =>
+   |                            ^^^^^^ immutable borrow occurs here
+...
+LL |         drop(x);
+   |              - mutable borrow later used here
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/borrowck-describe-lvalue.stderr#L201
+error[E0503]: cannot use `e` because it was mutably borrowed
+  --> $DIR/borrowck-describe-lvalue.rs:166:15
+   |
+LL |         let x = &mut e;
+   |                 ------ `e` is borrowed here
+LL |         match e {
+   |               ^ use of borrowed `e`
+...
+LL |         drop(x);
+   |              - borrow later used here
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/eloquent-relationships.md#L602
+applications
+    id - integer
+    name - string
+
+environments
+    id - integer
+    application_id - integer
+    name - string
+
+deployments
+    id - integer
+    environment_id - integer
+    commit_hash - string
+%%%% rules | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/borrowck-struct-update-with-dtor.stderr#L178
+error[E0509]: cannot move out of type `V<Clonable>`, which implements the `Drop` trait
+  --> $DIR/borrowck-struct-update-with-dtor.rs:58:19
+   |
+LL |         let _s2 = V { a: 2, ..s0 };
+   |                   ^^^^^^^^^^^^^^^^
+   |                   |
+   |                   cannot move out of here
+   |                   move occurs because `s0.c` has type `Clonable`, which does not implement the `Copy` trait
+   |
+help: clone the value from the field instead of using the functional record update syntax
+   |
+LL |         let _s2 = V { a: 2, c: s0.c.clone(), ..s0 };
+   |                           +++++++++++++++++
+%%%% rules | BSD-3-Clause | https://github.com/google/googletest/blob/4d92401b26ef/docs/advanced.md#L1814
+TestSuite1.
+  TestName1
+  TestName2
+TestSuite2.
+  TestName
+%%%% rules | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/nonpython.rst#L70
+nonpython $ pytest -v
+=========================== test session starts ============================
+platform linux -- Python 3.x.y, pytest-9.x.y, pluggy-1.x.y -- $PYTHON_PREFIX/bin/python
+cachedir: .pytest_cache
+rootdir: /home/sweet/project/nonpython
+collecting ... collected 2 items
+
+test_simple.yaml::hello FAILED                                       [ 50%]
+test_simple.yaml::ok PASSED                                          [100%]
+
+================================= FAILURES =================================
+______________________________ usecase: hello ______________________________
+usecase execution failed
+   spec failed: 'some': 'other'
+   no further details known at this point.
+========================= short test summary info ==========================
+FAILED test_simple.yaml::hello - usecase execution failed
+======================= 1 failed, 1 passed in 0.12s ========================
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/vite.md#L446
+public/
+  taylor.png
+resources/
+  js/
+    Pages/
+      Welcome.vue
+  images/
+    abigail.png
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/eloquent-relationships.md#L1389
+posts
+    id - integer
+    name - string
+
+videos
+    id - integer
+    name - string
+
+tags
+    id - integer
+    name - string
+
+taggables
+    tag_id - integer
+    taggable_type - string
+    taggable_id - integer
+%%%% rules | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/cli.md#L2779
+{appDir}
+ ├── app
+ │   ├── index.js
+ │   └── node_modules
+ │       ├── moduleA -> {appDir}/moduleA
+ │       └── moduleB
+ │           ├── index.js
+ │           └── package.json
+ └── moduleA
+     ├── index.js
+     └── package.json
+%%%% rules | BSD-3-Clause | https://github.com/App-vNext/Polly/blob/63b0c8b82067/docs/strategies/retry.md#L149
+Execution attempt. Source: 'MyPipeline/MyPipelineInstance/MyRetryStrategy', Operation Key: 'MyRetryableOperation', Result: 'Failed', Handled: 'True', Attempt: '0', Execution Time: 5.0397ms
+      System.Exception: Failed
+         at Program.<>c.<Main>b__0_1(ResilienceContext ctx)
+         ...
+         at Polly.ResiliencePipeline.<>c.<<ExecuteAsync>b__1_0>d.MoveNext() in /_/src/Polly.Core/ResiliencePipeline.Async.cs:line 67
+
+Resilience event occurred. EventName: 'OnRetry', Source: 'MyPipeline/MyPipelineInstance/MyRetryStrategy', Operation Key: 'MyRetryableOperation', Result: 'Failed'
+    System.Exception: Failed
+        at Program.<>c.<Main>b__0_1(ResilienceContext ctx)
+        ...
+        at Polly.ResiliencePipeline.<>c.<<ExecuteAsync>b__1_0>d.MoveNext() in /_/src/Polly.Core/ResiliencePipeline.Async.cs:line 67
+
+
+Execution attempt. Source: 'MyPipeline/MyPipelineInstance/MyRetryStrategy', Operation Key: 'MyRetryableOperation', Result: 'Failed', Handled: 'True', Attempt: '1', Execution Time: 0.1159ms
+      System.Exception: Failed
+         at Program.<>c.<Main>b__0_1(ResilienceContext ctx)
+         ...
+         at Polly.ResiliencePipeline.<>c.<<ExecuteAsync>b__1_0>d.MoveNext() in /_/src/Polly.Core/ResiliencePipeline.Async.cs:line 67
+%%%% rules | BSD-3-Clause | https://github.com/App-vNext/Polly/blob/63b0c8b82067/docs/strategies/fallback.md#L86
+Resilience event occurred. EventName: 'OnFallback', Source: 'MyPipeline/MyPipelineInstance/MyFallbackStrategy', Operation Key: 'MyFallbackGuardedOperation', Result: '-1'
+
+Resilience event occurred. EventName: 'OnFallback', Source: '(null)/(null)/Fallback', Operation Key: '', Result: 'Exception of type 'CustomException' was thrown.'
+    CustomException: Exception of type 'CustomException' was thrown.
+        at Program.<>c.<Main>b__0_3(ResilienceContext ctx)
+        ...
+        at Polly.ResiliencePipeline.<>c__8`1.<<ExecuteAsync>b__8_0>d.MoveNext() in /_/src/Polly.Core/ResiliencePipeline.AsyncT.cs:line 95
+%%%% rules | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/stackTrace.test.ts.snap#L4
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 3 total
+Snapshots:   0 total
+Time:        <<REPLACED>>
+Ran all test suites matching testError.test.js.
+%%%% rules | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/injectGlobals.test.ts.snap#L9
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+Snapshots:   0 total
+Time:        <<REPLACED>>
+Ran all test suites.
+%%%% rules | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/docs/user_guide.md#L1141
+------------------------------------------------------------------------------
+Benchmark                        Time           CPU Iterations UserCounters...
+------------------------------------------------------------------------------
+BM_UserCounter/threads:8      2248 ns      10277 ns      68808 Bar=16 Bat=40 Baz=24 Foo=8
+BM_UserCounter/threads:1      9797 ns       9788 ns      71523 Bar=2 Bat=5 Baz=3 Foo=1024m
+BM_UserCounter/threads:2      4924 ns       9842 ns      71036 Bar=4 Bat=10 Baz=6 Foo=2
+BM_UserCounter/threads:4      2589 ns      10284 ns      68012 Bar=8 Bat=20 Baz=12 Foo=4
+BM_UserCounter/threads:8      2212 ns      10287 ns      68040 Bar=16 Bat=40 Baz=24 Foo=8
+BM_UserCounter/threads:16     1782 ns      10278 ns      68144 Bar=32 Bat=80 Baz=48 Foo=16
+BM_UserCounter/threads:32     1291 ns      10296 ns      68256 Bar=64 Bat=160 Baz=96 Foo=32
+BM_UserCounter/threads:4      2615 ns      10307 ns      68040 Bar=8 Bat=20 Baz=12 Foo=4
+BM_Factorial                    26 ns         26 ns   26608979 40320
+BM_Factorial/real_time          26 ns         26 ns   26587936 40320
+BM_CalculatePiRange/1           16 ns         16 ns   45704255 0
+BM_CalculatePiRange/8           73 ns         73 ns    9520927 3.28374
+BM_CalculatePiRange/64         609 ns        609 ns    1140647 3.15746
+BM_CalculatePiRange/512       4900 ns       4901 ns     142696 3.14355
+%%%% check | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/docs/releasing.md#L28
+# google_benchmark/__init__.py
+__version__ = "1.9.0"
+%%%% check | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/existing_code.rst#L51
+python3 -m pip install mypy==1.8
+# Run your standardised mypy invocation, e.g.
+mypy my_project
+# This could also look like `scripts/run_mypy.sh`, `tox run -e mypy`, `make mypy`, etc
+%%%% check | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/compose/gettingstarted.md#L244
+[+] Running 2/2
+✔ Container compose-demo-redis-1  Healthy                       0.0s
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/queues/pgmq.mdx#L454
+pgmq.archive(queue_name text, msg_ids bigint[])
+RETURNS SETOF bigint
+%%%% check | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/running_mypy.rst#L215
+main.py:1: error: Skipping analyzing 'django': module is installed, but missing library stubs or py.typed marker
+main.py:2: error: Library stubs not installed for "requests"
+main.py:3: error: Cannot find implementation or library stub for module named "this_module_does_not_exist"
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/queues/pgmq.mdx#L392
+purge_queue(queue_name text)
+returns bigint
+%%%% check | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/installed_packages.rst#L141
+pyproject.toml
+package_c-stubs/
+    __init__.pyi
+    lib.pyi
+%%%% check | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/compose/gettingstarted.md#L59
+flask
+redis
+%%%% check | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/existing_code.rst#L233
+strict = True
+warn_return_any = False
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/simple.rst#L166
+ERROR: usage: pytest [options] [file_or_dir] [file_or_dir] [...]
+pytest: error: argument --cmdopt: invalid choice: 'type3' (choose from 'type1', 'type2')
+  inifile: None
+  rootdir: /home/sweet/project
+%%%% check | BSD-3-Clause | https://github.com/App-vNext/Polly/blob/63b0c8b82067/docs/chaos/latency.md#L120
+Resilience event occurred. EventName: 'Chaos.OnLatency', Source: '(null)/(null)/Chaos.Latency', Operation Key: '', Result: ''
+
+Resilience event occurred. EventName: 'Chaos.OnLatency', Source: 'MyPipeline/MyPipelineInstance/MyLatencyStrategy', Operation Key: 'MyLatencyInjectedOperation', Result: ''
+%%%% check | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/installed_packages.rst#L154
+global-include *.pyi
+global-include *.typed
+%%%% check | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/path.md#L488
+┌─────────────────────┬────────────┐
+│          dir        │    base    │
+├──────┬              ├──────┬─────┤
+│ root │              │ name │ ext │
+" C:\      path\dir   \ file  .txt "
+└──────┴──────────────┴──────┴─────┘
+(All spaces in the "" line should be ignored. They are purely for formatting.)
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/simple.rst#L316
+=========================== test session starts ============================
+platform linux -- Python 3.x.y, pytest-9.x.y, pluggy-1.x.y
+rootdir: /home/sweet/project
+collected 2 items
+
+test_module.py ..                                                    [100%]
+
+============================ 2 passed in 0.12s =============================
+%%%% check | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/borrowck-slice-pattern-element-loan-slice.stderr#L85
+error[E0502]: cannot borrow `s[..]` as mutable because it is also borrowed as immutable
+  --> $DIR/borrowck-slice-pattern-element-loan-slice.rs:47:20
+   |
+LL |     if let [ref first, ref second, ..] = *s {
+   |                        ---------- immutable borrow occurs here
+LL |         if let [_, ref mut tail @ ..] = *s {
+   |                    ^^^^^^^^^^^^ mutable borrow occurs here
+LL |             nop(&[first, second]);
+   |                          ------ immutable borrow later used here
+%%%% check | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/dhi/explore/malware-scanning.md#L67
+----------- SCAN SUMMARY -----------
+Known viruses: 3627833
+Engine version: 1.5.2
+Scanned directories: 4
+Scanned files: 21
+Infected files: 0
+Data scanned: 44.90 MiB
+Data read: 23.88 MiB (ratio 1.88:1)
+Time: 11.473 sec (0 m 11 s)
+Start Date: 2026:04:12 02:36:19
+End Date:   2026:04:12 02:36:30
+%%%% check | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/build/cache/backends/gha.md#L141
+#31 exporting to GitHub Actions Cache
+#31 preparing build cache for export
+#31 preparing build cache for export 600.3s done
+#31 ERROR: maximum timeout reached
+------
+ > exporting to GitHub Actions Cache:
+------
+ERROR: failed to solve: maximum timeout reached
+make: *** [Makefile:35: release] Error 1
+Error: Process completed with exit code 2.
+%%%% check | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/regions-bound-missing-bound-in-impl.stderr#L85
+error[E0195]: lifetime parameters do not match the trait definition
+  --> $DIR/regions-bound-missing-bound-in-impl.rs:42:30
+   |
+LL |     fn wrong_bound2(self, b: Inv, c: Inv, d: Inv) {
+   |                              ^^^             ^^^
+   |
+   = note: lifetime parameters differ in whether they are early- or late-bound
+note: `'_` differs between the trait and impl
+  --> $DIR/regions-bound-missing-bound-in-impl.rs:13:21
+   |
+LL | pub trait Foo<'a, 't> {
+   | --------------------- in this trait...
+...
+LL |     fn wrong_bound2<'b,'c,'d:'a+'b>(self, b: Inv<'b>, c: Inv<'c>, d: Inv<'d>);
+   |                     ^^          -- this lifetime bound makes `'b` early-bound
+   |                     |
+   |                     `'b` is early-bound
+...
+LL | impl<'a, 't> Foo<'a, 't> for &'a isize {
+   | -------------------------------------- in this impl...
+...
+LL |     fn wrong_bound2(self, b: Inv, c: Inv, d: Inv) {
+   |                              ^^^ `'_` is late-bound
+note: `'_` differs between the trait and impl
+  --> $DIR/regions-bound-missing-bound-in-impl.rs:13:27
+   |
+LL | pub trait Foo<'a, 't> {
+   | --------------------- in this trait...
+...
+LL |     fn wrong_bound2<'b,'c,'d:'a+'b>(self, b: Inv<'b>, c: Inv<'c>, d: Inv<'d>);
+   |                           ^^ -- this lifetime bound makes `'d` early-bound
+   |                           |
+   |                           `'d` is early-bound
+...
+LL | impl<'a, 't> Foo<'a, 't> for &'a isize {
+   | -------------------------------------- in this impl...
+...
+LL |     fn wrong_bound2(self, b: Inv, c: Inv, d: Inv) {
+   |                                              ^^^ `'_` is late-bound
+%%%% check | MIT | https://github.com/rust-lang/rust/blob/777ad9f3efe2/tests/ui/borrowck/issue-93093.stderr#L1
+error[E0594]: cannot assign to `self.foo`, which is behind a `&` reference
+  --> $DIR/issue-93093.rs:8:9
+   |
+LL |         self.foo += 1;
+   |         ^^^^^^^^^^^^^ `self` is a `&` reference, so it cannot be written to
+   |
+help: consider changing this to be a mutable reference
+   |
+LL |     async fn bar(&mut self) {
+   |                   +++
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/how-to/skipping.rst#L377
+! pytest -rx xfail_demo.py
+=========================== test session starts ============================
+platform linux -- Python 3.x.y, pytest-6.x.y, py-1.x.y, pluggy-1.x.y
+cachedir: $PYTHON_PREFIX/.pytest_cache
+rootdir: $REGENDOC_TMPDIR/example
+collected 7 items
+
+xfail_demo.py xxxxxxx                                                [100%]
+
+========================= short test summary info ==========================
+XFAIL xfail_demo.py::test_hello
+XFAIL xfail_demo.py::test_hello2
+  reason: [NOTRUN]
+XFAIL xfail_demo.py::test_hello3
+  condition: hasattr(os, 'sep')
+XFAIL xfail_demo.py::test_hello4
+  bug 110
+XFAIL xfail_demo.py::test_hello5
+  condition: pytest.__version__[0] != "17"
+XFAIL xfail_demo.py::test_hello6
+  reason: reason
+XFAIL xfail_demo.py::test_hello7
+============================ 7 xfailed in 0.12s ============================
+%%%% check | MIT | https://github.com/xo/usql/blob/36a7a14b5161/README.md#L1257
+protocol=oracle
+host=ora-prod.example.com
+port=1521
+database=free
+username=system
+%%%% check | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/README.md#L88
+/benchmark
+  /build
+    /src
+      /libbenchmark.a
+      /libbenchmark_main.a
+    /test
+      ...
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/self-hosting/self-hosted-oauth-server.mdx#L111
+https://<your-domain>/auth/v1/oauth/authorize
+  ?response_type=code
+  &client_id=<client-id>
+  &redirect_uri=https://app.example.com/auth/callback
+  &scope=openid%20email
+  &code_challenge=<code-challenge>
+  &code_challenge_method=S256
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/customdirectory.rst#L63
+customdirectory $ pytest --collect-only
+=========================== test session starts ============================
+platform linux -- Python 3.x.y, pytest-9.x.y, pluggy-1.x.y
+rootdir: /home/sweet/project/customdirectory
+configfile: pytest.ini
+collected 2 items
+
+<Dir customdirectory>
+  <ManifestDirectory tests>
+    <Module test_first.py>
+      <Function test_1>
+    <Module test_second.py>
+      <Function test_2>
+
+======================== 2 tests collected in 0.12s ========================
+%%%% check | BSD-3-Clause | https://github.com/App-vNext/Polly/blob/63b0c8b82067/docs/strategies/circuit-breaker.md#L192
+Resilience event occurred. EventName: 'OnCircuitOpened', Source: 'MyPipeline/MyPipelineInstance/MyCircuitBreakerStrategy', Operation Key: 'MyCircuitedOperation', Result: 'Exception of type 'CustomException' was thrown.'
+    CustomException: Exception of type 'CustomException' was thrown.
+        at Program.<>c.<<Main>b__0_1>d.MoveNext()
+        ...
+        at Polly.ResiliencePipeline.<>c__8`1.<<ExecuteAsync>b__8_0>d.MoveNext() in /_/src/Polly.Core/ResiliencePipeline.AsyncT.cs:line 95
+
+Resilience event occurred. EventName: 'OnCircuitHalfOpened', Source: 'MyPipeline/MyPipelineInstance/MyCircuitBreakerStrategy', Operation Key: 'MyCircuitedOperation', Result: ''
+
+Resilience event occurred. EventName: 'OnCircuitClosed', Source: 'MyPipeline/MyPipelineInstance/MyCircuitBreakerStrategy', Operation Key: 'MyCircuitedOperation', Result: '42'
+%%%% check | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/reference/compose-file/extension.md#L135
+2b
+1024kb
+2048k
+300m
+1gb
+%%%% check | BSD-3-Clause | https://github.com/google/googletest/blob/4d92401b26ef/docs/gmock_for_dummies.md#L248
+path/to/my_test.cc:119: Failure
+Actual function call count doesn't match this expectation:
+Actually: never called;
+Expected: called at least once.
+Stack trace:
+...
+%%%% check | BSD-3-Clause | https://github.com/App-vNext/Polly/blob/63b0c8b82067/docs/advanced/telemetry.md#L238
+// This log is recorded whenever a resilience event occurs. EventId = 0
+Resilience event occurred. EventName: '{EventName}', Source: '{PipelineName}/{PipelineInstance}/{StrategyName}', Operation Key: '{OperationKey}', Result: '{Result}'
+
+// This log is recorded when a resilience pipeline begins executing. EventId = 1
+Resilience pipeline executing. Source: '{PipelineName}/{PipelineInstance}', Operation Key: '{OperationKey}'
+
+// This log is recorded when a resilience pipeline finishes execution. EventId = 2
+Resilience pipeline executed. Source: '{PipelineName}/{PipelineInstance}', Operation Key: '{OperationKey}', Result: '{Result}', Execution Health: '{ExecutionHealth}', Execution Time: {ExecutionTime}ms
+
+// This log is recorded upon the completion of every execution attempt. EventId = 3
+Execution attempt. Source: '{PipelineName}/{PipelineInstance}/{StrategyName}', Operation Key: '{OperationKey}', Result: '{Result}', Handled: '{Handled}', Attempt: '{Attempt}', Execution Time: '{ExecutionTime}ms'
+%%%% check | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/verbose.test.ts.snap#L4
+PASS default-project default-project/__tests__/index.test.js
+  ● Console
+
+    console.log
+      this log should appear
+
+      at Object.log (__tests__/index.test.js:12:13)
+
+PASS silent-project silent-project/__tests__/index.test.js
+PASS verbose-project verbose-project/__tests__/index.test.js
+  VerboseSuite
+    ✓ verbose test passes
+%%%% check | MIT | https://github.com/jestjs/jest/blob/00f969ff33e1/e2e/__tests__/__snapshots__/wrongEnv.test.ts.snap#L28
+FAIL __tests__/jsdom.js
+  ✕ use unref
+
+  ● use unref
+
+    The error below may be caused by using the wrong test environment, see https://jestjs.io/docs/configuration#testenvironment-string.
+    Consider using the "node" test environment.
+
+    TypeError: setTimeout(...).unref is not a function
+
+      11 |
+      12 | test('use unref', () => {
+    > 13 |   setTimeout(() => {}, 0).unref();
+         |                           ^
+      14 |
+      15 |   expect(1).toBe(1);
+      16 | });
+
+      at Object.unref (__tests__/jsdom.js:13:27)

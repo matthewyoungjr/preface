@@ -91,11 +91,13 @@ func TestRelatives(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			listings := make([]listing, len(test.codes))
-			for i, code := range test.codes {
-				listings[i].code = code
+			var blocks []book.Block
+			for _, code := range test.codes {
+				blocks = append(blocks, book.Block{Kind: book.Code, Text: code})
 			}
-			if got := colored(listings)[0]; got != test.want {
+			b := book.Book{Sections: []book.Section{{Blocks: blocks}}}
+			Color(&b)
+			if got := b.Sections[0].Blocks[0].Language; got != test.want {
 				t.Errorf("got %q, want %q", got, test.want)
 			}
 		})

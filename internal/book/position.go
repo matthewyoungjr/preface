@@ -1,6 +1,7 @@
 package book
 
 import (
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -113,15 +114,44 @@ func distance(a, b int) int {
 // FindFrom returns where a position of an older conversion is in this one.
 // When the quote is not there, the printed page is closer than the start of the section.
 func (b Book) FindFrom(old Book, p Position) Position {
-	found, ok := b.find(p)
 	page := old.pageAt(p)
-	switch {
-	case ok && (p.Quote != "" || page == 0):
-		return found
-	case page > 0:
+	if page == 0 {
+		return b.Find(p)
+	}
+	if p.Quote == "" {
 		return b.findPage(page)
 	}
-	return b.Find(p)
+	index := b.sectionIndex(p.SectionID)
+	if index >= 0 && b.Sections[index].matches(p) && b.pageAt(p) == page {
+		return p
+	}
+	if found, ok := b.findNear(p, page); ok {
+		return found
+	}
+	if found, ok := b.find(p); ok {
+		return found
+	}
+	return b.findPage(page)
+}
+
+// findNear returns the match closest to a printed page. A new conversion can move the blocks far,
+// so the old block only decides between matches on pages that are equally close.
+func (b Book) findNear(p Position, page int) (best Position, ok bool) {
+	var nearest [2]int
+	for _, section := range b.Sections {
+		for i, block := range section.Blocks {
+			at := strings.Index(block.Text, p.Quote)
+			if at < 0 {
+				continue
+			}
+			offset := utf8.RuneCountInString(block.Text[:at])
+			away := [2]int{distance(block.pageAt(offset), page), distance(i, p.Block)}
+			if !ok || slices.Compare(away[:], nearest[:]) < 0 {
+				best, nearest, ok = Position{SectionID: section.ID, Block: i, Offset: offset, Quote: p.Quote}, away, true
+			}
+		}
+	}
+	return best, ok
 }
 
 // pageAt returns the printed page of a position, or 0.
@@ -130,10 +160,13 @@ func (b Book) pageAt(p Position) int {
 	if index < 0 || p.Block < 0 || p.Block >= len(b.Sections[index].Blocks) {
 		return 0
 	}
-	block := b.Sections[index].Blocks[p.Block]
-	page := block.Page
-	for _, start := range block.PageStarts {
-		if start <= p.Offset {
+	return b.Sections[index].Blocks[p.Block].pageAt(p.Offset)
+}
+
+func (b Block) pageAt(offset int) int {
+	page := b.Page
+	for _, start := range b.PageStarts {
+		if start <= offset {
 			page++
 		}
 	}

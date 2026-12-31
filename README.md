@@ -37,10 +37,11 @@ You do this once for each version that you download. The button stays for about 
 - **One Notebook.** Your highlights and notes from all books, with search. A click opens the book at that place. They stay when you remove a book, unless you delete them too.
 - **Export to Markdown.** One file for each book, with chapters and notes in reading order. Code stays code.
 - **Search in a book.** It ignores accents and capital letters, and finds parts of words.
-- **Made for code too.** Colours, line numbers, wrapping, and buttons to copy or enlarge a listing.
+- **Made for code too.** Colours for 20 languages, from Go and Python to Zig and SQL. Line numbers, wrapping, and buttons to copy or enlarge a listing. If a language is wrong, click its name and choose another.
 - **Pin a listing.** Keep the code beside the page while you read about it.
 - **A library in order.** Covers or a list that you can sort. Collections, and one place for what you are reading, have not started or have finished.
 - **Your own details.** Change the title, author, series, language or cover of a book, and give it one to five stars. The original file stays as it is.
+- **You finished it.** At the end of a book, give it a rating and write one line to remember it by.
 - **Small comforts.** Footnotes in a pop-up, figures that enlarge, a reading ruler and the minutes left in a chapter.
 - **Three themes.** Paper, Mist and Night, or match your Mac. One or two pages, two typefaces.
 

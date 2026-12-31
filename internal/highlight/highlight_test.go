@@ -127,6 +127,21 @@ func TestColor(t *testing.T) {
 	}
 }
 
+func TestCommentWithoutASpace(t *testing.T) {
+	tests := []struct{ language, code, want string }{
+		{"go", "a := 1\n//vs\nb := 2", `<span class="c">//vs</span>`},
+		{"go", "//http://example.org", `<span class="c">//http://example.org</span>`},
+		{"go", "//go:build darwin", `<span class="k">//go:build darwin</span>`},
+		{"go", "//export Run", `<span class="k">//export Run</span>`},
+		{"c", "#include <stdio.h>\nint main(void) { printf(\"a\"); }", `<span class="k">#include`},
+	}
+	for _, test := range tests {
+		if got := colorOne(test.language, test.code).HTML; !strings.Contains(got, test.want) {
+			t.Errorf("%q: %s is not in %s", test.code, test.want, got)
+		}
+	}
+}
+
 var tag = regexp.MustCompile(`<[^>]*>`)
 
 func TestSQLFunctions(t *testing.T) {

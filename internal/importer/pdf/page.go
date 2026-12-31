@@ -60,7 +60,7 @@ func (c *pageConverter) isPicturePage() bool {
 		return true
 	}
 	covered, words := 0.0, 0
-	for _, group := range groupRects(append(findImages(c.page), findDrawings(c.page)...), 6) {
+	for _, group := range groupRects(append(findImages(c.page), c.findDrawings()...), 6) {
 		covered += group.area()
 	}
 	for _, r := range c.page.rows {

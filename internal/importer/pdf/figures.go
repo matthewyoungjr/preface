@@ -168,7 +168,7 @@ func (c *pageConverter) addUnnamed(rows []row, figures []figure) []figure {
 			found = append(found, box)
 		}
 	}
-	for _, box := range append(findImages(c.page), findDrawings(c.page)...) {
+	for _, box := range append(findImages(c.page), c.findDrawings()...) {
 		if !isNamed(box) {
 			found = append(found, c.addLabels(box, rows, box.grow(2*c.book.bodySize)))
 		}
@@ -189,15 +189,16 @@ func findImages(p *page) []rect {
 	return found
 }
 
-// findDrawings groups paths that touch. A frame or a table rule alone is not a drawing.
-func findDrawings(p *page) []rect {
+// findDrawings groups paths that touch. A frame, a table rule or a listing is not a drawing.
+func (c *pageConverter) findDrawings() []rect {
 	const fewest = 10
-	paths := slices.DeleteFunc(slices.Clone(p.paths), func(path rect) bool {
-		return path.area() > 0.6*p.box.area() || isInlineMark(path)
+	paths := slices.DeleteFunc(slices.Clone(c.page.paths), func(path rect) bool {
+		return path.area() > 0.6*c.page.box.area() || isInlineMark(path)
 	})
 	var found []rect
 	for _, group := range groupRects(paths, 8) {
-		if group.count >= fewest && group.height() > 30 && group.width() > 40 {
+		isLarge := group.count >= fewest && group.height() > 30 && group.width() > 40
+		if isLarge && !c.isCodeBox(group.rect) {
 			found = append(found, group.rect)
 		}
 	}

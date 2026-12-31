@@ -123,7 +123,7 @@ func (r *pageReader) convert(ctx context.Context, known *survey, outline []outli
 		if err != nil {
 			return content{}, fmt.Errorf("page %d: %w", number, err)
 		}
-		p.rows = known.withoutFurniture(p)
+		p.rows = known.textRows(p)
 		c := &pageConverter{page: p, book: known, pictures: saved, titles: titlesOn(outline, number)}
 		if err := c.convert(); err != nil {
 			return content{}, fmt.Errorf("page %d: %w", number, err)

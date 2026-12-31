@@ -30,6 +30,8 @@ type fontCount struct {
 type row struct {
 	line
 	glyphs []glyph
+	// number is the printed line number of a listing, or 0. It is not part of the text.
+	number int
 }
 
 func isBlank(g glyph) bool { return strings.TrimSpace(g.text) == "" }

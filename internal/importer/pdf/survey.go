@@ -21,6 +21,8 @@ type survey struct {
 	usual map[pageSide]margins
 	// furniture holds the row numbers of headers, footers and page numbers, for each page.
 	furniture []map[int]bool
+	// lineNumbers holds the printed line numbers of listings, for each page by row number.
+	lineNumbers []map[int]int
 	// characters and unknown count the visible characters of the book.
 	characters, unknown int
 }
@@ -28,6 +30,8 @@ type survey struct {
 type surveyPage struct {
 	box   rect
 	lines []line
+	// numbers holds the leading number of each line that has one.
+	numbers map[int]*leadingNumber
 	// textless is true for a scan, or a page with pictures and no text.
 	textless bool
 }
@@ -59,15 +63,19 @@ func (r *pageReader) survey(ctx context.Context, count int, progress func(done i
 		s.unknown += f.unknown
 	}
 	s.furniture = findFurniture(s.pages)
+	s.lineNumbers = s.findLineNumbers()
 	s.measure()
 	return s, nil
 }
 
 func (s *survey) add(p *page) {
-	kept := surveyPage{box: p.box, textless: p.isPicture()}
+	kept := surveyPage{box: p.box, numbers: map[int]*leadingNumber{}, textless: p.isPicture()}
 	isSplit := false
-	for _, r := range p.rows {
+	for i, r := range p.rows {
 		kept.lines = append(kept.lines, r.line)
+		if number := leadingNumberOf(r); number != nil {
+			kept.numbers[i] = number
+		}
 		words := strings.Fields(r.text)
 		// The two halves of a split word are not words.
 		if isSplit {
@@ -194,12 +202,21 @@ func (s *survey) printedReason(formulas int) book.PrintedReason {
 	return ""
 }
 
-func (s *survey) withoutFurniture(p *page) []row {
+// textRows returns the rows without headers, footers, page numbers and line numbers.
+func (s *survey) textRows(p *page) []row {
 	var kept []row
 	for i, r := range p.rows {
-		if !s.furniture[p.number-1][i] {
-			kept = append(kept, r)
+		if s.furniture[p.number-1][i] {
+			continue
 		}
+		if number, ok := s.lineNumbers[p.number-1][i]; ok {
+			code, hasCode := r.withoutNumber(number)
+			if !hasCode {
+				continue
+			}
+			r = code
+		}
+		kept = append(kept, r)
 	}
 	return kept
 }

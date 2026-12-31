@@ -19,9 +19,7 @@ func (s *survey) finishListing(d draft) book.Block {
 	var starts []int
 	for i, r := range d.rows {
 		if i > 0 {
-			// A page break has no gap that says how many lines are empty.
-			gap := max(0, r.baseline-d.rows[i-1].baseline)
-			text.WriteString(strings.Repeat("\n", max(1, int(math.Round(gap/spacing)))))
+			text.WriteString(strings.Repeat("\n", linesBetween(d.rows[i-1], r, spacing)))
 			if r.page != d.rows[i-1].page {
 				starts = append(starts, utf8.RuneCountInString(text.String()))
 			}
@@ -35,6 +33,17 @@ func (s *survey) finishListing(d draft) book.Block {
 	}
 	listing := text.String()
 	return book.Block{Kind: book.Code, Text: listing, HTML: "<pre><code>" + html.EscapeString(listing) + "</code></pre>", PageStarts: starts}
+}
+
+// linesBetween is 1 for two lines without an empty line between them.
+func linesBetween(a, b draftRow, spacing float64) int {
+	lines := 1
+	if a.number > 0 && b.number > 0 {
+		lines = b.number - a.number
+	}
+	// A page break has no gap that says how many lines are empty.
+	gap := max(0, b.baseline-a.baseline)
+	return max(1, lines, int(math.Round(gap/spacing)))
 }
 
 func (s *survey) codeSpacing(rows []draftRow) float64 {

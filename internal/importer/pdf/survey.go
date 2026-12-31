@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -19,6 +20,8 @@ type survey struct {
 	bodySize, lineSpacing float64
 	// textBottom is the usual height of the last line of a page.
 	textBottom float64
+	// codeTop is the usual height of the first line of a page that starts with code, or 0.
+	codeTop float64
 	// usual holds the margins of left and right pages, for pages without prose.
 	usual map[pageSide]margins
 	// furniture holds the row numbers of headers, footers and page numbers, for each page.
@@ -122,6 +125,35 @@ func (s *survey) measure() {
 	s.body = mostUsed(fonts)
 	s.usual = s.usualMargins()
 	s.textBottom = s.usualBottom()
+	s.codeTop = s.usualCodeTop()
+}
+
+// usualCodeTop is the highest place where the code of several pages starts. Code below it starts with an empty line.
+func (s *survey) usualCodeTop() float64 {
+	const fewest = 3
+	pages := map[float64]int{}
+	for i, p := range s.pages {
+		first := slices.IndexFunc(p.lines, func(l line) bool { return l.isFixed() })
+		if first >= 0 && !s.hasTextAbove(i, first) {
+			pages[math.Round(p.lines[first].baseline)]++
+		}
+	}
+	top := 0.0
+	for height, count := range pages {
+		if count >= fewest && (top == 0 || height < top) {
+			top = height
+		}
+	}
+	return top
+}
+
+func (s *survey) hasTextAbove(page, index int) bool {
+	for i := range index {
+		if !s.furniture[page][i] {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *survey) usualBottom() float64 {

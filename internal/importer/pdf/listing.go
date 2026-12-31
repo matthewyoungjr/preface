@@ -19,7 +19,7 @@ func (s *survey) finishListing(d draft) book.Block {
 	var starts []int
 	for i, r := range d.rows {
 		if i > 0 {
-			text.WriteString(strings.Repeat("\n", linesBetween(d.rows[i-1], r, spacing)))
+			text.WriteString(strings.Repeat("\n", s.linesBetween(d.rows[i-1], r, spacing)))
 			if r.page != d.rows[i-1].page {
 				starts = append(starts, utf8.RuneCountInString(text.String()))
 			}
@@ -36,14 +36,25 @@ func (s *survey) finishListing(d draft) book.Block {
 }
 
 // linesBetween is 1 for two lines without an empty line between them.
-func linesBetween(a, b draftRow, spacing float64) int {
-	lines := 1
-	if a.number > 0 && b.number > 0 {
-		lines = b.number - a.number
+func (s *survey) linesBetween(a, b draftRow, spacing float64) int {
+	lines := int(math.Round((b.baseline - a.baseline) / spacing))
+	if a.page != b.page {
+		lines = 1 + s.emptyLinesAbove(b, spacing)
 	}
-	// A page break has no gap that says how many lines are empty.
-	gap := max(0, b.baseline-a.baseline)
-	return max(1, lines, int(math.Round(gap/spacing)))
+	if a.number > 0 && b.number > 0 {
+		lines = max(lines, b.number-a.number)
+	}
+	return max(1, lines)
+}
+
+// emptyLinesAbove is 1 when the first row of a page starts one line lower than code usually does.
+// An empty line at the end of the page before leaves no trace.
+func (s *survey) emptyLinesAbove(first draftRow, spacing float64) int {
+	drop := (first.baseline - s.codeTop) / spacing
+	if s.codeTop > 0 && drop > 0.7 && drop < 1.5 {
+		return 1
+	}
+	return 0
 }
 
 func (s *survey) codeSpacing(rows []draftRow) float64 {

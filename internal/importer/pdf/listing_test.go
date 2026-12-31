@@ -64,3 +64,18 @@ func TestInlineCodeEndsAParagraph(t *testing.T) {
 		t.Errorf("got %q, want the end %q", block.Text, want)
 	}
 }
+
+func TestEmptyLineAtAPageBreak(t *testing.T) {
+	start := []string{"func one() {", "    start(1)"}
+	rest := []string{"    wait(2)", "}"}
+	var sheets []*sheet
+	for range 3 {
+		sheets = append(sheets, filled().code(108, start...), new(sheet).code(560, rest...).lines(460, prose...))
+	}
+	sheets = append(sheets, filled().code(108, start...), new(sheet).code(548, rest...).lines(460, prose...))
+	want := "func one() {\n    start(1)\n    wait(2)\n}"
+	wantEmpty := "func one() {\n    start(1)\n\n    wait(2)\n}"
+	if listings := listingsOf(t, sheets...); !slices.Equal(listings, []string{want, want, want, wantEmpty}) {
+		t.Errorf("got %q", listings)
+	}
+}

@@ -55,12 +55,33 @@ func Convert(ctx context.Context, engine *Engine, path, imageDir string, limits 
 	return book.Book{
 		Title:    file.detail("Title"),
 		Author:   file.detail("Author"),
+		Subjects: file.subjects(),
 		Cover:    coverName,
 		Pages:    pages,
 		Printed:  content.reason,
 		Sections: sections,
 		Contents: contents,
 	}, nil
+}
+
+// Subjects reads the topics and keywords of the PDF at path, without its text.
+func Subjects(engine *Engine, path string) (subjects []string, err error) {
+	file, err := engine.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, file.Close()) }()
+	return file.subjects(), nil
+}
+
+func (f *File) subjects() []string {
+	var subjects []string
+	for _, name := range []string{"Subject", "Keywords"} {
+		if text := f.detail(name); text != "" {
+			subjects = append(subjects, text)
+		}
+	}
+	return subjects
 }
 
 func (f *File) readPages(limit int) ([]book.PageSize, error) {

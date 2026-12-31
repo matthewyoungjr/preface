@@ -1,0 +1,576 @@
+%%%% rules | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/recipes.md#L875
+if (response.responseCount >= 3) {
+  return null // If we've failed 3 times, give up.
+}
+%%%% rules | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/how-to/output.rst#L636
+[pytest]
+junit_duration_report = "call"
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/compose/how-tos/dependent-images.md#L58
+FROM alpine
+RUN /bin/sh -c apk add --update --no-cache openssl
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/build/buildkit/frontend.md#L24
+# syntax=docker/dockerfile:1
+# syntax=docker.io/docker/dockerfile:1
+# syntax=example.com/user/repo:tag@sha256:abcdef...
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/local-development/customizing-email-templates.mdx#L26
+[auth.email.template.invite]
+subject = "You are invited to Acme Inc"
+content_path = "./supabase/templates/invite.html"
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/ai-tools/byo-mcp.mdx#L71
+[functions.mcp]
+verify_jwt = false
+%%%% rules | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/how-to/fixtures.rst#L1745
+# content of pytest.toml
+[pytest]
+usefixtures = ["cleandir"]
+%%%% rules | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/configuration.md#L372
+APP_MAINTENANCE_DRIVER=cache
+APP_MAINTENANCE_STORE=database
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/social-sign-in/auth-github.mdx#L177
+Future<void> signOut() async {
+  await supabase.auth.signOut();
+}
+%%%% rules | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/stubtest.rst#L145
+# Allowlist entries in `allowlist.txt` file:
+
+# Does not exist if `optional_expensive_dep` is not installed:
+ex.second
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/signout.mdx#L55
+suspend fun logout() {
+	supabase.auth.signOut()
+}
+%%%% rules | MIT | https://github.com/pydantic/pydantic/blob/46d5cfee040f/docs/examples/files.md#L318
+[PERSON]
+name = John Doe
+age = 30
+email = john@example.com
+%%%% rules | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/recipes.md#L569
+private val client: OkHttpClient = OkHttpClient.Builder()
+    .cache(Cache(
+        directory = cacheDirectory,
+        maxSize = 10L * 1024L * 1024L // 10 MiB
+    ))
+    .build()
+
+fun run() {
+  val request = Request.Builder()
+      .url("http://publicobject.com/helloworld.txt")
+      .build()
+
+  val response1Body = client.newCall(request).execute().use {
+    if (!it.isSuccessful) throw IOException("Unexpected code $it")
+
+    println("Response 1 response:          $it")
+    println("Response 1 cache response:    ${it.cacheResponse}")
+    println("Response 1 network response:  ${it.networkResponse}")
+    return@use it.body!!.string()
+  }
+
+  val response2Body = client.newCall(request).execute().use {
+    if (!it.isSuccessful) throw IOException("Unexpected code $it")
+
+    println("Response 2 response:          $it")
+    println("Response 2 cache response:    ${it.cacheResponse}")
+    println("Response 2 network response:  ${it.networkResponse}")
+    return@use it.body!!.string()
+  }
+
+  println("Response 2 equals Response 1? " + (response1Body == response2Body))
+}
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/postgres-changes-filters.mdx#L962
+val myChannel = supabase.channel("db-changes")
+
+val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+    table = "products"
+    filter = "quantity=gte.10"
+}
+
+changes
+    .onEach {
+        println(it.record)
+    }
+    .launchIn(yourCoroutineScope)
+
+myChannel.subscribe()
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/postgres-changes-filters.mdx#L1102
+let myChannel = await supabase.channel("db-changes")
+
+let changes = await myChannel.postgresChange(
+  InsertAction.self,
+  schema: "public",
+  table: "products",
+  filter: .in("name", values: ["red", "blue", "yellow"])
+)
+
+await myChannel.subscribe()
+
+for await change in changes {
+  print(change.record)
+}
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/build/bake/variables.md#L241
+variable "BASE_LATEST" {
+  default = "${BASE_IMAGE}:latest"
+}
+
+target "webapp" {
+  contexts = {
+    base = BASE_LATEST
+  }
+}
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/build/bake/matrices.md#L70
+target "app" {
+  name = "app-${mode}"
+  matrix = {
+    mode = ["release", "debug"]
+  }
+  args = {
+    BUILD_MODE = mode
+  }
+  tags = ["docker.io/username/app:${mode}"]
+}
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/auth-identity-linking.mdx#L224
+// retrieve all identities linked to a user
+let identities = try await supabase.auth.userIdentities()
+
+// find the google identity linked to the user
+let googleIdentity = identities.first { $0.provider == .google }
+
+// unlink the google identity from the user
+try await supabase.auth.unlinkIdentity(googleIdentity)
+%%%% rules | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/build/bake/variables.md#L202
+target "webapp" {
+  dockerfile-inline = <<EOF
+  FROM alpine
+  ARG TARGETARCH
+  RUN echo "Building for $${TARGETARCH/amd64/x64}"
+  EOF
+  platforms = ["linux/amd64", "linux/arm64"]
+}
+%%%% rules | BSD-3-Clause | https://github.com/pallets/click/blob/fb0a8e1a6283/docs/standalone-apps-nuitka.md#L71
+[project]
+name = "hello-cli"
+version = "0.0.1"
+description = "My first application"
+dependencies = [
+    "click>=8.1",
+]
+
+[project.scripts]
+hello-cli = "hello_cli.app:main"
+
+[build-system]
+requires = ["flit_core<5"]
+build-backend = "flit_core.buildapi"
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/getting-started/quickstarts/kotlin.mdx#L109
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Instrument(
+    val id: Int,
+    val name: String,
+)
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/third-party/firebase-auth.mdx#L128
+import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.auth.auth
+
+val supabase = createSupabaseClient(
+    "https://<supabase-project>.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY"
+) {
+    accessToken = {
+        Firebase.auth.currentUser?.getIdToken(false)
+    }
+}
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/social-sign-in/auth-github.mdx#L93
+Future<void> signInWithGithub() async {
+  await supabase.auth.signInWithOAuth(
+    OAuthProvider.github,
+    redirectTo: kIsWeb ? null : 'my.scheme://my-host', // Optionally set the redirect link to bring back the user via deeplink.
+    authScreenLaunchMode:
+        kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, // Launch the auth screen in a new webview on mobile.
+  );
+}
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/presence.mdx#L77
+void main() {
+  Supabase.initialize(
+    url: 'https://<project>.supabase.co',
+    publishableKey: '<sb_publishable_... key>',
+  );
+
+  runApp(MyApp());
+}
+
+final supabase = Supabase.instance.client;
+%%%% rules | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/docs/bazel.md#L70
+load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "google_benchmark",
+    strip_prefix = "benchmark-<VERSION>",
+    urls = ["https://github.com/google/benchmark/archive/refs/tags/v<VERSION>.tar.gz"],
+    # Add sha256 for reproducible builds.
+)
+
+load("@google_benchmark//:bazel/benchmark_deps.bzl", "benchmark_deps")
+
+benchmark_deps()
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/presence.mdx#L186
+final supabase = Supabase.instance.client;
+
+final roomOne = supabase.channel('room_01');
+
+roomOne.onPresenceSync((_) {
+  final newState = roomOne.presenceState();
+  print('sync: $newState');
+}).onPresenceJoin((payload) {
+  print('join: $payload');
+}).onPresenceLeave((payload) {
+  print('leave: $payload');
+}).subscribe();
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/self-hosting/custom-postgres-extensions.mdx#L67
+# syntax=docker/dockerfile:1
+ARG SUPABASE_POSTGRES_TAG=17.6.1.136
+ARG PG_MAJOR=17
+
+# --- Builder: glibc image matching the Postgres major version ---
+FROM postgres:${PG_MAJOR}-bookworm AS builder
+ARG PG_MAJOR
+ARG EXT_VERSION=v1.7.0
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential git ca-certificates postgresql-server-dev-${PG_MAJOR} \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN git clone --depth 1 --branch ${EXT_VERSION} https://github.com/fboulnois/pg_uuidv7 .
+RUN make
+
+# --- Runtime: Supabase Alpine image ---
+FROM supabase/postgres:${SUPABASE_POSTGRES_TAG}
+USER root
+COPY --from=builder /src/pg_uuidv7.so      /tmp/
+COPY --from=builder /src/pg_uuidv7.control /tmp/
+COPY --from=builder /src/sql/              /tmp/ext-sql/
+# The running postgres wrapper redirects its module dir via NIX_PGLIBDIR.
+# Install the .so there; install control/SQL into pg_config --sharedir.
+RUN set -eux; \
+    PLUGIN_DIR="$(grep -E '^export NIX_PGLIBDIR' /usr/bin/postgres | sed -E "s/.*'([^']*)'.*/\1/")"; \
+    SHARE_DIR="$(pg_config --sharedir)/extension"; \
+    install -m 755 /tmp/pg_uuidv7.so "$PLUGIN_DIR/"; \
+    install -m 644 /tmp/pg_uuidv7.control "$SHARE_DIR/"; \
+    install -m 644 /tmp/ext-sql/*.sql "$SHARE_DIR/"; \
+    rm -rf /tmp/pg_uuidv7.* /tmp/ext-sql
+%%%% rules | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/auth-identity-linking.mdx#L205
+// retrieve all identities linked to a user
+final List<UserIdentity> identities = await supabase.auth.getUserIdentities();
+
+// find the google identity linked to the user
+final UserIdentity googleIdentity =
+    identities.singleWhere((identity) => identity.provider == 'google');
+
+// unlink the google identity from the user
+await supabase.auth.unlinkIdentity(googleIdentity);
+%%%% rules | BSD-3-Clause | https://github.com/golang/tools/blob/d3fd47c1e4b7/gopls/doc/editor/emacs.md#L49
+(require 'lsp-mode)
+(add-hook 'go-mode-hook #'lsp-deferred)
+
+;; Set up before-save hooks to format buffer and add/delete imports.
+;; Make sure you don't have other gofmt/goimports hooks enabled.
+(defun lsp-go-install-save-hooks ()
+  (add-hook 'before-save-hook #'lsp-format-buffer t t)
+  (add-hook 'before-save-hook #'lsp-organize-imports t t))
+(add-hook 'go-mode-hook #'lsp-go-install-save-hooks)
+%%%% rules | MIT | https://github.com/fmtlib/fmt/blob/a2d597b3260d/doc/ChangeLog-old.md#L491
+.LC0:
+        .string "answer"
+.LC1:
+        .string "The answer is {answer}\n"
+main:
+        sub     rsp, 56
+        mov     edi, OFFSET FLAT:.LC1
+        mov     esi, 23
+        movabs  rdx, 4611686018427387905
+        lea     rax, [rsp+32]
+        lea     rcx, [rsp+16]
+        mov     QWORD PTR [rsp+8], 1
+        mov     QWORD PTR [rsp], rax
+        mov     DWORD PTR [rsp+16], 42
+        mov     QWORD PTR [rsp+32], OFFSET FLAT:.LC0
+        mov     DWORD PTR [rsp+40], 0
+        call    fmt::v6::vprint(fmt::v6::basic_string_view<char>,
+                                fmt::v6::format_args)
+        xor     eax, eax
+        add     rsp, 56
+        ret
+
+    .L.str.1:
+            .asciz  "answer"
+%%%% check | BSD-3-Clause | https://github.com/golang/tools/blob/d3fd47c1e4b7/gopls/doc/editor/vim.md#L47
+let g:ale_linters = {
+  \ 'go': ['gopls'],
+  \}
+%%%% check | MIT | https://github.com/laravel/docs/blob/ccf2a05e1943/mongodb.md#L62
+MONGODB_URI="mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<dbname>?retryWrites=true&w=majority"
+MONGODB_DATABASE="laravel_app"
+%%%% check | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/docs/releasing.md#L33
+# bindings/rust/Cargo.toml
+version = "1.9.0"
+%%%% check | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/README.md#L222
+target_link_libraries(MyTarget benchmark::benchmark)
+# Or, when you do not define your own main:
+target_link_libraries(MyTarget benchmark::benchmark_main)
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/pythoncollection.rst#L186
+# content of pytest.toml
+[pytest]
+addopts = ["--pyargs"]
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/how-to/plugins.rst#L133
+[pytest]
+addopts = ["-p", "no:NAME"]
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/how-to/plugins.rst#L171
+[pytest]
+addopts = ["--disable-plugin-autoload", "-p", "NAME", "-p", "NAME2"]
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/getting_started.mdx#L215
+// Create a channel with a descriptive topic name
+let channel = supabase.channel("room:lobby:messages") {
+  $0.isPrivate = true
+}
+%%%% check | MIT | https://github.com/python/mypy/blob/557171cc82f6/docs/source/running_mypy.rst#L301
+[[tool.mypy.overrides]]
+module = ["untyped_package.*"]
+follow_untyped_imports = true
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/example/pythoncollection.rst#L157
+# content of pytest.toml
+# Example 2: have pytest look for files with "test" and "example"
+[pytest]
+python_files = ["test_*.py", "example_*.py"]
+%%%% check | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/changelogs/upgrading_to_okhttp_4.md#L156
+val client = OkHttpClient.Builder()
+    .dns { hostname -> InetAddress.getAllByName(hostname).toList() }
+    .build()
+%%%% check | MIT | https://github.com/pytest-dev/pytest/blob/653e9c293291/doc/en/how-to/logging.rst#L330
+[pytest]
+log_cli = true
+log_level = NOTSET
+%%%% check | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/changelogs/upgrading_to_okhttp_4.md#L164
+val client = OkHttpClient.Builder()
+    .dns(object : Dns {
+      override fun lookup(hostname: String) =
+          InetAddress.getAllByName(hostname).toList()
+    })
+    .build()
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/social-sign-in/auth-google.mdx#L729
+val authState = supabaseClient.composeAuth.rememberSignInWithGoogle(
+    onResult = {
+        when(it) { //handle errors
+            NativeSignInResult.ClosedByUser -> TODO()
+            is NativeSignInResult.Error -> TODO()
+            is NativeSignInResult.NetworkError -> TODO()
+            is NativeSignInResult.Success -> {
+                val credential = it.data.google.credential
+                credential.displayName
+                credential.phoneNumber
+                // ...
+            }
+        }
+    }
+)
+
+Button(onClick = { authState.startFlow() }) {
+    Text("Sign in with Google")
+}
+%%%% check | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/changelogs/changelog_4x.md#L239
+val response: Response = call.execute()
+val multipartReader = MultipartReader(response.body!!)
+
+multipartReader.use {
+  while (true) {
+    val part = multipartReader.nextPart() ?: break
+    process(part.headers, part.body)
+  }
+}
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/getting-started/tutorials/with-flutter.mdx#L136
+import 'package:flutter_web_plugins/url_strategy.dart';
+
+void main() {
+  usePathUrlStrategy();
+  runApp(ExampleApp());
+}
+%%%% check | BSD-3-Clause | https://github.com/golang/tools/blob/d3fd47c1e4b7/gopls/doc/editor/vim.md#L199
+autocmd("BufWritePre", {
+  pattern = "*.go",
+  callback = function()
+    local params = vim.lsp.util.make_range_params()
+    params.context = {only = {"source.organizeImports"}}
+    -- buf_request_sync defaults to a 1000ms timeout. Depending on your
+    -- machine and codebase, you may want longer. Add an additional
+    -- argument after params if you find that you have to write the file
+    -- twice for changes to be saved.
+    -- E.g., vim.lsp.buf_request_sync(0, "textDocument/codeAction", params, 3000)
+    local result = vim.lsp.buf_request_sync(0, "textDocument/codeAction", params)
+    for cid, res in pairs(result or {}) do
+      for _, r in pairs(res.result or {}) do
+        if r.edit then
+          local enc = (vim.lsp.get_client_by_id(cid) or {}).offset_encoding or "utf-16"
+          vim.lsp.util.apply_workspace_edit(r.edit, enc)
+        end
+      end
+    end
+    vim.lsp.buf.format({async = false})
+  end
+})
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/broadcast.mdx#L733
+val myChannel = supabase.channel("room-2") {
+    broadcast {
+        receiveOwnBroadcasts = true
+    }
+}
+
+val broadcastFlow: Flow<JsonObject> = myChannel.broadcastFlow<JsonObject>("test-my-messages")
+    .onEach {
+        println(it)
+    }
+    .launchIn(yourCoroutineScope)
+
+myChannel.subscribe(blockUntilSubscribed = true) //You can also use the myChannel.status flow instead, but this parameter will block the coroutine until the status is joined.
+
+myChannel.broadcast(
+    event = "test-my-messages",
+    payload = YourMessage(
+        message = "talking to myself"
+    )
+)
+%%%% check | MIT | https://github.com/nvm-sh/nvm/blob/50903c9d851b/README.md#L150
+# Use bash for the shell
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Create a script file sourced by both interactive and non-interactive bash shells
+ENV BASH_ENV="${HOME:-/root}/.bash_env"
+RUN touch "${BASH_ENV}"
+RUN echo '. "${BASH_ENV}"' >> ~/.bashrc
+
+# Download and install nvm
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | PROFILE="${BASH_ENV}" bash
+RUN echo node > .nvmrc
+RUN nvm install
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/getting_started.mdx#L328
+// Listen for messages
+await channel.onBroadcast(event: "message_sent") { message in
+  print("New message: \(message.payload)")
+}
+
+let status = await channel.subscribe()
+
+// Send a message
+await channel.sendBroadcastMessage(
+  event: "message_sent",
+  payload: [
+    "text": "Hello, world!",
+    "user": "john_doe",
+    "timestamp": ISO8601DateFormatter().string(from: Date())
+  ]
+)
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/broadcast.mdx#L884
+let myChannel = await supabase.channel("room-3") {
+  $0.broadcast.acknowledgeBroadcasts = true
+}
+
+await myChannel.subscribe()
+
+await myChannel.broadcast(event: "acknowledge", message: [:])
+%%%% check | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/README.md#L137
+dependencies {
+   // define a BOM and its version
+   implementation(platform("com.squareup.okhttp3:okhttp-bom:5.5.1"))
+
+   // define any required OkHttp artifacts without version
+   implementation("com.squareup.okhttp3:okhttp")
+   implementation("com.squareup.okhttp3:logging-interceptor")
+}
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/realtime/authorization.mdx#L199
+final channel = supabase.channel(
+  'room-1',
+  opts: const RealtimeChannelConfig(private: true),
+);
+
+channel
+    .onBroadcast(event: 'test', callback: (payload) => print(payload))
+    .subscribe((status, err) {
+  if (status == RealtimeSubscribeStatus.subscribed) {
+    print('Connected!');
+  } else {
+    print(err);
+  }
+});
+%%%% check | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/features/caching.md#L11
+private val client: OkHttpClient = OkHttpClient.Builder()
+    .cache(Cache(
+        directory = File(application.cacheDir, "http_cache"),
+        // $0.05 worth of phone storage in 2020
+        maxSize = 50L * 1024L * 1024L // 50 MiB
+    ))
+    .build()
+%%%% check | BSD-3-Clause | https://github.com/golang/tools/blob/d3fd47c1e4b7/gopls/doc/editor/helix.md#L46
+[language-server.gopls]
+command = "gopls"
+args = ["-logfile=/tmp/gopls.log",  "serve"]
+[language-server.gopls.config]
+"ui.diagnostic.staticcheck" = true
+%%%% check | BSD-3-Clause | https://github.com/google/googletest/blob/4d92401b26ef/docs/quickstart-cmake.md#L104
+enable_testing()
+
+add_executable(
+  hello_test
+  hello_test.cc
+)
+target_link_libraries(
+  hello_test
+  GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(hello_test)
+%%%% check | Apache-2.0 | https://github.com/supabase/supabase/blob/87e8e286fcca/apps/docs/content/guides/auth/social-sign-in/auth-google.mdx#L201
+[auth.external.google]
+enabled = true
+client_id = "<client-id>"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+skip_nonce_check = false
+%%%% check | Apache-2.0 | https://github.com/docker/docs/blob/5103ce13ce3c/content/manuals/extensions/extensions-sdk/build/frontend-extension-tutorial.md#L70
+# syntax=docker/dockerfile:1
+FROM --platform=$BUILDPLATFORM node:18.9-alpine3.15 AS client-builder
+WORKDIR /ui
+# cache packages in layer
+COPY ui/package.json /ui/package.json
+COPY ui/package-lock.json /ui/package-lock.json
+RUN --mount=type=cache,target=/usr/src/app/.npm \
+    npm set cache /usr/src/app/.npm && \
+    npm ci
+# install
+COPY ui /ui
+RUN npm run build
+
+FROM alpine
+LABEL org.opencontainers.image.title="My extension" \
+    org.opencontainers.image.description="Your Desktop Extension Description" \
+    org.opencontainers.image.vendor="Awesome Inc." \
+    com.docker.desktop.extension.api.version="0.3.3" \
+    com.docker.desktop.extension.icon="https://www.docker.com/wp-content/uploads/2022/03/Moby-logo.png" \
+    com.docker.extension.screenshots="" \
+    com.docker.extension.detailed-description="" \
+    com.docker.extension.publisher-url="" \
+    com.docker.extension.additional-urls="" \
+    com.docker.extension.changelog=""
+
+COPY metadata.json .
+COPY docker.svg .
+COPY --from=client-builder /ui/build ui
+%%%% check | Apache-2.0 | https://github.com/google/benchmark/blob/44fe2bc08fd9/README.md#L259
+set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
+set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory(third_party/benchmark)
+target_link_libraries(MyTarget benchmark::benchmark)
+%%%% check | Apache-2.0 | https://github.com/square/okhttp/blob/d5e2c18fd2c3/docs/changelogs/changelog_4x.md#L348
+dependencies {
+   api(platform("com.squareup.okhttp3:okhttp-bom:4.4.0"))
+   api("com.squareup.okhttp3:okhttp")              // No version!
+   api("com.squareup.okhttp3:logging-interceptor") // No version!
+}

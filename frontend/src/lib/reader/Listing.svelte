@@ -7,17 +7,27 @@
     block: PageBlock;
     canCopy: boolean;
     pinned: boolean;
+    onlanguage: (label: HTMLElement) => void;
     onpin: () => void;
     onenlarge: () => void;
   }
 
-  let { block, canCopy, pinned, onpin, onenlarge }: Props = $props();
+  let { block, canCopy, pinned, onlanguage, onpin, onenlarge }: Props = $props();
   let code: HTMLElement;
 </script>
 
 <div class="listing" data-frame>
   <div class="top">
-    <span>{block.language || "Code"}</span>
+    <span>
+      <PlainButton
+        title="Change the language"
+        aria-label="{block.language || 'Code'}, change the language"
+        aria-haspopup="dialog"
+        onclick={(event) => onlanguage(event.currentTarget)}
+      >
+        {block.language || "Code"}
+      </PlainButton>
+    </span>
     <PlainButton onclick={onpin}>{pinned ? "Unpin" : "Pin"}</PlainButton>
     {#if canCopy}
       <CopyButton text={() => code.textContent} />

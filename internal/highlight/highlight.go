@@ -2,9 +2,11 @@
 package highlight
 
 import (
+	"cmp"
 	"html"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
@@ -13,8 +15,22 @@ import (
 	"github.com/matthewyoungjr/preface/internal/book"
 )
 
-// Color names the language of every code block and marks its parts with classes. The text does not change.
+// Version changes with the rules, so that the app colours old books again.
+const Version = 1
+
+// Output is the found language of program output and error messages. The reader shows them as plain text.
+const Output = "output"
+
+// Color finds the language of every code block and marks its parts with classes. The text does not change.
 func Color(b *book.Book) {
+	for _, block := range Find(b) {
+		colorBlock(block, block.FoundLanguage)
+		block.HTML = markLines(block.HTML)
+	}
+}
+
+// Find sets the found language of every code block, and returns these blocks. It does not change what the reader shows.
+func Find(b *book.Book) []*book.Block {
 	var listings []*book.Block
 	for i := range b.Sections {
 		for j := range b.Sections[i].Blocks {
@@ -23,62 +39,97 @@ func Color(b *book.Book) {
 			}
 		}
 	}
-	languages := languagesOf(listings)
+	languages := languagesOf(listings, strings.Join(append([]string{b.Title}, b.Subjects...), "\n"))
 	for i, block := range listings {
-		colorBlock(block, languages[i])
-		block.HTML = markLines(block.HTML)
+		block.FoundLanguage = languages[i]
 	}
+	return listings
+}
+
+// Recolor shows a code block that has colours in another language. The text does not change.
+func Recolor(block *book.Block, language string) {
+	if !canColor(block.HTML) {
+		colorBlock(block, language)
+		return
+	}
+	block.HTML = "<pre><code>" + html.EscapeString(block.Text) + "</code></pre>"
+	colorBlock(block, language)
+	block.HTML = markLines(block.HTML)
+}
+
+// Label returns the name of a found language in the reader. It is empty for plain text.
+func Label(language string) string {
+	lexer := lexers.Get(language)
+	if language == "" || lexer == nil {
+		return ""
+	}
+	return labelOf(lexer)
+}
+
+// Labels returns the languages that the app can find, by name.
+func Labels() []string {
+	labels := []string{Label("html"), Label("xml"), Label("diff")}
+	for _, l := range languages {
+		labels = append(labels, Label(l.name))
+	}
+	slices.SortFunc(labels, func(a, b string) int { return cmp.Compare(strings.ToLower(a), strings.ToLower(b)) })
+	return labels
 }
 
 // languagesOf prefers what the book says, then what the listing shows, then the main language of the book.
-func languagesOf(listings []*book.Block) []string {
+// The title and the subjects are in about.
+func languagesOf(listings []*book.Block, about string) []string {
 	languages := make([]string, len(listings))
+	found := make([]evidence, len(listings))
 	for i, block := range listings {
-		languages[i] = block.Language
+		languages[i] = givenLanguage(block.GivenLanguage)
 		if languages[i] == "" {
-			languages[i] = detect(block.Text)
+			found[i] = examine(block.Text)
+		} else {
+			found[i] = evidence{language: tableName(languages[i])}
 		}
 	}
-	for _, main := range mainLanguages(languages) {
-		for i, block := range listings {
-			if languages[i] == "" && fits(block.Text, main) {
-				languages[i] = main
-			}
+	context := contextOf(found, about)
+	for i := range languages {
+		switch {
+		case found[i].isOutput:
+			languages[i] = Output
+		case languages[i] == "":
+			languages[i] = context.choose(found[i])
 		}
 	}
 	return languages
 }
 
-// mainLanguages returns each language of at least half of the known listings. There can be two.
-func mainLanguages(languages []string) []string {
-	const fewest = 10
-	counts, known := map[string]int{}, 0
-	for _, language := range languages {
-		if language != "" {
-			counts[language]++
-			known++
-		}
+const plainText = "plaintext"
+
+var (
+	givenAsPlain  = regexp.MustCompile(`^(text|txt|plain|plaintext|none|nohighlight|no-highlight)$`)
+	givenAsOutput = regexp.MustCompile(`^(console-)?output$`)
+)
+
+// givenLanguage returns the name that the book gives, or nothing when no lexer knows it.
+func givenLanguage(name string) string {
+	switch {
+	case givenAsPlain.MatchString(name):
+		return plainText
+	case givenAsOutput.MatchString(name):
+		return Output
+	case name == "" || lexers.Get(name) == nil:
+		return ""
 	}
-	var main []string
-	for language, count := range counts {
-		if count >= fewest && count*2 >= known {
-			main = append(main, language)
-		}
-	}
-	return main
+	return name
 }
 
-// fits is true when a listing has a sign of the language, and no other language has more.
-func fits(code, language string) bool {
-	scores := score(code)
-	own := scores[language]
-	delete(scores, language)
-	for _, other := range scores {
-		if other >= own {
-			return false
+// tableName returns the name in the tables of signs. A book can also say "golang" or "js".
+func tableName(given string) string {
+	label := Label(given)
+	for _, l := range languages {
+		if Label(l.name) == label {
+			return l.name
 		}
 	}
-	return own > 1
+	return ""
 }
 
 // names are the labels in the reader where chroma has a longer or another one.
@@ -95,15 +146,11 @@ func labelOf(lexer chroma.Lexer) string {
 }
 
 func colorBlock(block *book.Block, language string) {
-	block.Language = ""
-	lexer := lexers.Get(language)
-	if language == "" || lexer == nil {
-		return
-	}
-	block.Language = labelOf(lexer)
+	block.Language = Label(language)
 	if block.Language == "" || !canColor(block.HTML) {
 		return
 	}
+	lexer := lexers.Get(language)
 	if block.Language == "Shell" && startsWithPrompt.MatchString(block.Text) {
 		lexer = lexers.Get("console")
 	}

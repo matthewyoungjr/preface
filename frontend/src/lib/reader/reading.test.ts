@@ -93,3 +93,13 @@ test("the book is not over after a jump into the last pages", async () => {
   await jump(short, 50, 2);
   assert.equal(short.isOver, false);
 });
+
+test("new colours keep the place and the pages", async () => {
+  const reading = await openBook(5);
+  await jump(reading, 200, 5);
+  const { blocks, place, page } = reading;
+  await reading.reload();
+  assert.notEqual(reading.blocks, blocks);
+  assert.deepEqual([reading.place, reading.page], [place, page]);
+  assert.ok(reading.pages);
+});

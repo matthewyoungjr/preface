@@ -93,11 +93,14 @@ func run(ctx context.Context) error {
 	return newApp(ctx, books, lib, settings.Theme).Run()
 }
 
-// repairPDFs converts old PDFs again in the background, until ctx ends.
-func repairPDFs(ctx context.Context, lib *library.Library) {
+// improveBooks converts old PDFs again and then colours old listings again, in the background, until ctx ends.
+func improveBooks(ctx context.Context, lib *library.Library) {
 	report := func(now library.Repair) { application.Get().Event.Emit(repairProgress, now) }
 	if err := lib.RepairPDFs(ctx, freeSpace, report); err != nil && ctx.Err() == nil {
 		slog.Error("convert old books again", "error", err)
+	}
+	if err := lib.RecolorBooks(ctx); err != nil && ctx.Err() == nil {
+		slog.Error("colour old listings again", "error", err)
 	}
 }
 
@@ -113,7 +116,7 @@ func showProblem(problem error) error {
 }
 
 func newApp(ctx context.Context, books *store.Store, lib *library.Library, theme string) *application.App {
-	ctx, stopRepair := context.WithCancel(ctx)
+	ctx, stopImproving := context.WithCancel(ctx)
 	var window *application.WebviewWindow
 	var showBookMenu func(app.BookMenu)
 	service := app.NewService(lib, app.Desktop{
@@ -132,7 +135,7 @@ func newApp(ctx context.Context, books *store.Store, lib *library.Library, theme
 		},
 		// Run can end the process instead of returning.
 		OnShutdown: func() {
-			stopRepair()
+			stopImproving()
 			closeLibrary(books, lib)
 		},
 	}
@@ -145,7 +148,7 @@ func newApp(ctx context.Context, books *store.Store, lib *library.Library, theme
 	// Before the start, the app does not know if macOS is in dark mode.
 	reader.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		window.SetBackgroundColour(backgroundOf(theme, reader.Env.IsDarkMode()))
-		go repairPDFs(ctx, lib)
+		go improveBooks(ctx, lib)
 	})
 	return reader
 }

@@ -142,6 +142,7 @@ func (l *Library) addFile(ctx context.Context, path string, report func(ImportPr
 	if content.Title == "" {
 		content.Title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
+	highlight.Color(&content)
 	id, err = l.storeBook(ctx, workDir, hash, format, content)
 	if err != nil {
 		return "", false, err
@@ -165,7 +166,6 @@ func (l *Library) convert(ctx context.Context, format importer.Format, original,
 	if err != nil {
 		return book.Book{}, err
 	}
-	highlight.Color(&content)
 	return content, nil
 }
 
@@ -178,13 +178,14 @@ func (l *Library) storeBook(ctx context.Context, workDir, hash string, format im
 		return "", fmt.Errorf("move book into place: %w", err)
 	}
 	newBook := store.NewBook{
-		ID:           id,
-		SHA256:       hash,
-		SourceFormat: string(format),
-		SourcePath:   filepath.Join(bookPath, "original."+string(format)),
-		Converter:    versions[format],
-		AddedAt:      time.Now(),
-		Content:      content,
+		ID:            id,
+		SHA256:        hash,
+		SourceFormat:  string(format),
+		SourcePath:    filepath.Join(bookPath, "original."+string(format)),
+		Converter:     versions[format],
+		LanguageRules: highlight.Version,
+		AddedAt:       time.Now(),
+		Content:       content,
 	}
 	if content.Cover != "" {
 		newBook.CoverPath = filepath.Join(bookPath, "images", content.Cover)

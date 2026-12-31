@@ -10,6 +10,7 @@ export type {
     Highlight,
     ImportProgress,
     ImportResult,
+    LanguageMenu,
     Match,
     Notebook,
     NotebookBook,

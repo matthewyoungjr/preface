@@ -1,0 +1,447 @@
+%%%% rules | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/n-api.md#L4806
+napi_status napi_has_property(napi_env env,
+                              napi_value object,
+                              napi_value key,
+                              bool* result);
+%%%% rules | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/n-api.md#L693
+typedef enum {
+  napi_tsfn_release,
+  napi_tsfn_abort
+} napi_threadsafe_function_release_mode;
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-libevent-ssl.c#L1
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <signal.h>
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-ssl.c#L5
+#include <hiredis.h>
+#include <hiredis_ssl.h>
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/hiredis.c#L711
+static void redisPushAutoFree(void *privdata, void *reply) {
+    (void)privdata;
+    freeReplyObject(reply);
+}
+%%%% rules | MIT | https://github.com/zserge/jsmn/blob/25647e692c79/example/simple.c#L11
+static const char *JSON_STRING =
+    "{\"user\": \"johndoe\", \"admin\": false, \"uid\": 1000,\n  "
+    "\"groups\": [\"users\", \"wheel\", \"audio\", \"video\"]}";
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-libevent-ssl.c#L6
+#include <hiredis.h>
+#include <hiredis_ssl.h>
+#include <async.h>
+#include <adapters/libevent.h>
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/hiredis.c#L543
+memory_err:
+    error_type = -1;
+    goto cleanup;
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-glib.c#L33
+static void
+command_cb(redisAsyncContext *ac,
+           gpointer r,
+           gpointer user_data G_GNUC_UNUSED)
+{
+    redisReply *reply = r;
+
+    if (reply) {
+        g_print("REPLY: %s\n", reply->str);
+    }
+
+    redisAsyncDisconnect(ac);
+}
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-glib.c#L9
+static void
+connect_cb (const redisAsyncContext *ac G_GNUC_UNUSED,
+            int status)
+{
+    if (status != REDIS_OK) {
+        g_printerr("Failed to connect: %s\n", ac->errstr);
+        g_main_loop_quit(mainloop);
+    } else {
+        g_printerr("Connected...\n");
+    }
+}
+%%%% rules | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/examples/ini_dump.c#L21
+int main(int argc, char* argv[])
+{
+    int error;
+
+    if (argc <= 1) {
+        printf("Usage: ini_dump filename.ini\n");
+        return 1;
+    }
+
+    error = ini_parse(argv[1], dumper, NULL);
+    if (error < 0) {
+        printf("Can't read '%s'!\n", argv[1]);
+        return 2;
+    }
+    else if (error) {
+        printf("Bad config file (first error on line %d)!\n", error);
+        return 3;
+    }
+    return 0;
+}
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-libhv.c#L47
+int main (int argc, char **argv) {
+#ifndef _WIN32
+    signal(SIGPIPE, SIG_IGN);
+#endif
+
+    redisAsyncContext *c = redisAsyncConnect("127.0.0.1", 6379);
+    if (c->err) {
+        /* Let *c leak for now... */
+        printf("Error: %s\n", c->errstr);
+        return 1;
+    }
+
+    hloop_t* loop = hloop_new(HLOOP_FLAG_QUIT_WHEN_NO_ACTIVE_EVENTS);
+    redisLibhvAttach(c, loop);
+    redisAsyncSetTimeout(c, (struct timeval){.tv_sec = 0, .tv_usec = 500000});
+    redisAsyncSetConnectCallback(c,connectCallback);
+    redisAsyncSetDisconnectCallback(c,disconnectCallback);
+    redisAsyncCommand(c, NULL, NULL, "SET key %b", argv[argc-1], strlen(argv[argc-1]));
+    redisAsyncCommand(c, getCallback, (char*)"end-1", "GET key");
+    redisAsyncCommand(c, debugCallback, NULL, "DEBUG SLEEP %d", 1);
+    hloop_run(loop);
+    hloop_free(&loop);
+    return 0;
+}
+%%%% rules | MIT | https://github.com/zserge/jsmn/blob/25647e692c79/example/jsondump.c#L8
+/* Function realloc_it() is a wrapper function for standard realloc()
+ * with one difference - it frees old memory pointer in case of realloc
+ * failure. Thus, DO NOT use old data pointer in anyway after call to
+ * realloc_it(). If your code has some kind of fallback algorithm if
+ * memory can't be re-allocated - use standard realloc() instead.
+ */
+static inline void *realloc_it(void *ptrmem, size_t size) {
+  void *p = realloc(ptrmem, size);
+  if (!p) {
+    free(ptrmem);
+    fprintf(stderr, "realloc(): errno=%d\n", errno);
+  }
+  return p;
+}
+%%%% rules | MIT | https://github.com/DaveGamble/cJSON/blob/6d9f2443ab07/README.md#L192
+/* The cJSON structure: */
+typedef struct cJSON
+{
+    struct cJSON *next;
+    struct cJSON *prev;
+    struct cJSON *child;
+    int type;
+    char *valuestring;
+    /* writing to valueint is DEPRECATED, use cJSON_SetNumberValue instead */
+    int valueint;
+    double valuedouble;
+    char *string;
+} cJSON;
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-libuv.c#L50
+int main (int argc, char **argv) {
+#ifndef _WIN32
+    signal(SIGPIPE, SIG_IGN);
+#endif
+
+    uv_loop_t* loop = uv_default_loop();
+
+    redisAsyncContext *c = redisAsyncConnect("127.0.0.1", 6379);
+    if (c->err) {
+        /* Let *c leak for now... */
+        printf("Error: %s\n", c->errstr);
+        return 1;
+    }
+
+    redisLibuvAttach(c,loop);
+    redisAsyncSetConnectCallback(c,connectCallback);
+    redisAsyncSetDisconnectCallback(c,disconnectCallback);
+    redisAsyncSetTimeout(c, (struct timeval){ .tv_sec = 1, .tv_usec = 0});
+
+    /*
+    In this demo, we first `set key`, then `get key` to demonstrate the basic usage of libuv adapter.
+    Then in `getCallback`, we start a `debug sleep` command to create 1.5 second long request.
+    Because we have set a 1 second timeout to the connection, the command will always fail with a
+    timeout error, which is shown in the `debugCallback`.
+    */
+
+    redisAsyncCommand(c, NULL, NULL, "SET key %b", argv[argc-1], strlen(argv[argc-1]));
+    redisAsyncCommand(c, getCallback, (char*)"end-1", "GET key");
+
+    uv_run(loop, UV_RUN_DEFAULT);
+    return 0;
+}
+%%%% rules | MIT | https://github.com/zserge/jsmn/blob/25647e692c79/example/simple.c#L15
+static int jsoneq(const char *json, jsmntok_t *tok, const char *s) {
+  if (tok->type == JSMN_STRING && (int)strlen(s) == tok->end - tok->start &&
+      strncmp(json + tok->start, s, tok->end - tok->start) == 0) {
+    return 0;
+  }
+  return -1;
+}
+%%%% rules | MIT | https://github.com/nodejs/node/blob/997494d80c85/doc/api/util.md#L3362
+#include <js_native_api.h>
+#include <stdlib.h>
+napi_value result;
+static napi_value MyNapi(napi_env env, napi_callback_info info) {
+  int* raw = (int*) malloc(1024);
+  napi_status status = napi_create_external(env, (void*) raw, NULL, NULL, &result);
+  if (status != napi_ok) {
+    napi_throw_error(env, NULL, "napi_create_external failed");
+    return NULL;
+  }
+  return result;
+}
+...
+DECLARE_NAPI_PROPERTY("myNapi", MyNapi)
+...
+%%%% rules | MIT | https://github.com/zserge/jsmn/blob/25647e692c79/example/jsondump.c#L1
+#include "../jsmn.h"
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+%%%% rules | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/examples/ini_dump.c#L7
+static int dumper(void* user, const char* section, const char* name,
+                  const char* value)
+{
+    static char prev_section[50] = "";
+
+    if (strcmp(section, prev_section)) {
+        printf("%s[%s]\n", (prev_section[0] ? "\n" : ""), section);
+        strncpy(prev_section, section, sizeof(prev_section));
+        prev_section[sizeof(prev_section) - 1] = '\0';
+    }
+    printf("%s = %s\n", name, value);
+    return 1;
+}
+%%%% rules | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/hiredis.c#L1110
+/* Helper function for the redisAppendCommand* family of functions.
+ *
+ * Write a formatted command to the output buffer. When this family
+ * is used, you need to call redisGetReply yourself to retrieve
+ * the reply (or replies in pub/sub).
+ */
+int __redisAppendCommand(redisContext *c, const char *cmd, size_t len) {
+    sds newbuf;
+
+    newbuf = sdscatlen(c->obuf,cmd,len);
+    if (newbuf == NULL) {
+        __redisSetError(c,REDIS_ERR_OOM,"Out of memory");
+        return REDIS_ERR;
+    }
+
+    c->obuf = newbuf;
+    return REDIS_OK;
+}
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/ini.c#L325
+/* See documentation in header file. */
+int ini_parse_string(const char* string, ini_handler handler, void* user) {
+    return ini_parse_string_length(string, strlen(string), handler, user);
+}
+%%%% check | BSD-2-Clause | https://github.com/antirez/kilo/blob/323d93b29bd8/kilo.c#L68
+#define HL_HIGHLIGHT_STRINGS (1<<0)
+#define HL_HIGHLIGHT_NUMBERS (1<<1)
+%%%% check | MIT | https://github.com/zserge/jsmn/blob/25647e692c79/jsmn.h#L89
+/**
+ * Create JSON parser over an array of tokens
+ */
+JSMN_API void jsmn_init(jsmn_parser *parser);
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-redismoduleapi.c#L6
+#include <hiredis.h>
+#include <async.h>
+#include <adapters/redismoduleapi.h>
+%%%% check | BSD-2-Clause | https://github.com/antirez/kilo/blob/323d93b29bd8/kilo.c#L366
+int is_separator(int c) {
+    return c == '\0' || isspace(c) || strchr(",.()+-/*=~%[];",c) != NULL;
+}
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-macosx.c#L36
+#include <hiredis.h>
+#include <async.h>
+#include <adapters/macosx.h>
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-poll.c#L7
+#include <async.h>
+#include <adapters/poll.h>
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/ini.c#L14
+#if defined(_MSC_VER) && !defined(_CRT_SECURE_NO_WARNINGS)
+#define _CRT_SECURE_NO_WARNINGS
+#endif
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-poll.c#L22
+void connectCallback(const redisAsyncContext *c, int status) {
+    if (status != REDIS_OK) {
+        printf("Error: %s\n", c->errstr);
+        exit_loop = 1;
+        return;
+    }
+
+    printf("Connected...\n");
+}
+%%%% check | MIT | https://github.com/zserge/jsmn/blob/25647e692c79/jsmn.h#L54
+enum jsmnerr {
+  /* Not enough tokens were provided */
+  JSMN_ERROR_NOMEM = -1,
+  /* Invalid character inside JSON string */
+  JSMN_ERROR_INVAL = -2,
+  /* The string is not a full JSON packet, more bytes expected */
+  JSMN_ERROR_PART = -3
+};
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-libsdevent.c#L34
+void connectCallback(const redisAsyncContext *c, int status) {
+    if (status != REDIS_OK) {
+        printf("connect error: %s\n", c->errstr);
+        return;
+    }
+    printf("Connected...\n");
+}
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/examples/ini_example.c#L8
+typedef struct
+{
+    int version;
+    const char* name;
+    const char* email;
+} configuration;
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-redismoduleapi.c#L22
+void getCallback(redisAsyncContext *c, void *r, void *privdata) {
+    redisReply *reply = r;
+    if (reply == NULL) {
+        if (c->errstr) {
+            printf("errstr: %s\n", c->errstr);
+        }
+        return;
+    }
+    printf("argv[%s]: %s\n", (char*)privdata, reply->str);
+
+    /* start another request that demonstrate timeout */
+    redisAsyncCommand(c, debugCallback, NULL, "DEBUG SLEEP %f", 1.5);
+}
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/blob/19a4db2a35f5/examples/example-macosx.c#L66
+int main (int argc, char **argv) {
+    signal(SIGPIPE, SIG_IGN);
+
+    CFRunLoopRef loop = CFRunLoopGetCurrent();
+    if( !loop ) {
+        printf("Error: Cannot get current run loop\n");
+        return 1;
+    }
+
+    redisAsyncContext *c = redisAsyncConnect("127.0.0.1", 6379);
+    if (c->err) {
+        /* Let *c leak for now... */
+        printf("Error: %s\n", c->errstr);
+        return 1;
+    }
+
+    redisMacOSAttach(c, loop);
+
+    redisAsyncSetConnectCallback(c,connectCallback);
+    redisAsyncSetDisconnectCallback(c,disconnectCallback);
+
+    redisAsyncCommand(c, NULL, NULL, "SET key %b", argv[argc-1], strlen(argv[argc-1]));
+    redisAsyncCommand(c, getCallback, (char*)"end-1", "GET key");
+
+    CFRunLoopRun();
+
+    return 0;
+}
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/examples/ini_example.c#L33
+int main(int argc, char* argv[])
+{
+    configuration config;
+    config.version = 0;  /* set defaults */
+    config.name = NULL;
+    config.email = NULL;
+
+    if (ini_parse("test.ini", handler, &config) < 0) {
+        printf("Can't load 'test.ini'\n");
+        return 1;
+    }
+    printf("Config loaded from 'test.ini': version=%d, name=%s, email=%s\n",
+        config.version, config.name, config.email);
+
+    if (config.name)
+        free((void*)config.name);
+    if (config.email)
+        free((void*)config.email);
+
+    return 0;
+}
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/examples/ini_xmacros.c#L19
+/* process a line of the INI file, storing valid values into config struct */
+int handler(void *user, const char *section, const char *name,
+            const char *value)
+{
+    config *cfg = (config *)user;
+
+    if (0) ;
+    #define CFG(s, n, default) else if (strcmp(section, #s) == 0 && \
+        strcmp(name, #n) == 0) cfg->s##_##n = strdup(value);
+    #include "config.def"
+
+    return 1;
+}
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/examples/ini_xmacros.c#L40
+int main(int argc, char* argv[])
+{
+    if (ini_parse("test.ini", handler, &Config) < 0)
+        printf("Can't load 'test.ini', using defaults\n");
+    dump_config(&Config);
+    return 0;
+}
+%%%% check | BSD-2-Clause | https://github.com/antirez/kilo/blob/323d93b29bd8/kilo.c#L328
+/* Try to get the number of columns in the current terminal. If the ioctl()
+ * call fails the function will try to query the terminal itself.
+ * Returns 0 on success, -1 on error. */
+int getWindowSize(int ifd, int ofd, int *rows, int *cols) {
+    struct winsize ws;
+
+    if (ioctl(1, TIOCGWINSZ, &ws) == -1 || ws.ws_col == 0) {
+        /* ioctl() failed. Try to query the terminal itself. */
+        int orig_row, orig_col, retval;
+
+        /* Get the initial position so we can restore it later. */
+        retval = getCursorPosition(ifd,ofd,&orig_row,&orig_col);
+        if (retval == -1) goto failed;
+
+        /* Go to right/bottom margin and get position. */
+        if (write(ofd,"\x1b[999C\x1b[999B",12) != 12) goto failed;
+        retval = getCursorPosition(ifd,ofd,rows,cols);
+        if (retval == -1) goto failed;
+
+        /* Restore position. */
+        char seq[32];
+        snprintf(seq,32,"\x1b[%d;%dH",orig_row,orig_col);
+        if (write(ofd,seq,strlen(seq)) == -1) {
+            /* Can't recover... */
+        }
+        return 0;
+    } else {
+        *cols = ws.ws_col;
+        *rows = ws.ws_row;
+        return 0;
+    }
+%%%% check | BSD-2-Clause | https://github.com/antirez/kilo/blob/323d93b29bd8/kilo.c#L702
+/* Insert the specified char at the current prompt position. */
+void editorInsertChar(int c) {
+    int filerow = E.rowoff+E.cy;
+    int filecol = E.coloff+E.cx;
+    erow *row = (filerow >= E.numrows) ? NULL : &E.row[filerow];
+
+    /* If the row where the cursor is currently located does not exist in our
+     * logical representaion of the file, add enough empty rows as needed. */
+    if (!row) {
+        while(E.numrows <= filerow)
+            editorInsertRow(E.numrows,"",0);
+    }
+    row = &E.row[filerow];
+    editorRowInsertChar(row,filecol,c);
+    if (E.cx == E.screencols-1)
+        E.coloff++;
+    else
+        E.cx++;
+    E.dirty++;
+}
+%%%% check | BSD-3-Clause | https://github.com/benhoyt/inih/blob/523093ea012a/ini.c#L270
+#if !INI_USE_STACK
+    ini_free(line);
+#endif
+
+    return error;
+}

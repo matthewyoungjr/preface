@@ -1,0 +1,285 @@
+%%%% rules | CC0-1.0 | https://github.com/mdn/content/blob/7dedd04d3158/files/en-us/learn_web_development/core/frameworks_libraries/react_getting_started/index.md#L199
+- "dev": "vite",
++ "dev": "vite --open --port 3000",
+%%%% rules | Apache-2.0 | https://github.com/square/okhttp/commit/d5e2c18fd2c3
+diff --git a/okhttp-logging-interceptor/src/main/kotlin/okhttp3/logging/HttpLoggingInterceptor.kt b/okhttp-logging-interceptor/src/main/kotlin/okhttp3/logging/HttpLoggingInterceptor.kt
+index e452fb30a79f..e93193f66bac 100644
+--- a/okhttp-logging-interceptor/src/main/kotlin/okhttp3/logging/HttpLoggingInterceptor.kt
++++ b/okhttp-logging-interceptor/src/main/kotlin/okhttp3/logging/HttpLoggingInterceptor.kt
+@@ -340,9 +340,12 @@ class HttpLoggingInterceptor
+         .apply {
+           for (i in 0 until url.querySize) {
+             val parameterName = url.queryParameterName(i)
+-            val newValue = if (parameterName in queryParamsNameToRedact) "██" else url.queryParameterValue(i)
+-
+-            addEncodedQueryParameter(parameterName, newValue)
++            val newValue =
++              when (parameterName) {
++                in queryParamsNameToRedact -> "██"
++                else -> url.queryParameterValue(i)
++              }
++            addQueryParameter(parameterName, newValue)
+           }
+         }.toString()
+     }
+%%%% rules | BSD-3-Clause | https://github.com/pallets/click/commit/fb0a8e1a6283
+diff --git a/tests/test_command_decorators.py b/tests/test_command_decorators.py
+index 5bd268c0a..cfdab3c31 100644
+--- a/tests/test_command_decorators.py
++++ b/tests/test_command_decorators.py
+@@ -1,5 +1,3 @@
+-import pytest
+-
+ import click
+%%%% rules | MIT | https://github.com/fmtlib/fmt/commit/a2d597b3260d
+diff --git a/test/std-test.cc b/test/std-test.cc
+index 3cb80ac32525..25282144cfbe 100644
+--- a/test/std-test.cc
++++ b/test/std-test.cc
+@@ -142,6 +142,8 @@ TEST(std_test, optional) {
+   EXPECT_EQ(fmt::format("{}", std::optional{std::string{"string"}}),
+             "optional(\"string\")");
+   EXPECT_EQ(fmt::format("{}", std::optional{'C'}), "optional(\'C\')");
++  EXPECT_EQ(fmt::format("{}", fmt::join(std::tuple{std::optional{'C'}}, "")),
++            "optional(\'C\')");
+   EXPECT_EQ(fmt::format("{:.{}f}", std::optional{3.14}, 1), "optional(3.1)");
+
+   struct unformattable {};
+%%%% rules | MIT | https://github.com/fmtlib/fmt/commit/a2d597b3260d
+@@ -472,6 +453,16 @@ TEST(ranges_test, join_tuple) {
+   auto t5 = tuple_like{42, "foo"};
+   EXPECT_EQ(fmt::format("{}", fmt::join(t5, ", ")), "42, foo");
+
++  // Nested ranges are formatted the same as in a range join (#5085).
++  auto v = std::vector<std::string>{"a, b", "c"};
++  EXPECT_EQ(fmt::format("{}", fmt::join(std::make_tuple(v, v), "; ")),
++            "[\"a, b\", \"c\"]; [\"a, b\", \"c\"]");
++  auto m = std::map<std::string, std::vector<std::string>>{{"a", {"b"}}};
++  auto t = std::make_tuple(m, std::make_tuple(std::string("c")),
++                           vector_debug_string{'d'});
++  EXPECT_EQ(fmt::format("{}", fmt::join(t, "; ")),
++            "{\"a\": [\"b\"]}; (\"c\"); \"d\"");
++
+ #if FMT_TUPLE_JOIN_SPECIFIERS
+   // Specs applied to each element.
+   auto t5 = std::tuple<int, int, long>(-3, 100, 1);
+%%%% rules | MIT | https://github.com/sinatra/sinatra/commit/2e3f79139154
+diff --git a/README.md b/README.md
+index 5253a044f..a475cadb6 100644
+--- a/README.md
++++ b/README.md
+@@ -2407,8 +2407,7 @@ get '/hello' do
+ end
+ ```
+
+-The semantics of `use` are identical to those defined for the
+-[Rack::Builder](https://www.rubydoc.info/github/rack/rack/main/Rack/Builder) DSL
++The semantics of `use` are identical to those defined for the `Rack::Builder` DSL
+ (most frequently used from rackup files). For example, the `use` method
+ accepts multiple/variable args as well as blocks:
+%%%% rules | BSD-3-Clause | https://github.com/pallets/click/commit/fb0a8e1a6283
+diff --git a/tests/test_formatting.py b/tests/test_formatting.py
+index 4b0d5e2ec..00f036534 100644
+--- a/tests/test_formatting.py
++++ b/tests/test_formatting.py
+@@ -1,9 +1,6 @@
+-import threading
+-
+ import pytest
+
+ import click
+-from click._compat import strip_ansi
+
+
+ def test_basic_functionality(runner):
+%%%% rules | MIT | https://github.com/sinatra/sinatra/commit/2e3f79139154
+diff --git a/lib/sinatra/base.rb b/lib/sinatra/base.rb
+index 7b26dd481..9e513fb2b 100644
+--- a/lib/sinatra/base.rb
++++ b/lib/sinatra/base.rb
+@@ -26,8 +26,7 @@
+ require_relative 'middleware/logger'
+
+ module Sinatra
+-  # The request object. See Rack::Request for more info:
+-  # https://rubydoc.info/github/rack/rack/main/Rack/Request
++  # The request object. See Rack::Request for more info.
+   class Request < Rack::Request
+     HEADER_PARAM = /\s*[\w.]+=(?:[\w.]+|"(?:[^"\\]|\\.)*")?\s*/.freeze
+     HEADER_VALUE_WITH_PARAMS = %r{(?:(?:\w+|\*)/(?:\w+(?:\.|-|\+)?|\*)*)\s*(?:;#{HEADER_PARAM})*}.freeze
+%%%% rules | Apache-2.0 | https://github.com/square/okhttp/commit/d5e2c18fd2c3
+diff --git a/okhttp-logging-interceptor/src/test/java/okhttp3/logging/HttpLoggingInterceptorTest.kt b/okhttp-logging-interceptor/src/test/java/okhttp3/logging/HttpLoggingInterceptorTest.kt
+index 3d3ba66ee478..e93efa576abc 100644
+--- a/okhttp-logging-interceptor/src/test/java/okhttp3/logging/HttpLoggingInterceptorTest.kt
++++ b/okhttp-logging-interceptor/src/test/java/okhttp3/logging/HttpLoggingInterceptorTest.kt
+@@ -26,6 +26,7 @@ import mockwebserver3.MockResponse
+ import mockwebserver3.MockWebServer
+ import mockwebserver3.junit5.StartStop
+ import okhttp3.HttpUrl
++import okhttp3.HttpUrl.Companion.toHttpUrl
+ import okhttp3.Interceptor
+ import okhttp3.MediaType
+ import okhttp3.MediaType.Companion.toMediaType
+%%%% rules | BSD-3-Clause | https://github.com/encode/httpx/commit/e347fb5e93b9
+diff --git a/.github/workflows/publish.yml b/.github/workflows/publish.yml
+index a16f258740..0f34c9f52d 100644
+--- a/.github/workflows/publish.yml
++++ b/.github/workflows/publish.yml
+@@ -17,7 +17,7 @@ jobs:
+       - uses: "actions/checkout@v4"
+       - uses: "actions/setup-python@v6"
+         with:
+-          python-version: 3.9
++          python-version: "3.13"
+       - name: "Install dependencies"
+         run: "scripts/install"
+       - name: "Build package & docs"
+%%%% check | MIT | https://github.com/colinhacks/zod/blob/43ef1883df72/packages/docs/content/v4/index.mdx#L784
+- z.string().min(5, { message: "Too short." });
++ z.string().min(5, { error: "Too short." });
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/commit/19a4db2a35f5
+diff --git a/.github/workflows/test.yml b/.github/workflows/test.yml
+index d405e3f91..200b6cc3a 100644
+--- a/.github/workflows/test.yml
++++ b/.github/workflows/test.yml
+@@ -6,6 +6,10 @@ on:
+   pull_request:
+     branches: [ master ]
+
++env:
++  # Fork pull requests and Dependabot runs do not receive the Tracebit secret.
++  TRACEBIT_ENABLED: ${{ secrets.SECURITY_API_TOKEN != '' }}
++
+ jobs:
+   full-build:
+     name: Build all, plus default examples, run tests against redis
+%%%% check | BSD-3-Clause | https://github.com/redis/hiredis/commit/19a4db2a35f5
+diff --git a/.github/dependabot.yml b/.github/dependabot.yml
+new file mode 100644
+index 000000000..be5551d06
+--- /dev/null
++++ b/.github/dependabot.yml
+@@ -0,0 +1,9 @@
++version: 2
++
++updates:
++  - package-ecosystem: "github-actions"
++    directory: "/"
++    schedule:
++      interval: "weekly"
++    allow:
++      - dependency-name: "tracebit-com/tracebit-community-action"
+%%%% check | MIT | https://github.com/clap-rs/clap/commit/275db34ea9ac
+diff --git a/.github/PULL_REQUEST_TEMPLATE.md b/.github/PULL_REQUEST_TEMPLATE.md
+index cc42102fda0..7014edc9b94 100644
+--- a/.github/PULL_REQUEST_TEMPLATE.md
++++ b/.github/PULL_REQUEST_TEMPLATE.md
+@@ -3,7 +3,7 @@
+ ### What does this PR try to solve?
+
+ <!-- a maintainer-approved Issue is required for non-trivial changes -->
+-Closes #<!-- Issue # -->
++Fixes #<!-- Issue # -->
+
+ ### Notes to reviewers
+%%%% check | MIT | https://github.com/colinhacks/zod/commit/43ef1883df72
+@@ -108,6 +109,14 @@ test("z.stringFormat", () => {
+   );
+ });
+
++test("z.stringFormat with a RegExp from another realm", () => {
++  const foreign = runInNewContext("/^cat$/") as RegExp;
++  expect(foreign).not.toBeInstanceOf(RegExp);
++  const schema = z.stringFormat("animal", foreign);
++  expect(schema.safeParse("cat").success).toBe(true);
++  expect(schema.safeParse("dog").success).toBe(false);
++});
++
+ test("z.hex", () => {
+   const hexSchema = z.hex();
+%%%% check | MIT | https://github.com/colinhacks/zod/commit/43ef1883df72
+diff --git a/packages/treeshake/bundle-size.test.ts b/packages/treeshake/bundle-size.test.ts
+index 1720dc2855..516ee7c9f9 100644
+--- a/packages/treeshake/bundle-size.test.ts
++++ b/packages/treeshake/bundle-size.test.ts
+@@ -47,7 +47,8 @@ const CEILINGS: Record<string, number> = {
+   // raised with no growth: importing `util` directly only renames minified identifiers, which gzips 1 byte larger against zero headroom; measured 3083 plus 17 headroom
+   // Raised with no growth: importing `util` directly in mini only renames minified identifiers (2 bytes smaller minified) but gzips 1 byte larger, and main had zero headroom. Measured 3083 plus 17 headroom.
+   // Also carries the non-enumerable `issues` on a failing `safeParse` result and the shared accessor that builds its `error` on first read: +45 / +40 / +35 measured from source. Measured 3113 locally plus 18 headroom.
+-  "zod-mini-boolean": 3131,
++  // Also carries the unused parameters that tell `z.serialize()` a string message from an error map: +5 / +8 / +4. Measured 3133 locally plus 18 headroom.
++  "zod-mini-boolean": 3151,
+   // Also carries the code-point string length scan: `.min`/`.max`/`.length` on a string pulls in the surrogate walk.
+   // Also carries the Standard Schema issue bag: a failing `~standard.validate` parses with a plain issue holder instead of constructing a ZodError. Measured 2974 / 3455 / 4540 locally plus 28 headroom.
+   // Also carries the lazy `safeParse` error: a getter and a setter on the failing result, and the async wrapper that keeps a sync throw a rejection. Measured 3021 / 3497 / 4581 locally plus 18 headroom.
+%%%% check | Apache-2.0 | https://github.com/spf13/cobra/commit/7e347144575b
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 6f356e6a8..3ec463e84 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -28,8 +28,9 @@ If you have questions regarding Cobra, feel free to ask it in the community
+
+ ## Submitting changes
+
+-1. CLA: Upon submitting a Pull Request (PR), contributors will be prompted to
+-   sign a CLA. Please sign the CLA :slightly_smiling_face:
++1. DCO: All commits must include a [Developer Certificate of Origin (DCO) 1.1](https://developercertificate.org/)
++   sign-off (`git commit -s`), certifying that you have the right to submit the
++   code under this project's license.
+ 1. Tests: If you are submitting code, please ensure you have adequate tests
+    for the feature. Tests can be run via `go test ./...` or `make test`.
+ 1. Since this is golang project, ensure the new code is properly formatted to
+%%%% check | MIT | https://github.com/gin-gonic/gin/commit/151065a00ee3
+diff --git a/context.go b/context.go
+index 3fad2108b6..2c3ef0eb3b 100644
+--- a/context.go
++++ b/context.go
+@@ -644,12 +644,14 @@ func (c *Context) initFormCache() {
+ 	if c.formCache == nil {
+ 		c.formCache = make(url.Values)
+ 		req := c.Request
+-		if err := querybody.ParseMultipartForm(req, c.engine.MaxMultipartMemory); err != nil {
+-			if !errors.Is(err, http.ErrNotMultipart) {
+-				debugPrint("error on parse multipart form array: %v", err)
++		if req != nil {
++			if err := querybody.ParseMultipartForm(req, c.engine.MaxMultipartMemory); err != nil {
++				if !errors.Is(err, http.ErrNotMultipart) {
++					debugPrint("error on parse multipart form array: %v", err)
++				}
+ 			}
++			c.formCache = req.PostForm
+ 		}
+-		c.formCache = req.PostForm
+ 	}
+ }
+%%%% check | MIT | https://github.com/jestjs/jest/commit/00f969ff33e1
+diff --git a/yarn.lock b/yarn.lock
+index da7f7ee9ed50..0ec04333901d 100644
+--- a/yarn.lock
++++ b/yarn.lock
+@@ -4399,10 +4399,10 @@ __metadata:
+   languageName: node
+   linkType: hard
+
+-"@isaacs/nonrecursive-glob-match@npm:^1.1.11":
+-  version: 1.1.11
+-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.11"
+-  checksum: 10/60bcee3ec9593eb0046cc6230e0b6a0b5d29c9eb2a532641410614c34a2768f5ed2c5ea6e2e97821b1a95825183aea7ad11211d4253677744f16a48375fd42c5
++"@isaacs/nonrecursive-glob-match@npm:^1.1.13":
++  version: 1.1.13
++  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.13"
++  checksum: 10/3337f619fa48f64c44337eee1e37af7089a95d5eedf935152ea2d1c6784b429331675702c87af97c79599f4491ad272daab5d8c5b6ca279fa12f2e15c586caa5
+   languageName: node
+   linkType: hard
+%%%% check | MIT | https://github.com/colinhacks/zod/blob/43ef1883df72/packages/docs/content/v4/index.mdx#L791
+// Zod 3
+- z.string({
+-   required_error: "This field is required"
+-   invalid_type_error: "Not a string",
+- });
+
+// Zod 4
++ z.string({ error: (issue) => issue.input === undefined ?
++  "This field is required" :
++  "Not a string"
++ });

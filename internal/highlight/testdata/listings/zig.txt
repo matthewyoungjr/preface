@@ -1,0 +1,435 @@
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L9
+pub const block = @import("sort/block.zig").block;
+pub const pdq = @import("sort/pdq.zig").pdq;
+pub const pdqContext = @import("sort/pdq.zig").pdqContext;
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/error_return_trace.zig#L21
+fn baz() !void {
+    try bang1();
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/error_return_trace.zig#L33
+fn bang1() !void {
+    return error.FileNotFound;
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L149
+const asc_u8 = asc(u8);
+const asc_i32 = asc(i32);
+const desc_u8 = desc(u8);
+const desc_i32 = desc(i32);
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/enum_export.zig#L1
+const Foo = enum(c_int) { a, b, c };
+export fn entry(foo: Foo) void {
+    _ = foo;
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_comptime_invalid_error_code.zig#L1
+comptime {
+    _ = @errorFromInt(12345);
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_comptime_shrExact_overflow.zig#L1
+comptime {
+    const x = @shrExact(@as(u8, 0b10101010), 2);
+    _ = x;
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_illegal_behavior.zig#L1
+test "safety check" {
+    unreachable;
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/not_atomic_cmpxchgStrong.zig#L1
+fn cmpxchgStrongButNotAtomic(comptime T: type, ptr: *T, expected_value: T, new_value: T) ?T {
+    const old_value = ptr.*;
+    if (old_value == expected_value) {
+        ptr.* = new_value;
+        return null;
+    } else {
+        return old_value;
+    }
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/addWithOverflow_builtin.zig#L1
+const print = @import("std").debug.print;
+pub fn main() void {
+    const byte: u8 = 255;
+
+    const ov = @addWithOverflow(byte, 10);
+    if (ov[1] != 0) {
+        print("overflowed result: {}\n", .{ov[0]});
+    } else {
+        print("result: {}\n", .{ov[0]});
+    }
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/math_add.zig#L1
+const math = @import("std").math;
+const print = @import("std").debug.print;
+pub fn main() !void {
+    var byte: u8 = 255;
+
+    byte = if (math.add(u8, byte, 1)) |result| result else |err| {
+        print("unable to add one: {s}\n", .{@errorName(err)});
+        return err;
+    };
+
+    print("result: {}\n", .{byte});
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_overaligned_bitpack_struct.zig#L1
+const std = @import("std");
+const expectEqual = std.testing.expectEqual;
+
+const S = bitpack struct {
+    a: u32,
+    b: u32,
+};
+test "overaligned pointer to bitpack struct" {
+    var foo: S align(4) = .{ .a = 1, .b = 2 };
+    const ptr: *align(4) S = &foo;
+    const ptr_to_b = &ptr.b;
+    try expectEqual(2, ptr_to_b.*);
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L131
+/// Use to generate a comparator function for a given type. e.g. `sort(u8, slice, {}, asc(u8))`.
+pub fn asc(comptime T: type) fn (void, T, T) bool {
+    return struct {
+        pub fn inner(_: void, a: T, b: T) bool {
+            return a < b;
+        }
+    }.inner;
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L868
+test argMin {
+    try testing.expectEqual(@as(?usize, null), argMin(i32, &[_]i32{}, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMin(i32, &[_]i32{1}, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMin(i32, &[_]i32{ 1, 2, 3, 4, 5 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 3), argMin(i32, &[_]i32{ 9, 3, 8, 2, 5 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMin(i32, &[_]i32{ 1, 1, 1, 1, 1 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMin(i32, &[_]i32{ -10, 1, 10 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 3), argMin(i32, &[_]i32{ 6, 3, 5, 7, 6 }, {}, desc_i32));
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L37
+/// Stable in-place sort. O(n) best case, O(pow(n, 2)) worst case.
+/// O(1) memory (no allocator required).
+/// `context` must have methods `swap` and `lessThan`,
+/// which each take 2 `usize` parameters indicating the index of an item.
+/// Sorts in ascending order with respect to `lessThan`.
+pub fn insertionContext(a: usize, b: usize, context: anytype) void {
+    assert(a <= b);
+
+    var i = a + 1;
+    while (i < b) : (i += 1) {
+        var j = i;
+        while (j > a and context.lessThan(j, j - 1)) : (j -= 1) {
+            context.swap(j, j - 1);
+        }
+    }
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L13
+/// Stable in-place sort. O(n) best case, O(pow(n, 2)) worst case.
+/// O(1) memory (no allocator required).
+/// Sorts in ascending order with respect to the given `lessThan` function.
+pub fn insertion(
+    comptime T: type,
+    items: []T,
+    context: anytype,
+    comptime lessThanFn: fn (@TypeOf(context), lhs: T, rhs: T) bool,
+) void {
+    const Context = struct {
+        items: []T,
+        sub_ctx: @TypeOf(context),
+
+        pub fn lessThan(ctx: @This(), a: usize, b: usize) bool {
+            return lessThanFn(ctx.sub_ctx, ctx.items[a], ctx.items[b]);
+        }
+
+        pub fn swap(ctx: @This(), a: usize, b: usize) void {
+            return mem.swap(T, &ctx.items[a], &ctx.items[b]);
+        }
+    };
+    insertionContext(0, items.len, Context{ .items = items, .sub_ctx = context });
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L920
+test argMax {
+    try testing.expectEqual(@as(?usize, null), argMax(i32, &[_]i32{}, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMax(i32, &[_]i32{1}, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 4), argMax(i32, &[_]i32{ 1, 2, 3, 4, 5 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMax(i32, &[_]i32{ 9, 3, 8, 2, 5 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 0), argMax(i32, &[_]i32{ 1, 1, 1, 1, 1 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 2), argMax(i32, &[_]i32{ -10, 1, 10 }, {}, asc_i32));
+    try testing.expectEqual(@as(?usize, 1), argMax(i32, &[_]i32{ 6, 3, 5, 7, 6 }, {}, desc_i32));
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_simple_union.zig#L1
+const std = @import("std");
+const expectEqual = std.testing.expectEqual;
+
+const Payload = union {
+    int: i64,
+    float: f64,
+    boolean: bool,
+};
+test "simple union" {
+    var payload = Payload{ .int = 1234 };
+    try expectEqual(1234, payload.int);
+    payload = Payload{ .float = 12.34 };
+    try expectEqual(12.34, payload.float);
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/zero_bit_types.zig#L1
+export fn entry() void {
+    var x: void = {};
+    var y: void = {};
+    x = y;
+    y = x;
+}
+%%%% rules | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/lib/std/sort.zig#L516
+/// Returns the index of the first element in `items` that is greater than or equal to `context`,
+/// as determined by `compareFn`. If no such element exists, returns `items.len`.
+///
+/// `items` must be sorted in ascending order with respect to `compareFn`:
+/// ```
+/// [0]                                                   [len]
+/// ┌───┬───┬─/ /─┬───┬───┬───┬─/ /─┬───┬───┬───┬─/ /─┬───┐
+/// │.lt│.lt│ \ \ │.lt│.eq│.eq│ \ \ │.eq│.gt│.gt│ \ \ │.gt│
+/// └───┴───┴─/ /─┴───┴───┴───┴─/ /─┴───┴───┴───┴─/ /─┴───┘
+/// ├─────────────────┼─────────────────┼─────────────────┤
+///  ↳ zero or more    ↳ zero or more    ↳ zero or more
+///                   ├───┤
+///                    ↳ returned index
+/// ```
+///
+/// `O(log n)` time complexity.
+///
+/// See also: `binarySearch`, `upperBound`, `partitionPoint`, `equalRange`.
+pub fn lowerBound(
+    comptime T: type,
+    items: []const T,
+    context: anytype,
+    comptime compareFn: fn (@TypeOf(context), T) std.math.Order,
+) usize {
+    const S = struct {
+        fn predicate(ctx: @TypeOf(context), item: T) bool {
+            return compareFn(ctx, item).invert() == .lt;
+        }
+    };
+    return partitionPoint(T, items, context, S.predicate);
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_tagged_union.zig#L1
+const std = @import("std");
+const expectEqual = std.testing.expectEqual;
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/operator_precedence.zig#L82
+fn maybe() error{Fail}!?u8 {
+    return null;
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_switch_on_errors.zig#L7
+fn openFile0() FileOpenError0 {
+    return error.OutOfMemory;
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/compile_variables.zig#L1
+const builtin = @import("builtin");
+const separator = if (builtin.os.tag == .windows) '\\' else '/';
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_switch_on_errors.zig#L33
+fn openFile1() FileOpenError1 {
+    return error.SystemResources;
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_slices.zig#L1
+const std = @import("std");
+const expectEqual = std.testing.expectEqual;
+const expectEqualStrings = std.testing.expectEqualStrings;
+const mem = std.mem;
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/invalid_doc-comment.zig#L1
+/// doc-comment
+//! top-level doc-comment
+const std = @import("std");
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_tagged_union.zig#L31
+test "get tag type" {
+    try expectEqual(ComplexTypeTag, std.meta.Tag(ComplexType));
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_structs.zig#L34
+test "dot product" {
+    const v1 = Vec3.init(1.0, 0.0, 0.0);
+    const v2 = Vec3.init(0.0, 1.0, 0.0);
+    try expectEqual(0.0, v1.dot(v2));
+
+    // Other than being available to call with dot syntax, struct methods are
+    // not special. You can reference them as any other declaration inside
+    // the struct:
+    try expectEqual(0.0, Vec3.dot(v1, v2));
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_structs.zig#L15
+// Functions in the struct's namespace can be called with dot syntax.
+const Vec3 = struct {
+    x: f32,
+    y: f32,
+    z: f32,
+
+    pub fn init(x: f32, y: f32, z: f32) Vec3 {
+        return Vec3{
+            .x = x,
+            .y = y,
+            .z = z,
+        };
+    }
+
+    pub fn dot(self: Vec3, other: Vec3) f32 {
+        return self.x * other.x + self.y * other.y + self.z * other.z;
+    }
+};
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/wasi_preopens.zig#L1
+const std = @import("std");
+
+pub fn main(init: std.process.Init) void {
+    for (init.preopens.map.keys(), 0..) |preopen, i| {
+        std.log.info("{d}: {s}", .{ i, preopen });
+    }
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/bad_default_value.zig#L1
+const Threshold = struct {
+    minimum: f32 = 0.25,
+    maximum: f32 = 0.75,
+
+    const Category = enum { low, medium, high };
+
+    fn categorize(t: Threshold, value: f32) Category {
+        assert(t.maximum >= t.minimum);
+        if (value < t.minimum) return .low;
+        if (value > t.maximum) return .high;
+        return .medium;
+    }
+};
+
+pub fn main() !void {
+    var threshold: Threshold = .{
+        .maximum = 0.20,
+    };
+    const category = threshold.categorize(0.90);
+    std.log.info("category: {t}", .{category});
+}
+
+const std = @import("std");
+const assert = std.debug.assert;
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_slice_bounds.zig#L1
+const expectEqual = @import("std").testing.expectEqual;
+
+test "pointer slicing" {
+    var array = [_]u8{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    var start: usize = 2; // var to make it runtime-known
+    _ = &start; // suppress 'var is never mutated' error
+    const slice = array[start..4];
+    try expectEqual(2, slice.len);
+
+    try expectEqual(4, array[3]);
+    slice[1] += 1;
+    try expectEqual(5, array[3]);
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_sentinel_mismatch.zig#L1
+const std = @import("std");
+const expectEqual = std.testing.expectEqual;
+
+test "sentinel mismatch" {
+    var array = [_]u8{ 3, 2, 1, 0 };
+
+    // Creating a sentinel-terminated slice from the array with a length of 2
+    // will result in the value `1` occupying the sentinel element position.
+    // This does not match the indicated sentinel value of `0` and will lead
+    // to a runtime panic.
+    var runtime_length: usize = 2;
+    _ = &runtime_length;
+    const slice = array[0..runtime_length :0];
+
+    _ = slice;
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_structs.zig#L75
+// Structs can be returned from functions.
+fn LinkedList(comptime T: type) type {
+    return struct {
+        pub const Node = struct {
+            prev: ?*Node,
+            next: ?*Node,
+            data: T,
+        };
+
+        first: ?*Node,
+        last: ?*Node,
+        len: usize,
+    };
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/runtime_invalid_enum_cast.zig#L1
+const std = @import("std");
+
+const Foo = enum(u2) {
+    a,
+    b,
+    c,
+};
+
+fn foo(a: u2) void {
+    const b: Foo = @fromBackingInt(a);
+    std.debug.print("value: {s}\n", .{@tagName(b)});
+}
+
+pub fn main() void {
+    foo(3);
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_enum_literals.zig#L1
+const std = @import("std");
+const expect = std.testing.expect;
+const expectEqual = std.testing.expectEqual;
+
+const Color = enum {
+    auto,
+    off,
+    on,
+};
+
+test "enum literals" {
+    const color1: Color = .auto;
+    const color2 = Color.auto;
+    try expectEqual(color1, color2);
+}
+
+test "switch using enum literals" {
+    const color = Color.on;
+    const result = switch (color) {
+        .auto => false,
+        .on => true,
+        .off => false,
+    };
+    try expect(result);
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_tagged_union.zig#L4
+const ComplexTypeTag = enum {
+    ok,
+    not_ok,
+};
+const ComplexType = union(ComplexTypeTag) {
+    ok: u8,
+    not_ok: void,
+};
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_inline_while.zig#L1
+const expectEqual = @import("std").testing.expectEqual;
+
+test "inline while loop" {
+    comptime var i = 0;
+    var sum: usize = 0;
+    inline while (i < 3) : (i += 1) {
+        const T = switch (i) {
+            0 => f32,
+            1 => i8,
+            2 => bool,
+            else => unreachable,
+        };
+        sum += typeNameLength(T);
+    }
+    try expectEqual(9, sum);
+}
+
+fn typeNameLength(comptime T: type) usize {
+    return @typeName(T).len;
+}
+%%%% check | MIT | https://github.com/ziglang/zig/blob/18ce961fca33/doc/langref/test_fn_type_inference.zig#L1
+const expectEqual = @import("std").testing.expectEqual;
+
+fn addFortyTwo(x: anytype) @TypeOf(x) {
+    return x + 42;
+}
+
+test "fn type inference" {
+    try expectEqual(43, addFortyTwo(1));
+    try expectEqual(comptime_int, @TypeOf(addFortyTwo(1)));
+    const y: i64 = 2;
+    try expectEqual(44, addFortyTwo(y));
+    try expectEqual(i64, @TypeOf(addFortyTwo(y)));
+}

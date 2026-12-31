@@ -123,6 +123,14 @@ func (s *Service) Section(ctx context.Context, sectionID string) (library.Sectio
 	return s.library.Section(ctx, sectionID)
 }
 
+func (s *Service) LanguageMenu(ctx context.Context, bookID, sectionID string, block int) (library.LanguageMenu, error) {
+	return s.library.LanguageMenu(ctx, bookID, sectionID, block)
+}
+
+func (s *Service) ChooseLanguage(ctx context.Context, bookID, sectionID string, block int, forAll bool, language *string) error {
+	return s.library.ChooseLanguage(ctx, bookID, sectionID, block, forAll, language)
+}
+
 func (s *Service) Note(ctx context.Context, bookID, key string) (string, error) {
 	return s.library.Note(ctx, bookID, key)
 }

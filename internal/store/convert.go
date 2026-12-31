@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/matthewyoungjr/preface/internal/book"
@@ -14,12 +15,14 @@ type Source struct {
 	Format    string
 	Path      string
 	Converter int
+	// Title is the one in the library.
+	Title string
 }
 
 func (s *Store) Source(ctx context.Context, bookID string) (Source, error) {
 	var source Source
-	err := s.db.QueryRowContext(ctx, "SELECT source_format, source_path, converter FROM books WHERE id = ?", bookID).
-		Scan(&source.Format, &source.Path, &source.Converter)
+	err := s.db.QueryRowContext(ctx, "SELECT source_format, source_path, converter, title FROM books WHERE id = ?", bookID).
+		Scan(&source.Format, &source.Path, &source.Converter, &source.Title)
 	if err := checkFound(err, "find book file", ErrNoBook); err != nil {
 		return Source{}, err
 	}
@@ -50,7 +53,9 @@ type NewContent struct {
 	BookID    string
 	CoverPath string
 	Converter int
-	Content   book.Book
+	// LanguageRules is the version of the rules that found the code languages.
+	LanguageRules int
+	Content       book.Book
 	// Position is where the reader was, in the new text. It is nil for a book that was never read.
 	Position *book.Position
 	// Bookmarks are the ones of the book, with their places in the new text.
@@ -59,6 +64,8 @@ type NewContent struct {
 	Highlights []Highlight
 	// Lost are the ids of the highlights that are not in the new text. They stay as they are.
 	Lost []string
+	// Choices are the code languages that the reader chose, with their places in the new text.
+	Choices LanguageChoices
 }
 
 // ReplaceContent stores the new text, or changes nothing. It calls moveFiles just before it commits.
@@ -79,6 +86,9 @@ func (s *Store) ReplaceContent(ctx context.Context, n NewContent, moveFiles func
 			return err
 		}
 		if err := moveHighlights(ctx, tx, n); err != nil {
+			return err
+		}
+		if err := replaceChoices(ctx, tx, n.BookID, n.Choices); err != nil {
 			return err
 		}
 		return moveFiles()
@@ -120,8 +130,10 @@ func moveHighlights(ctx context.Context, tx *sql.Tx, n NewContent) error {
 // clearContent also removes the position, because it belongs to a section.
 func clearContent(ctx context.Context, tx *sql.Tx, n NewContent) error {
 	result, err := tx.ExecContext(ctx, `
-		UPDATE books SET language = ?, cover_path = ?, converter = ?, char_count = ?, printed_reason = ? WHERE id = ?`,
-		n.Content.Language, n.CoverPath, n.Converter, n.Content.CharCount(), n.Content.Printed, n.BookID)
+		UPDATE books SET language = ?, cover_path = ?, converter = ?, char_count = ?, printed_reason = ?,
+			subjects = ?, language_rules = ? WHERE id = ?`,
+		n.Content.Language, n.CoverPath, n.Converter, n.Content.CharCount(), n.Content.Printed,
+		strings.Join(n.Content.Subjects, "\n"), n.LanguageRules, n.BookID)
 	if err := checkChanged(result, err, "update book", ErrNoBook); err != nil {
 		return err
 	}

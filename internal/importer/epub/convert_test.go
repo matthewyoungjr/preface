@@ -109,7 +109,7 @@ func TestBlocks(t *testing.T) {
 			{Kind: book.Text, HTML: "<ul><li>a</li>\n<li>b\n<ul><li>c</li></ul></li></ul>", Text: "a\nb\nc"},
 		}},
 		{"code keeps its spaces", "<pre class='language-Go'><code>if x {\n\t  y()  \n\n}<br/>z &lt; 1\n</code></pre>", []book.Block{
-			{Kind: book.Code, Language: "go", HTML: "<pre><code>if x {\n\t  y()  \n\n}\nz &lt; 1\n</code></pre>", Text: "if x {\n\t  y()  \n\n}\nz < 1\n"},
+			{Kind: book.Code, GivenLanguage: "go", HTML: "<pre><code>if x {\n\t  y()  \n\n}\nz &lt; 1\n</code></pre>", Text: "if x {\n\t  y()  \n\n}\nz < 1\n"},
 		}},
 		{"code with non-breaking spaces", "<pre>DROP&#160;TABLE a;\n&#160; b</pre>", []book.Block{
 			{Kind: book.Code, HTML: "<pre><code>DROP TABLE a;\n  b</code></pre>", Text: "DROP TABLE a;\n  b"},
@@ -127,9 +127,9 @@ func TestBlocks(t *testing.T) {
 			{Kind: book.Code, HTML: "<pre><code>a:\n  b\n</code></pre>", Text: "a:\n  b\n"},
 		}},
 		{"code language in a data attribute", "<pre data-type='programlisting' data-code-language='java'>a</pre><pre data-type='programlisting'>b</pre><pre data-type='python'>c</pre>", []book.Block{
-			{Kind: book.Code, Language: "java", HTML: "<pre><code>a</code></pre>", Text: "a"},
+			{Kind: book.Code, GivenLanguage: "java", HTML: "<pre><code>a</code></pre>", Text: "a"},
 			{Kind: book.Code, HTML: "<pre><code>b</code></pre>", Text: "b"},
-			{Kind: book.Code, Language: "python", HTML: "<pre><code>c</code></pre>", Text: "c"},
+			{Kind: book.Code, GivenLanguage: "python", HTML: "<pre><code>c</code></pre>", Text: "c"},
 		}},
 		{"code in a list", "<ol start='3'><li>a<pre>x</pre>b</li><li>c</li></ol>", []book.Block{
 			{Kind: book.Text, HTML: `<ol start="3"><li><p>a</p></li></ol>`, Text: "a"},
@@ -166,10 +166,34 @@ func describe(blocks []book.Block) string {
 	return strings.Join(lines, "\n")
 }
 
+func TestGivenLanguage(t *testing.T) {
+	tests := []struct{ name, listing, want string }{
+		{"language class", `<pre><code class="language-go">x</code></pre>`, "go"},
+		{"short class", `<pre class="listing lang-Rust">x</pre>`, "rust"},
+		{"pandoc", `<div class="sourceCode"><pre class="sourceCode numberLines zig"><code>x</code></pre></div>`, "zig"},
+		{"sphinx", `<div class="highlight-python notranslate"><div class="highlight"><pre>x</pre></div></div>`, "python"},
+		{"github", `<div class="highlight highlight-source-shell"><pre>x</pre></div>`, "shell"},
+		{"syntax highlighter", `<pre class="brush: php; gutter: false">x</pre>`, "php"},
+		{"data attribute", `<pre class="snippet" data-language="javascript">x</pre>`, "javascript"},
+		{"other classes", `<div class="chapter"><pre class="code highlight listing">x</pre></div>`, ""},
+		{"none", `<pre>x</pre>`, ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			block := mustConvert(t, epubFiles(test.listing)).Sections[0].Blocks[0]
+			if block.GivenLanguage != test.want {
+				t.Errorf("got %q, want %q", block.GivenLanguage, test.want)
+			}
+		})
+	}
+}
+
 func TestMetadataAndProgress(t *testing.T) {
 	files := epubFiles("<p>a</p>", "<p>b</p>")
 	files["OEBPS/book.opf"] = strings.Replace(files["OEBPS/book.opf"], "</metadata>",
-		`<dc:creator id="t">A Translator</dc:creator><meta refines="#t" property="role">trl</meta><dc:creator>B. Writer</dc:creator></metadata>`, 1)
+		`<dc:creator id="t">A Translator</dc:creator><meta refines="#t" property="role">trl</meta><dc:creator>B. Writer</dc:creator>`+
+			`<dc:subject>Go (Computer
+			program language)</dc:subject><dc:subject> </dc:subject></metadata>`, 1)
 	var steps []string
 	result, err := Convert(t.Context(), writeEPUB(t, files), t.TempDir(), importer.DefaultLimits,
 		func(done, total int) { steps = append(steps, fmt.Sprintf("%d/%d", done, total)) })
@@ -178,6 +202,9 @@ func TestMetadataAndProgress(t *testing.T) {
 	}
 	if result.Title != "Test & Book" || result.Author != "A. Writer, B. Writer" || result.Language != "en" {
 		t.Errorf("got %q, %q, %q", result.Title, result.Author, result.Language)
+	}
+	if !slices.Equal(result.Subjects, []string{"Go (Computer program language)"}) {
+		t.Errorf("subjects = %q", result.Subjects)
 	}
 	if !slices.Equal(steps, []string{"1/2", "2/2"}) {
 		t.Errorf("progress = %v", steps)

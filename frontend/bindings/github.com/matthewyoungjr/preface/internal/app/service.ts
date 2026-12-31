@@ -50,6 +50,10 @@ export function ChangeHighlight(id: string, color: string, note: string): $Cance
     return $Call.ByID(2132729398, id, color, note);
 }
 
+export function ChooseLanguage(bookID: string, sectionID: string, block: number, forAll: boolean, language: string | null): $CancellablePromise<void> {
+    return $Call.ByID(2217661897, bookID, sectionID, block, forAll, language);
+}
+
 export function CloseBook(bookID: string): $CancellablePromise<void> {
     return $Call.ByID(857455551, bookID);
 }
@@ -80,6 +84,10 @@ export function KeepHighlight(bookID: string, selected: book$0.Passage, color: s
 
 export function KeepNote(id: string, color: string, note: string): $CancellablePromise<void> {
     return $Call.ByID(247593507, id, color, note);
+}
+
+export function LanguageMenu(bookID: string, sectionID: string, block: number): $CancellablePromise<library$0.LanguageMenu> {
+    return $Call.ByID(3733233203, bookID, sectionID, block);
 }
 
 export function ListBooks(): $CancellablePromise<store$0.BookSummary[] | null> {

@@ -73,6 +73,28 @@ export enum ImportStatus {
 };
 
 /**
+ * LanguageMenu is what the menu of a listing shows.
+ */
+export interface LanguageMenu {
+    /**
+     * Label is what the listing shows now. It is empty for plain text.
+     */
+    "label": string;
+
+    /**
+     * CanChooseAll is false for output, and for a listing that the reader made plain. Such a choice is about one listing.
+     */
+    "canChooseAll": boolean;
+
+    /**
+     * Own is the choice for this listing, and All the one for its label. Without a choice, the app finds the language.
+     */
+    "own": string | null;
+    "all": string | null;
+    "languages": string[] | null;
+}
+
+/**
  * Layout is how the reader shows a book: its text, or images of its printed pages.
  */
 export enum Layout {

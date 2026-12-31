@@ -2,13 +2,13 @@ import { Clipboard } from "@wailsio/runtime";
 import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
 import { Layout } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
 import type { Word } from "../../../bindings/github.com/matthewyoungjr/preface/internal/importer/pdf";
-import type { Highlight, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import type { Highlight, LanguageMenu, Match, OpenedBook, OpenedEntry, PageBlock, SearchResult } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
 import { Status, type Bookmark } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 import type { Span } from "../reader/span";
 import { inTurn } from "./turns";
 
 export { Layout };
-export type { Bookmark, Highlight, Match, OpenedBook, OpenedEntry, PageBlock, Word };
+export type { Bookmark, Highlight, LanguageMenu, Match, OpenedBook, OpenedEntry, PageBlock, Word };
 
 export function saveLayout(bookId: string, layout: string): Promise<void> {
   return Service.SetLayout(bookId, layout as Layout);
@@ -29,6 +29,15 @@ export function closeBook(id: string): void {
 
 export async function getBlocks(sectionId: string): Promise<PageBlock[]> {
   return (await Service.Section(sectionId)).blocks ?? [];
+}
+
+export function getLanguageMenu(bookId: string, sectionId: string, block: number): Promise<LanguageMenu> {
+  return Service.LanguageMenu(bookId, sectionId, block);
+}
+
+/** Corrects one listing, or all with the same label. An empty language is plain text, and null lets Go find it again. */
+export function chooseLanguage(bookId: string, sectionId: string, block: number, forAll: boolean, language: string | null): Promise<void> {
+  return Service.ChooseLanguage(bookId, sectionId, block, forAll, language);
 }
 
 /** The HTML of a footnote. Go has cleaned it. */

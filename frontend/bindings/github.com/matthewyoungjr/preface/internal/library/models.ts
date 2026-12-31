@@ -220,6 +220,22 @@ export interface PageBlock {
     "language": string;
 }
 
+/**
+ * Repair tells how far the app is with the PDFs that an older version of it converted.
+ */
+export interface Repair {
+    /**
+     * Current is the number of the book that is being converted. Total is 0 when there is nothing to do.
+     */
+    "current": number;
+    "total": number;
+
+    /**
+     * Problem tells why no book can be converted. It is empty when all is well.
+     */
+    "problem": string;
+}
+
 export interface SearchResult {
     "matches": Match[] | null;
 

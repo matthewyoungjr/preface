@@ -27,15 +27,22 @@ func (s *Store) Source(ctx context.Context, bookID string) (Source, error) {
 }
 
 // FindOutdated returns the ids of the books of one format with an older converter, the last opened first.
+// It leaves out the books that already failed with the new converter.
 func (s *Store) FindOutdated(ctx context.Context, format string, converter int) ([]string, error) {
 	ids, err := queryAll(ctx, s.db, scanText, `
 		SELECT id FROM books
-		WHERE source_format = ? AND converter < ?
-		ORDER BY opened_at DESC, added_at DESC`, format, converter)
+		WHERE source_format = ? AND converter < ? AND failed_converter < ?
+		ORDER BY opened_at DESC, added_at DESC`, format, converter, converter)
 	if err != nil {
 		return nil, fmt.Errorf("find old books: %w", err)
 	}
 	return ids, nil
+}
+
+// MarkFailed remembers that a converter can't read a book, so the app does not try again at each start.
+func (s *Store) MarkFailed(ctx context.Context, bookID string, converter int) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE books SET failed_converter = ? WHERE id = ?", converter, bookID)
+	return checkChanged(result, err, "remember failed book", ErrNoBook)
 }
 
 // NewContent replaces the text of a book. The title, the author and the choices of the reader stay.
@@ -48,6 +55,10 @@ type NewContent struct {
 	Position *book.Position
 	// Bookmarks are the ones of the book, with their places in the new text.
 	Bookmarks []Bookmark
+	// Highlights are the ones that are in the new text, with their new places and quotes.
+	Highlights []Highlight
+	// Lost are the ids of the highlights that are not in the new text. They stay as they are.
+	Lost []string
 }
 
 // ReplaceContent stores the new text, or changes nothing. It calls moveFiles just before it commits.
@@ -67,8 +78,8 @@ func (s *Store) ReplaceContent(ctx context.Context, n NewContent, moveFiles func
 		if err := moveBookmarks(ctx, tx, n.Bookmarks); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE highlights SET parts = '' WHERE book_id = ?", n.BookID); err != nil {
-			return fmt.Errorf("reset highlights: %w", err)
+		if err := moveHighlights(ctx, tx, n); err != nil {
+			return err
 		}
 		return moveFiles()
 	})
@@ -80,6 +91,27 @@ func moveBookmarks(ctx context.Context, tx *sql.Tx, bookmarks []Bookmark) error 
 			b.SectionID, b.Block, b.Offset, b.Quote, b.ID)
 		if err != nil {
 			return fmt.Errorf("move bookmark: %w", err)
+		}
+	}
+	return nil
+}
+
+// moveHighlights also empties the parts, because the Notebook must look them up again.
+func moveHighlights(ctx context.Context, tx *sql.Tx, n NewContent) error {
+	if _, err := tx.ExecContext(ctx, "UPDATE highlights SET parts = '', lost = 0 WHERE book_id = ?", n.BookID); err != nil {
+		return fmt.Errorf("reset highlights: %w", err)
+	}
+	for _, h := range n.Highlights {
+		_, err := tx.ExecContext(ctx, `
+			UPDATE highlights SET section_id = ?, start_block = ?, start_offset = ?, end_block = ?, end_offset = ?, quote = ? WHERE id = ?`,
+			h.SectionID, h.StartBlock, h.StartOffset, h.EndBlock, h.EndOffset, h.Quote, h.ID)
+		if err != nil {
+			return fmt.Errorf("move highlight: %w", err)
+		}
+	}
+	for _, id := range n.Lost {
+		if _, err := tx.ExecContext(ctx, "UPDATE highlights SET lost = 1 WHERE id = ?", id); err != nil {
+			return fmt.Errorf("mark lost highlight: %w", err)
 		}
 	}
 	return nil

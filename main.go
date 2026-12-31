@@ -28,6 +28,7 @@ const (
 // These events go to the frontend.
 const (
 	importProgress = "import-progress"
+	repairProgress = "repair-progress"
 	filesDropped   = "files-dropped"
 	// menuAction carries the name of the menu item.
 	menuAction = "menu-action"
@@ -53,6 +54,7 @@ func backgroundOf(theme string, isDark bool) application.RGBA {
 
 func init() {
 	application.RegisterEvent[library.ImportProgress](importProgress)
+	application.RegisterEvent[library.Repair](repairProgress)
 	application.RegisterEvent[[]string](filesDropped)
 	application.RegisterEvent[string](menuAction)
 }
@@ -80,7 +82,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return errors.Join(err, showProblem(err))
 	}
-	lib, err := library.New(books, dataDir, cacheDir)
+	lib, err := library.New(ctx, books, dataDir, cacheDir)
 	if err != nil {
 		return errors.Join(err, books.Close())
 	}
@@ -88,20 +90,15 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return errors.Join(err, books.Close())
 	}
-	stopUpgrade := upgradeBooks(ctx, lib)
-	defer stopUpgrade()
-	return newApp(books, lib, stopUpgrade, settings.Theme).Run()
+	return newApp(ctx, books, lib, settings.Theme).Run()
 }
 
-// upgradeBooks converts old books again in the background, until the returned function is called.
-func upgradeBooks(ctx context.Context, lib *library.Library) (stop func()) {
-	ctx, stop = context.WithCancel(ctx)
-	go func() {
-		if err := lib.UpgradeBooks(ctx); err != nil && ctx.Err() == nil {
-			slog.Error("convert old books again", "error", err)
-		}
-	}()
-	return stop
+// repairPDFs converts old PDFs again in the background, until ctx ends.
+func repairPDFs(ctx context.Context, lib *library.Library) {
+	report := func(now library.Repair) { application.Get().Event.Emit(repairProgress, now) }
+	if err := lib.RepairPDFs(ctx, freeSpace, report); err != nil && ctx.Err() == nil {
+		slog.Error("convert old books again", "error", err)
+	}
 }
 
 // showProblem tells why the library can't open. Without it, the app would only close.
@@ -115,7 +112,8 @@ func showProblem(problem error) error {
 	return reader.Run()
 }
 
-func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme string) *application.App {
+func newApp(ctx context.Context, books *store.Store, lib *library.Library, theme string) *application.App {
+	ctx, stopRepair := context.WithCancel(ctx)
 	var window *application.WebviewWindow
 	var showBookMenu func(app.BookMenu)
 	service := app.NewService(lib, app.Desktop{
@@ -134,7 +132,7 @@ func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme 
 		},
 		// Run can end the process instead of returning.
 		OnShutdown: func() {
-			stopUpgrade()
+			stopRepair()
 			closeLibrary(books, lib)
 		},
 	}
@@ -147,6 +145,7 @@ func newApp(books *store.Store, lib *library.Library, stopUpgrade func(), theme 
 	// Before the start, the app does not know if macOS is in dark mode.
 	reader.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		window.SetBackgroundColour(backgroundOf(theme, reader.Env.IsDarkMode()))
+		go repairPDFs(ctx, lib)
 	})
 	return reader
 }

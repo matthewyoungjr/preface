@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -43,6 +44,15 @@ func makeCacheDir() (string, error) {
 		return "", fmt.Errorf("create cache folder: %w", err)
 	}
 	return dir, nil
+}
+
+// freeSpace returns the free space on the disk of a folder, in bytes.
+func freeSpace(folder string) (int64, error) {
+	var disk syscall.Statfs_t
+	if err := syscall.Statfs(folder, &disk); err != nil {
+		return 0, fmt.Errorf("find the free disk space: %w", err)
+	}
+	return int64(disk.Bavail) * int64(disk.Bsize), nil
 }
 
 func openInFinder(folder string) error {

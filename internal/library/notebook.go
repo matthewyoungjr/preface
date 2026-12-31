@@ -77,6 +77,9 @@ func (l *Library) notebookEntries(ctx context.Context) ([]store.NotebookEntry, e
 
 // describeHighlights looks up new highlights in their books. Highlights are also new after a book is converted again.
 func (l *Library) describeHighlights(ctx context.Context) error {
+	// A repair must not change the text between the search and the save.
+	l.open.mutex.Lock()
+	defer l.open.mutex.Unlock()
 	books, err := l.store.FindUndescribed(ctx)
 	if err != nil {
 		return err

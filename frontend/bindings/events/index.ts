@@ -23,3 +23,8 @@ export const ImportProgress = "import-progress";
  */
 export const MenuAction = "menu-action";
 
+/**
+ * Name of the custom event "repair-progress".
+ */
+export const RepairProgress = "repair-progress";
+

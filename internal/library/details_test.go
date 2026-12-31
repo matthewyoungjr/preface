@@ -74,9 +74,7 @@ func TestDetailsSurviveANewConversion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := l.UpgradeBooks(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	repairAll(t, l)
 	info, err := l.BookInfo(t.Context(), id)
 	if err != nil || info.Details != want || !info.HasOwnCover || info.CharCount == 0 {
 		t.Errorf("info = %+v, error = %v", info, err)

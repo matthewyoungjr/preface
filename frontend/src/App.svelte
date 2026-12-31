@@ -7,6 +7,7 @@
   import FirstRun from "./lib/library/FirstRun.svelte";
   import { imports } from "./lib/library/imports.svelte";
   import { library } from "./lib/library/library.svelte";
+  import RepairStatus from "./lib/library/RepairStatus.svelte";
   import Shelf from "./lib/library/Shelf.svelte";
   import Notebook from "./lib/notebook/Notebook.svelte";
   import Reader from "./lib/reader/Reader.svelte";
@@ -130,6 +131,7 @@
   {:else}
     {@render libraryPage()}
   {/if}
+  <RepairStatus active={!showsSettings} />
 {/snippet}
 
 {#snippet libraryPage()}

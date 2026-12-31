@@ -100,6 +100,15 @@ export interface Details {
 }
 
 /**
+ * LostHighlight is a highlight that a new conversion did not find.
+ */
+export interface LostHighlight {
+    "id": string;
+    "title": string;
+    "quote": string;
+}
+
+/**
  * NotebookEntry is a highlight with the book that it comes from. The book can be removed.
  */
 export interface NotebookEntry {

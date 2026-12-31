@@ -15,6 +15,7 @@ declare module "@wailsio/runtime" {
             "files-dropped": string[] | null;
             "import-progress": library$0.ImportProgress;
             "menu-action": string;
+            "repair-progress": library$0.Repair;
         }
     }
 }

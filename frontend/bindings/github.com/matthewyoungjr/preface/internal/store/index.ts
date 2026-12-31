@@ -11,6 +11,7 @@ export type {
     Bookmark,
     Collection,
     Details,
+    LostHighlight,
     NotebookEntry,
     Settings
 } from "./models.js";

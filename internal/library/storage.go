@@ -14,8 +14,12 @@ func (l *Library) Folder() string {
 
 // SpaceUsed returns the size of everything in the folder, in bytes.
 func (l *Library) SpaceUsed() (int64, error) {
+	return folderSize(l.dataDir)
+}
+
+func folderSize(folder string) (int64, error) {
 	var total int64
-	err := filepath.WalkDir(l.dataDir, func(_ string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(folder, func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return skipMissing(err)
 		}
@@ -30,7 +34,7 @@ func (l *Library) SpaceUsed() (int64, error) {
 		return nil
 	})
 	if err != nil {
-		return 0, fmt.Errorf("measure the library: %w", err)
+		return 0, fmt.Errorf("measure folder: %w", err)
 	}
 	return total, nil
 }

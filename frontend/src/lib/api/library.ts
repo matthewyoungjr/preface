@@ -1,11 +1,11 @@
 import { Dialogs, Events } from "@wailsio/runtime";
 import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
-import { ImportStatus, type ImportProgress, type ImportResult } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
-import { Status, type BookInfo, type BookSummary, type Collection, type Details } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
+import { ImportStatus, type ImportProgress, type ImportResult, type Repair } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import { Status, type BookInfo, type BookSummary, type Collection, type Details, type LostHighlight } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 import { inTurn } from "./turns";
 
 export { ImportStatus, Status };
-export type { BookInfo, BookSummary, Collection, Details, ImportProgress, ImportResult };
+export type { BookInfo, BookSummary, Collection, Details, ImportProgress, ImportResult, LostHighlight, Repair };
 
 export async function listBooks(): Promise<BookSummary[]> {
   return (await Service.ListBooks()) ?? [];
@@ -103,6 +103,25 @@ export function coverAddress({ id, cover }: BookSummary): string {
 
 export function onImportProgress(handle: (progress: ImportProgress) => void): () => void {
   return Events.On("import-progress", (event) => handle(event.data));
+}
+
+/** How far Go is with the PDFs that an older version of the app converted. */
+export function getRepair(): Promise<Repair> {
+  return Service.Repair();
+}
+
+export function onRepairProgress(handle: (repair: Repair) => void): () => void {
+  return Events.On("repair-progress", (event) => handle(event.data));
+}
+
+/** The highlights that the repair did not find, until forgetLost. */
+export async function getLostHighlights(): Promise<LostHighlight[]> {
+  return (await Service.LostHighlights()) ?? [];
+}
+
+/** Empties only the list. The highlights stay. */
+export function forgetLost(): Promise<void> {
+  return Service.ForgetLost();
 }
 
 export function onFilesDropped(handle: (paths: string[]) => void): () => void {

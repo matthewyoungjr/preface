@@ -17,6 +17,7 @@ export type {
     OpenedEntry,
     OpenedSection,
     PageBlock,
+    Repair,
     SearchResult,
     SectionContent
 } from "./models.js";

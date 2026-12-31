@@ -110,7 +110,7 @@ func withScripts(r row) string {
 
 func (c *pageConverter) code(rows []row) int {
 	used := 0
-	for used < len(rows) && rows[used].isFixed() && c.isListing(rows[used]) {
+	for used < len(rows) && rows[used].isFixed() && c.isListing(rows[used]) && !startsAgain(rows, used) {
 		used++
 	}
 	if used == 0 || used == 1 && c.isTerm(rows) {
@@ -122,6 +122,11 @@ func (c *pageConverter) code(rows []row) int {
 	}
 	c.addListing(rows[:used], false)
 	return used
+}
+
+// startsAgain is true for the first row of a second listing, right below the first one.
+func startsAgain(rows []row, i int) bool {
+	return i > 0 && rows[i].number > 0 && rows[i].number <= rows[i-1].number
 }
 
 // isListing keeps the last line of a paragraph out when it is only inline code.

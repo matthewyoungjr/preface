@@ -17,6 +17,8 @@ type survey struct {
 	// body is the font of the running text.
 	body                  *font
 	bodySize, lineSpacing float64
+	// textBottom is the usual height of the last line of a page.
+	textBottom float64
 	// usual holds the margins of left and right pages, for pages without prose.
 	usual map[pageSide]margins
 	// furniture holds the row numbers of headers, footers and page numbers, for each page.
@@ -119,6 +121,26 @@ func (s *survey) measure() {
 	s.bodySize, s.lineSpacing = mostCommon(sizes), mostCommon(spacings)
 	s.body = mostUsed(fonts)
 	s.usual = s.usualMargins()
+	s.textBottom = s.usualBottom()
+}
+
+func (s *survey) usualBottom() float64 {
+	var bottoms []float64
+	for i, p := range s.pages {
+		bottom := 0.0
+		for j, l := range p.lines {
+			if !s.furniture[i][j] {
+				bottom = max(bottom, l.baseline)
+			}
+		}
+		if bottom > 0 {
+			bottoms = append(bottoms, bottom)
+		}
+	}
+	if len(bottoms) == 0 {
+		return 0
+	}
+	return median(bottoms)
 }
 
 func mostUsed(fonts map[*font]int) *font {

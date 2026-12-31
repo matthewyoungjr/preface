@@ -48,7 +48,7 @@ func lastInText(drafts []draft) int {
 // joinPrevious continues a paragraph or a listing from the page before. It returns the drafts that still wait.
 func (a *assembler) joinPrevious(drafts []draft, page int) []draft {
 	last := lastInText(a.waiting)
-	if last < 0 || len(drafts) == 0 || !continues(a.waiting[last], drafts[0], page) {
+	if last < 0 || len(drafts) == 0 || !a.continues(a.waiting[last], drafts[0], page) {
 		return drafts
 	}
 	joined := a.waiting[last]
@@ -63,11 +63,42 @@ func (a *assembler) joinPrevious(drafts []draft, page int) []draft {
 	return append([]draft{joined}, drafts[1:]...)
 }
 
-func continues(previous, first draft, page int) bool {
+func (a *assembler) continues(previous, first draft, page int) bool {
 	if previous.lastPage() != page-1 || first.item != nil || !haveSameStyle(previous, first) {
 		return false
 	}
-	return first.kind == book.Code || first.kind == book.Text && first.tag == "p" && continuesOverPage(previous, first)
+	if first.kind == book.Code {
+		return numbersContinue(previous, first) && !a.hasRoomBelow(previous)
+	}
+	return first.kind == book.Text && first.tag == "p" && continuesOverPage(previous, first)
+}
+
+// numbersContinue is false when the line numbers start again, or when only one of the listings has them.
+func numbersContinue(previous, first draft) bool {
+	last, next := 0, 0
+	for _, r := range previous.rows {
+		if r.number > 0 {
+			last = r.number
+		}
+	}
+	for _, r := range first.rows {
+		if next == 0 {
+			next = r.number
+		}
+	}
+	return last == 0 && next == 0 || last > 0 && next > last
+}
+
+// hasRoomBelow is true for a listing that ends well above the end of its page, so it does not go on over the next one.
+func (a *assembler) hasRoomBelow(listing draft) bool {
+	const fewest = 4
+	end := a.book.textBottom
+	for _, d := range a.waiting {
+		if d.kind == book.Note && d.page == listing.lastPage() {
+			end = min(end, d.region.y0)
+		}
+	}
+	return end-listing.lastRow().baseline > fewest*a.book.codeSpacing(listing.rows)
 }
 
 func haveSameStyle(a, b draft) bool {

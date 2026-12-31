@@ -518,7 +518,10 @@
   <Footnote {...footnote} onlink={followLink} onclose={closeWithKeyboard} />
 {/if}
 {#if languageMenu}
-  <LanguageMenu bookId={book.id} {...languageMenu} opener={opener!} onchange={showNewLanguages} onclose={closeWithKeyboard} />
+  <!-- Each listing gets a new menu, so the choice always starts with "This listing". -->
+  {#key languageMenu}
+    <LanguageMenu bookId={book.id} {...languageMenu} opener={opener!} onchange={showNewLanguages} onclose={closeWithKeyboard} />
+  {/key}
 {/if}
 {#if picked}
   <HighlightPopup

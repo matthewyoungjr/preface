@@ -275,7 +275,8 @@ var languages = []language{
 			`\bpub const \w+ = `,
 		),
 		weak: signs(
-			`^\s*(const|var) \w+ = [^\n]*;$`,
+			// TypeScript and others declare names in the same way, so this is one sign.
+			`^\s*(const|var) \w+( = [^\n]*;$|: )`,
 			`\btry \w`,
 			`^\s*_ = `,
 			`\.\{`,
@@ -285,7 +286,6 @@ var languages = []language{
 			`\bfn \w+\(`,
 			`\bexpect\(|\bexpectEqual\(`,
 			`\berror\.\w`,
-			`^\s*(const|var) \w+: `,
 			`^\s*defer `,
 			`^\s*(pub|export) `,
 		),
@@ -385,7 +385,8 @@ var languages = []language{
 		),
 		weak: signs(
 			`\bstring\??(\[\])? \w+( =|,|\)|;)`,
-			`\bvar \w+ = `,
+			// Many languages have these, so they are one sign together.
+			`\bvar \w+ = |^\s*\{$`,
 			`\btypeof\([A-Z]`,
 			`\.[A-Z]\w*(<.*>)?\(`,
 			`^\s*\.[A-Z]\w*\(`,
@@ -394,9 +395,8 @@ var languages = []language{
 			`^\s*[A-Z]\w* = [^;\n]*,$`,
 			`\bpublic (static |override |virtual |abstract )*[\w<>?]+ \w+`,
 			`^\s*[A-Z]\w*(<.*>)? \w+ = `,
-			`^\s*\{$`,
 		),
-		against: signs(`^\s*import `, `\bfunction\b`, `\$\w+->`, `^\s*var \w+ = \w+\.[A-Z]\w*\(.*\)$`, `\b(let|const|val|fun) \w+ = `, `\bfinal \w`, `:= `, `\w::\w`, `^\s*#include`, `===`, `\w->\w`),
+		against: signs(`^\s*import `, `\bfunction\b`, `\$\w+->`, `^\s*var \w+ = \w+\.[A-Z]\w*\(.*\)$`, `\bvar \w+: `, `\b(let|const|val|fun) \w+ = `, `\bfinal \w`, `:= `, `\w::\w`, `^\s*#include`, `===`, `\w->\w`),
 	},
 	{
 		name: "ruby",

@@ -174,6 +174,7 @@ func TestGivenLanguage(t *testing.T) {
 		{"sphinx", `<div class="highlight-python notranslate"><div class="highlight"><pre>x</pre></div></div>`, "python"},
 		{"github", `<div class="highlight highlight-source-shell"><pre>x</pre></div>`, "shell"},
 		{"syntax highlighter", `<pre class="brush: php; gutter: false">x</pre>`, "php"},
+		{"data attribute", `<pre class="snippet" data-language="javascript">x</pre>`, "javascript"},
 		{"other classes", `<div class="chapter"><pre class="code highlight listing">x</pre></div>`, ""},
 		{"none", `<pre>x</pre>`, ""},
 	}

@@ -110,8 +110,10 @@ func givenLanguage(node *html.Node) string {
 	if found := languageClass.FindStringSubmatch(classes); found != nil {
 		return found[1]
 	}
-	if language, ok := attribute(node, "data-code-language"); ok {
-		return language
+	for _, key := range []string{"data-code-language", "data-language", "data-lang"} {
+		if language, ok := attribute(node, key); ok {
+			return language
+		}
 	}
 	// "programlisting" says that this is code, not which language it is in.
 	language, _ := attribute(node, "data-type")

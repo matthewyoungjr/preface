@@ -1,15 +1,16 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { chooseImage, getBookInfo, keepDetails, type BookInfo, type BookSummary, type Details } from "../api/library";
+  import { chooseImage, type BookSummary } from "../api/library";
   import Button from "../ui/Button.svelte";
   import Icon from "../ui/Icon.svelte";
-  import { notSaved } from "../ui/messages";
   import BookProgress from "./BookProgress.svelte";
   import CollectionChoice from "./CollectionChoice.svelte";
   import CoverChoice from "./CoverChoice.svelte";
   import DetailField from "./DetailField.svelte";
+  import { EditedDetails } from "./edited-details.svelte";
   import LanguageChoice from "./LanguageChoice.svelte";
   import { library } from "./library.svelte";
+  import LineField from "./LineField.svelte";
   import Rating from "./Rating.svelte";
   import RemoveBook from "./RemoveBook.svelte";
 
@@ -25,61 +26,27 @@
 
   // A removed book stays on screen until the dialog has closed.
   let book = $state.raw<BookSummary>();
-  let info = $state.raw<BookInfo>();
-  let problem = $state("");
   let removing = $state(false);
 
-  // One save at a time, so the last change also arrives last.
-  let saving = Promise.resolve();
+  const edited = new EditedDetails(untrack(() => id));
+  const info = $derived(edited.info);
 
   $effect.pre(() => {
     book = library.books.find((b) => b.id === id) ?? untrack(() => book);
   });
-  $effect(() => void load());
-
-  async function load() {
-    try {
-      info = await getBookInfo(id);
-    } catch (error) {
-      console.error("load book details", error);
-      problem = "The details of this book couldn’t be loaded. Go back and try again.";
-    }
-  }
-
-  async function tryTo(change: Promise<void>, message = notSaved) {
-    problem = "";
-    try {
-      await change;
-    } catch (error) {
-      console.error("change book details", error);
-      problem = message;
-      await load();
-    }
-  }
-
-  function change(changed: Partial<Details>) {
-    const details = { ...info!.details, ...changed };
-    // The id can change before an earlier save ends.
-    const bookId = id;
-    info = { ...info!, details };
-    saving = saving.then(() => tryTo(library.saveDetails(bookId, details)));
-  }
-
-  function keep(unfinished: Partial<Details>) {
-    keepDetails(id, { ...info!.details, ...unfinished });
-  }
+  $effect(() => void edited.load());
 
   async function changeCover() {
     const path = await chooseImage();
     if (path) {
-      await tryTo(library.setCover(id, path), "This image can’t be a cover. Choose a PNG or JPEG file of up to 20 MB.");
-      await load();
+      await edited.tryTo(library.setCover(id, path), "This image can’t be a cover. Choose a PNG or JPEG file of up to 20 MB.");
+      await edited.load();
     }
   }
 
   async function useOriginalCover() {
-    await tryTo(library.setCover(id));
-    await load();
+    await edited.tryTo(library.setCover(id));
+    await edited.load();
   }
 
   function closeRemove() {
@@ -107,37 +74,38 @@
     <div class="details">
       <h1>{book.title}</h1>
       <p class="author">{book.author}</p>
-      <BookProgress {book} charCount={info?.charCount ?? 0} onmark={(status) => tryTo(library.setStatus(id, status))} />
+      <BookProgress {book} charCount={info?.charCount ?? 0} onmark={(status) => edited.tryTo(library.setStatus(id, status))} />
       {#if info}
         <div class="fields">
           <DetailField
             label="Title"
             value={info.details.title}
             required
-            onsave={(title) => change({ title })}
-            onwrite={(title) => keep({ title })}
+            onsave={(title) => edited.change({ title })}
+            onwrite={(title) => edited.keep({ title })}
           />
           <DetailField
             label="Author"
             value={info.details.author}
-            onsave={(author) => change({ author })}
-            onwrite={(author) => keep({ author })}
+            onsave={(author) => edited.change({ author })}
+            onwrite={(author) => edited.keep({ author })}
           />
           <DetailField
             label="Series"
             value={info.details.series}
-            onsave={(series) => change({ series })}
-            onwrite={(series) => keep({ series })}
+            onsave={(series) => edited.change({ series })}
+            onwrite={(series) => edited.keep({ series })}
           />
-          <LanguageChoice value={info.details.language} ofBook={info.language} onchange={(language) => change({ language })} />
+          <LanguageChoice value={info.details.language} ofBook={info.language} onchange={(language) => edited.change({ language })} />
         </div>
       {/if}
       <CollectionChoice {book} look="buttons" />
       {#if info}
-        <Rating value={info.details.rating} onchange={(rating) => change({ rating })} />
+        <Rating value={info.details.rating} onchange={(rating) => edited.change({ rating })} />
+        <LineField {edited} />
       {/if}
-      {#if problem}
-        <p class="problem" role="alert">{problem}</p>
+      {#if edited.problem}
+        <p class="problem" role="alert">{edited.problem}</p>
       {/if}
       <div class="actions">
         <Button look="primary" onclick={() => onopen(id)}>{book.started ? "Continue reading" : "Start reading"}</Button>

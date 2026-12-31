@@ -100,24 +100,16 @@ func (b Book) FindPassage(p Passage) (Passage, bool) {
 
 // findPassage compares only letters and signs. A new conversion can change spaces, hyphens and blocks.
 func (s Section) findPassage(p Passage) (Passage, bool) {
-	quote, _ := squeeze([]Block{{Text: p.Quote}})
+	quote := squeezeText(p.Quote)
 	if quote == "" {
 		return Passage{}, false
 	}
 	text, places := squeeze(s.Blocks)
 	best, found := -1, false
-	start := 0
-	for {
-		next := strings.Index(text[start:], quote)
-		if next < 0 {
-			break
-		}
-		start += next
-		at := utf8.RuneCountInString(text[:start])
+	for _, at := range indexAll(text, quote) {
 		if !found || distance(places[at].block, p.StartBlock) < distance(places[best].block, p.StartBlock) {
 			best, found = at, true
 		}
-		start += len(quote)
 	}
 	if !found {
 		return Passage{}, false

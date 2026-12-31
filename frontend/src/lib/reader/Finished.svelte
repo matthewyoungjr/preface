@@ -67,7 +67,7 @@
         {/if}
         <div class="actions">
           {#if next}
-            <Button look="primary" onclick={() => onopen(next.id)}>Back to {next.title}</Button>
+            <Button look="primary" title="Back to {next.title}" onclick={() => onopen(next.id)}>Back to {next.title}</Button>
           {:else}
             <Button look="primary" onclick={onlibrary}>Back to library</Button>
           {/if}
@@ -107,6 +107,7 @@
   .details {
     display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     min-width: 0;
     max-width: 548px;
@@ -131,10 +132,19 @@
 
   .actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 12px 20px;
-    overflow-wrap: anywhere;
+    gap: 20px;
+    white-space: nowrap;
+  }
+
+  /* A long title ends with "…". Screen readers still get all of it. */
+  .actions > :global(.primary) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .actions > :global(:not(.primary)) {
+    flex: none;
   }
 
   @media (max-width: 900px) {

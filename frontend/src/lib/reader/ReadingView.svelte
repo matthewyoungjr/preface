@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
-  import { finishBook, getBlocks, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
+  import { finishBook, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
   import type { Highlight, Match, OpenedBook, PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
@@ -21,6 +21,7 @@
   import { Marks } from "./marks.svelte";
   import Notes from "./Notes.svelte";
   import Notice from "./Notice.svelte";
+  import { Pinned } from "./pinned.svelte";
   import PinnedListing from "./PinnedListing.svelte";
   import { Popups } from "./popups.svelte";
   import PrintedPages from "./PrintedPages.svelte";
@@ -52,6 +53,7 @@
   const marks = new Marks(untrack(() => book));
   const search = new Search(untrack(() => book.id));
   const popups = new Popups(untrack(() => book.id), reading, marks, tryToSave);
+  const pinned = new Pinned(untrack(() => book), reading);
   const entries = $derived(book.contents ?? []);
 
   // Only one panel is open at a time.
@@ -59,7 +61,6 @@
   let layout = $state(untrack(() => book.layout));
   let notice = $state(untrack(() => book.notice));
   let enlarged = $state.raw<PageBlock>();
-  let pinned = $state.raw<{ sectionId: string; block: PageBlock }>();
   /** The width of the page and the pinned listing together. */
   let width = $state(0);
   let pageTexts = $state(0);
@@ -76,7 +77,6 @@
   const highlights = $derived(isCovered ? [] : marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
   const found = $derived(isCovered ? [] : search.matches.filter((match) => match.sectionId === reading.sectionId));
   const wantedHere = $derived(reading.pages && popups.wanted?.sectionId === reading.sectionId ? popups.wanted : undefined);
-  const pinnedHere = $derived(pinned?.sectionId === reading.sectionId ? pinned.block.number : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
   // The menu in Go has the same names.
@@ -196,14 +196,9 @@
     goTo(match.sectionId, match.startBlock, match.startOffset);
   }
 
-  /** The pinned listing can be in another chapter, and it shows the new colours too. */
   async function showNewLanguages() {
     await reading.reload();
-    if (pinned) {
-      const { sectionId, block } = pinned;
-      const blocks = await getBlocks(sectionId);
-      pinned = { sectionId, block: blocks.find(({ number }) => number === block.number) ?? block };
-    }
+    await pinned.reload();
   }
 
   /** Goes to a highlight from the Notes list, and opens it there. */
@@ -235,20 +230,11 @@
     void reading.goTo(sectionIndex(book, sectionId), { block, offset });
   }
 
-  function togglePin(block: PageBlock) {
-    pinned = block.number === pinnedHere ? undefined : { sectionId: reading.sectionId, block };
-  }
-
-  function showPinned() {
-    const { sectionId, block } = pinned!;
-    void reading.visit(sectionIndex(book, sectionId), { block: block.number, offset: 0 });
-  }
-
   function changeLayout(next: string) {
     reading.clearPages();
     layout = next as Layout;
     if (layout === Layout.PrintedLayout) {
-      pinned = undefined;
+      pinned.unpin();
     }
     notice = "";
     saveLayout(book.id, layout).catch((error) => console.error("save layout", error));
@@ -400,12 +386,12 @@
                 {reading}
                 {ruler}
                 language={book.language}
-                wantedPages={pinned ? 1 : settings.pages}
-                pinned={pinnedHere}
+                wantedPages={pinned.listing ? 1 : settings.pages}
+                pinned={pinned.blockHere}
                 onlink={followLink}
                 onnote={(key, mark) => popups.openNote(key, mark)}
                 onlanguage={(block, label) => popups.toggleLanguageMenu(block, label)}
-                onpin={togglePin}
+                onpin={(block) => pinned.toggle(block)}
                 onenlarge={(block) => (enlarged = block)}
               />
             {/if}
@@ -418,15 +404,15 @@
           <Icon name="forward" />
         </button>
       </main>
-      {#if pinned}
-        {#key `${pinned.sectionId}.${pinned.block.number}`}
+      {#if pinned.listing}
+        {#key `${pinned.listing.sectionId}.${pinned.listing.block.number}`}
           <Links onlink={followLink} onnote={(key, mark) => popups.openNote(key, mark)}>
             <PinnedListing
-              block={pinned.block}
+              block={pinned.listing.block}
               canCopy={book.canCopy}
               below={width < panelBelow}
-              onshow={showPinned}
-              onunpin={() => (pinned = undefined)}
+              onshow={() => pinned.showInBook()}
+              onunpin={() => pinned.unpin()}
             />
           </Links>
         {/key}

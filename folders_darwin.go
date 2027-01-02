@@ -9,24 +9,13 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// findDataDir returns the data folder in Application Support. On the first start, it copies the library of the old app there.
+// findDataDir returns the data folder in Application Support.
 func findDataDir() (string, error) {
 	support, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("find Application Support: %w", err)
 	}
 	dir := filepath.Join(support, appName)
-	old := filepath.Join(support, oldName)
-	mustCopy, err := needsCopy(old, dir)
-	if err != nil {
-		return "", err
-	}
-	if mustCopy {
-		if !waitForOldApp() {
-			return "", errStopped
-		}
-		return dir, copyLibrary(old, dir)
-	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", fmt.Errorf("create data folder: %w", err)
 	}

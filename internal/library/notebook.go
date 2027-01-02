@@ -34,8 +34,8 @@ func (l *Library) Notebook(ctx context.Context, query string) (Notebook, error) 
 		return Notebook{}, err
 	}
 	notebook := Notebook{Books: []NotebookBook{}, Entries: []store.NotebookEntry{}}
-	for _, entries := range byBook(entries) {
-		first := entries[0]
+	for _, group := range byBook(entries) {
+		first := group[0]
 		notebook.Books = append(notebook.Books, NotebookBook{
 			ID: first.BookID, Title: first.Title, Removed: first.Removed, FileName: exportName(first.Title) + ".md",
 		})

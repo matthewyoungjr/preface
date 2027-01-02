@@ -124,7 +124,6 @@ func lastPage(b book.Book, section int) int {
 }
 
 type SectionContent struct {
-	ID     string      `json:"id"`
 	Blocks []PageBlock `json:"blocks"`
 }
 
@@ -160,7 +159,7 @@ func (l *Library) Section(ctx context.Context, sectionID string) (SectionContent
 	if err != nil {
 		return SectionContent{}, err
 	}
-	content := SectionContent{ID: section.ID, Blocks: []PageBlock{}}
+	content := SectionContent{Blocks: []PageBlock{}}
 	start := 0
 	for i, block := range section.Blocks {
 		if block.Kind == book.Note {

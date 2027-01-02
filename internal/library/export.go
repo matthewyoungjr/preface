@@ -40,8 +40,8 @@ func (l *Library) ExportAll(ctx context.Context, folder string) (int, error) {
 		return 0, err
 	}
 	books := byBook(entries)
-	for i, entries := range books {
-		if err := writeNewFile(folder, exportName(entries[0].Title), markdownOf(entries)); err != nil {
+	for i, group := range books {
+		if err := writeNewFile(folder, exportName(group[0].Title), markdownOf(group)); err != nil {
 			return i, fmt.Errorf("export all books: %w", err)
 		}
 	}

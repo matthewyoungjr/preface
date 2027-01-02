@@ -16,7 +16,7 @@
 <div class="row" role="radiogroup" aria-label={name}>
   <span class="name">{name}</span>
   {#each Object.entries(options) as [option, label] (option)}
-    <label>
+    <label class="choice">
       <input class="visually-hidden" type="radio" name={group} checked={option === value} onchange={() => onchange(option)} />
       {label}
     </label>
@@ -35,24 +35,7 @@
   }
 
   label {
-    position: relative;
     padding: 9px 12px;
-    border-radius: 8px;
-    color: var(--secondary-text);
     line-height: 18px;
-  }
-
-  label:hover {
-    color: var(--ink);
-  }
-
-  label:has(:checked) {
-    background: var(--line);
-    color: var(--ink);
-  }
-
-  label:has(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
 </style>

@@ -72,16 +72,6 @@ func copyDatabase(db *sql.DB, path string) error {
 	return nil
 }
 
-// CheckCopy compares the database at path with the original. It can change files next to both of them.
-func CheckCopy(original, path string) (err error) {
-	db, err := sql.Open("sqlite", dataSource(original))
-	if err != nil {
-		return fmt.Errorf("open original: %w", err)
-	}
-	defer func() { err = errors.Join(err, db.Close()) }()
-	return checkCopy(db, path)
-}
-
 // checkCopy reads the whole copy, and compares the number of rows in each table.
 func checkCopy(db *sql.DB, path string) (err error) {
 	address := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}

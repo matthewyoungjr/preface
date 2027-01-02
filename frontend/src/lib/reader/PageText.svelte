@@ -54,8 +54,4 @@
     transform-origin: 0 0;
     cursor: text;
   }
-
-  span::selection {
-    background: var(--selection);
-  }
 </style>

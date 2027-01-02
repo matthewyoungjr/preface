@@ -1,8 +1,11 @@
 <script lang="ts">
   import Choice from "../ui/Choice.svelte";
+  import PagesChoice from "../ui/PagesChoice.svelte";
   import { changeSettings, settings } from "../ui/settings.svelte";
+  import SpacingChoice from "../ui/SpacingChoice.svelte";
   import TextSize from "../ui/TextSize.svelte";
   import ThemeChoice from "../ui/ThemeChoice.svelte";
+  import TypefaceChoice from "../ui/TypefaceChoice.svelte";
 
   interface Props {
     /** The layouts of this book, "book" or "printed". */
@@ -25,25 +28,10 @@
   {/if}
   {#if layout === "book"}
     <TextSize />
-    <Choice
-      name="Typeface"
-      options={{ serif: "Serif", sans: "Sans" }}
-      value={settings.typeface}
-      onchange={(typeface) => changeSettings({ typeface })}
-    />
-    <Choice
-      name="Spacing"
-      options={{ tight: "Tight", normal: "Normal", open: "Open" }}
-      value={settings.spacing}
-      onchange={(spacing) => changeSettings({ spacing })}
-    />
+    <TypefaceChoice />
+    <SpacingChoice />
   {/if}
-  <Choice
-    name="Pages"
-    options={{ 1: "One", 2: "Two" }}
-    value={String(settings.pages)}
-    onchange={(pages) => changeSettings({ pages: Number(pages) })}
-  />
+  <PagesChoice />
   {#if layout === "book"}
     <Choice
       name="Reading ruler"

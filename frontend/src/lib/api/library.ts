@@ -1,11 +1,11 @@
 import { Dialogs, Events } from "@wailsio/runtime";
 import * as Service from "../../../bindings/github.com/matthewyoungjr/preface/internal/app/service";
-import { ImportStatus, type ImportProgress, type ImportResult, type Repair } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
+import { ImportStatus, type ImportProgress, type Repair } from "../../../bindings/github.com/matthewyoungjr/preface/internal/library";
 import { Status, type BookInfo, type BookSummary, type Collection, type Details, type LostHighlight } from "../../../bindings/github.com/matthewyoungjr/preface/internal/store";
 import { inTurn } from "./turns";
 
 export { ImportStatus, Status };
-export type { BookInfo, BookSummary, Collection, Details, ImportProgress, ImportResult, LostHighlight, Repair };
+export type { BookInfo, BookSummary, Collection, Details, ImportProgress, LostHighlight, Repair };
 
 export async function listBooks(): Promise<BookSummary[]> {
   return (await Service.ListBooks()) ?? [];

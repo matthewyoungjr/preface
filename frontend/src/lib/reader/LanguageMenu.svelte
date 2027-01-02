@@ -75,11 +75,11 @@
     <div class="menu" onkeydown={handleKey}>
       {#if menu.canChooseAll}
         <div class="scope" role="radiogroup" aria-label="What changes">
-          <label>
+          <label class="choice">
             <input class="visually-hidden" type="radio" name="scope" value={false} bind:group={forAll} />
             This listing
           </label>
-          <label>
+          <label class="choice">
             <input class="visually-hidden" type="radio" name="scope" value={true} bind:group={forAll} />
             All {menu.label || "plain"} listings
           </label>
@@ -112,27 +112,10 @@
   }
 
   label {
-    position: relative;
     flex: 1 1 auto;
     padding: 6px 8px;
-    border-radius: 8px;
-    color: var(--secondary-text);
     text-align: center;
     white-space: nowrap;
-  }
-
-  label:hover {
-    color: var(--ink);
-  }
-
-  label:has(:checked) {
-    background: var(--line);
-    color: var(--ink);
-  }
-
-  label:has(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
 
   .languages {

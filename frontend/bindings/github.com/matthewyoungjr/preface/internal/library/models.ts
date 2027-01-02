@@ -50,7 +50,6 @@ export interface ImportProgress {
  * ImportResult tells what happened to one file. BookID is set when the book is in the library.
  */
 export interface ImportResult {
-    "path": string;
     "status": ImportStatus;
     "message": string;
     "bookId": string;
@@ -268,6 +267,5 @@ export interface SearchResult {
 }
 
 export interface SectionContent {
-    "id": string;
     "blocks": PageBlock[] | null;
 }

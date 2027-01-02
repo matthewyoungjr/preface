@@ -50,7 +50,6 @@ var versions = map[importer.Format]int{importer.EPUB: epub.Version, importer.PDF
 
 // ImportResult tells what happened to one file. BookID is set when the book is in the library.
 type ImportResult struct {
-	Path    string       `json:"path"`
 	Status  ImportStatus `json:"status"`
 	Message string       `json:"message"`
 	BookID  string       `json:"bookId"`
@@ -77,7 +76,7 @@ func (l *Library) ImportBooks(ctx context.Context, paths []string, report func(I
 		if status == Failed {
 			slog.Error("import failed", "path", path, "error", err)
 		}
-		results = append(results, ImportResult{Path: path, Status: status, Message: messages[status], BookID: id})
+		results = append(results, ImportResult{Status: status, Message: messages[status], BookID: id})
 	}
 	return results, nil
 }

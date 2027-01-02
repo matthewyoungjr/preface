@@ -68,9 +68,6 @@ func main() {
 
 func run(ctx context.Context) error {
 	dataDir, err := findDataDir()
-	if errors.Is(err, errStopped) {
-		return nil
-	}
 	if err != nil {
 		return errors.Join(err, showProblem(err))
 	}

@@ -45,7 +45,7 @@ func examine(text string) evidence {
 	switch markup := markupOf(code); {
 	case markup != "":
 		return evidence{language: markup}
-	case matchesAny(unknown, code):
+	case matchesAny(unknown, code), rArrow.MatchString(code) && !matchesAny(goSure, code):
 		return evidence{}
 	}
 	return compare(code)

@@ -15,6 +15,7 @@
   import Footer from "./Footer.svelte";
   import Footnote from "./Footnote.svelte";
   import HighlightPopup from "./HighlightPopup.svelte";
+  import { keyAction, type KeyAction } from "./keys";
   import LanguageMenu from "./LanguageMenu.svelte";
   import Links from "./Links.svelte";
   import MarkedText from "./MarkedText.svelte";
@@ -158,17 +159,6 @@
     }
   }
 
-  /** The up and down keys scroll a panel, so there they do not move the ruler. */
-  function moveRuler(step: 1 | -1, target: Element): boolean {
-    if (!ruler.clear || target.closest("aside, [role='dialog']")) {
-      return false;
-    }
-    if (!ruler.move(step)) {
-      void turn(step, step);
-    }
-    return true;
-  }
-
   /** The keyboard opens a panel, and closes it again. */
   function pressPanel(button: Panel) {
     popups.close();
@@ -240,13 +230,6 @@
     saveLayout(book.id, layout).catch((error) => console.error("save layout", error));
   }
 
-  /** Radio buttons use the arrow keys, shift changes a selection, and an enlarged figure covers the pages. */
-  function isForPages(event: KeyboardEvent) {
-    const isShortcut = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
-    const isField = event.target instanceof Element && event.target.matches("input, textarea") && event.key !== "Escape";
-    return !event.defaultPrevented && !isShortcut && !enlarged && !isField;
-  }
-
   function handleKey(event: KeyboardEvent) {
     if (!isReading) {
       return;
@@ -255,35 +238,39 @@
       event.preventDefault();
       changeTextSize(1);
     }
-    if (isForPages(event) && pressKey(event.key, event.target instanceof Element ? event.target : document.body)) {
+    const action = keyAction(event, event.target instanceof Element ? event.target : document.body);
+    // An enlarged figure covers the pages.
+    if (action && !enlarged && run(action)) {
       event.preventDefault();
     }
   }
 
-  /** Returns false for a key that has nothing to do. */
-  function pressKey(key: string, target: Element): boolean {
-    switch (key) {
-      case "ArrowRight":
+  /** Returns false when there is nothing to do. */
+  function run(action: KeyAction): boolean {
+    switch (action) {
+      case "next":
         void turn(1);
         return true;
-      case "ArrowLeft":
+      case "previous":
         void turn(-1);
         return true;
-      case " ":
-        // Space already presses a focused button.
-        if (target.closest("button, a")) {
-          return false;
-        }
-        void turn(1);
-        return true;
-      case "ArrowDown":
-        return moveRuler(1, target);
-      case "ArrowUp":
-        return moveRuler(-1, target);
-      case "Escape":
+      case "ruler-down":
+        return moveRuler(1);
+      case "ruler-up":
+        return moveRuler(-1);
+      case "close":
         return closeTopmost();
     }
-    return false;
+  }
+
+  function moveRuler(step: 1 | -1): boolean {
+    if (!ruler.clear) {
+      return false;
+    }
+    if (!ruler.move(step)) {
+      void turn(step, step);
+    }
+    return true;
   }
 
   function closeTopmost(): boolean {

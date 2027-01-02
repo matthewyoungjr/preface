@@ -26,19 +26,21 @@ const sqlThings = `(table|index|view|function|database|extension|schema|policy|t
 // A call with the name of an argument is in Swift, Dart, C# and others.
 const namedArgument = `\w\(\s*\w+: (""|''|[A-Z]\w+\.\w+)`
 
+var goSure = signs(
+	`^package \w+$`,
+	`^\s*func \((\w+ )?\*?\w[\w.\[\], ]*\) \w+\(|= iota\b`,
+	`^func \w+(\[[^\]]*\])?\([^:]*\)[^:\n]*\{$`,
+	`:= range |\bif err != nil\b|\bchan<- |<-chan |\bchan \w+\b|\bmap\[[\w.]+\][\w*\[{]|\binterface ?\{\}|\bgo func\(`,
+	`^\s*type \w+(\[[^\]]*\])? (struct|interface|func|map|\[|(string|int|byte)$)|^(const|var) \($`,
+	`\[\]\*?(struct ?\{|(string|byte|int|error|any)\b)|\bfunc\(\w+ \*?\w+\.\w+|\bfmt\.[A-Z]\w+\(`,
+	`^import \($|^\s*\w+, (err|ok|_) :?= |, (err|ok) := `,
+)
+
 // languages does not have HTML and XML, because their tags are enough. See markupOf.
 var languages = []language{
 	{
 		name: "go",
-		sure: signs(
-			`^package \w+$`,
-			`^\s*func \((\w+ )?\*?\w[\w.\[\], ]*\) \w+\(|= iota\b`,
-			`^func \w+(\[[^\]]*\])?\([^:]*\)[^:\n]*\{$`,
-			`:= range |\bif err != nil\b|\bchan<- |<-chan |\bchan \w+\b|\bmap\[[\w.]+\][\w*\[{]|\binterface ?\{\}|\bgo func\(`,
-			`^\s*type \w+(\[[^\]]*\])? (struct|interface|func|map|\[|(string|int|byte)$)|^(const|var) \($`,
-			`\[\]\*?(struct ?\{|(string|byte|int|error|any)\b)|\bfunc\(\w+ \*?\w+\.\w+|\bfmt\.[A-Z]\w+\(`,
-			`^import \($|^\s*\w+, (err|ok|_) :?= |, (err|ok) := `,
-		),
+		sure: goSure,
 		weak: signs(
 			`(^|\s)\w+(, \w+)* := `,
 			`\bnil\b`,
@@ -441,6 +443,9 @@ var languages = []language{
 	},
 }
 
+// rArrow assigns a value in R, and sends to a channel in Go.
+var rArrow = regexp.MustCompile(`\w+ <- `)
+
 // unknown has the signs of languages without a table of their own. Their code stays plain.
 var unknown = signs(
 	// Kotlin and Scala
@@ -450,8 +455,8 @@ var unknown = signs(
 	`\blet \w+ = [^\n]*\(\n\s+\w[^;]*\n\)$`, `\{ \$0\b|\bfor await \w+ in\b|\basync throws\b|\btry await\b`,
 	// Dart
 	`\bFuture<|\bfinal \w+(<.*>)? \w+ =\s*$|^\s*final \w+ = [^\n]*;$|\brequired this\.|^\s*late |\brunApp\(|\bWidget \w`, `^\s*(Widget|void) \w+\(\w* ?\w*\) (async )?\{$\n\s+[A-Z]\w+(\.\w+)?\(`,
-	// Lua, Perl, R and Elixir
-	`^\s*local (function )?\w+(, \w+)* ?=? |\bmy [$@%]\w|\w+ <- |\bdefmodule \w|\bvim\.(lsp|api|opt|g|cmd)\b`,
+	// Lua, Perl and Elixir
+	`^\s*local (function )?\w+(, \w+)* ?=? |\bmy [$@%]\w|\bdefmodule \w|\bvim\.(lsp|api|opt|g|cmd)\b`,
 	// Dockerfile and Makefile
 	`(\A|\n\n)\s*FROM \S+( AS \w+)?$|^(RUN|ENTRYPOINT|COPY|WORKDIR|CMD|EXPOSE) \S|^\.PHONY:|^\w+ \?= `,
 	// TOML, INI and HCL

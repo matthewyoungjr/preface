@@ -16,7 +16,7 @@ import (
 )
 
 // Version changes with the rules, so that the app colours old books again.
-const Version = 1
+const Version = 2
 
 // Output is the found language of program output and error messages. The reader shows them as plain text.
 const Output = "output"

@@ -187,6 +187,27 @@ button {
   color: var(--secondary-text);
 }
 
+/* The label of a radio button that is hidden on screen. */
+.choice {
+  position: relative;
+  border-radius: 8px;
+  color: var(--secondary-text);
+}
+
+.choice:hover {
+  color: var(--ink);
+}
+
+.choice:has(:checked) {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* The text of a book with wrong characters. A selection would copy them. */
 .locked {
   user-select: none;

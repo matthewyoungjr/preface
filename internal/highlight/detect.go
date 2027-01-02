@@ -168,8 +168,8 @@ func markupOf(code string) string {
 	return "xml"
 }
 
-// words matches comments and strings. The groups hold what stays: the text before a comment or a quote.
-var words = regexp.MustCompile(`(?m)` + strings.Join([]string{
+// stringsAndComments finds the text that is not code. The groups hold what stays: the text before a comment or a quote.
+var stringsAndComments = regexp.MustCompile(`(?m)` + strings.Join([]string{
 	`<!--(?s:.*?)-->`,
 	// A line of text in Zig.
 	`^\s*\\\\.*$`,
@@ -185,7 +185,7 @@ var words = regexp.MustCompile(`(?m)` + strings.Join([]string{
 
 // withoutWords empties strings and removes comments, because their words are not code. The quotes stay.
 func withoutWords(text string) string {
-	return words.ReplaceAllStringFunc(text, func(found string) string {
+	return stringsAndComments.ReplaceAllStringFunc(text, func(found string) string {
 		last := found[len(found)-1]
 		switch {
 		case strings.HasPrefix(found, "/*"), strings.HasPrefix(found, "<!--"):

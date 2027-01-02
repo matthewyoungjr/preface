@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
-  import { finishBook, getBlocks, getNote, keepNote, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
+  import { finishBook, getBlocks, Layout, openLink, saveLayout, takeFinishing } from "../api/reader";
   import type { Highlight, Match, OpenedBook, PageBlock } from "../api/reader";
   import { onMenuAction, showBookMenu } from "../api/menu";
   import Icon from "../ui/Icon.svelte";
@@ -17,11 +17,12 @@
   import HighlightPopup from "./HighlightPopup.svelte";
   import LanguageMenu from "./LanguageMenu.svelte";
   import Links from "./Links.svelte";
-  import MarkedText, { type Picked } from "./MarkedText.svelte";
+  import MarkedText from "./MarkedText.svelte";
   import { Marks } from "./marks.svelte";
   import Notes from "./Notes.svelte";
   import Notice from "./Notice.svelte";
   import PinnedListing from "./PinnedListing.svelte";
+  import { Popups } from "./popups.svelte";
   import PrintedPages from "./PrintedPages.svelte";
   import { Reading } from "./reading.svelte";
   import { Ruler } from "./ruler.svelte";
@@ -50,6 +51,7 @@
   const ruler = new Ruler(reading);
   const marks = new Marks(untrack(() => book));
   const search = new Search(untrack(() => book.id));
+  const popups = new Popups(untrack(() => book.id), reading, marks, tryToSave);
   const entries = $derived(book.contents ?? []);
 
   // Only one panel is open at a time.
@@ -60,14 +62,6 @@
   let pinned = $state.raw<{ sectionId: string; block: PageBlock }>();
   /** The width of the page and the pinned listing together. */
   let width = $state(0);
-  // Only one pop-up is open at a time. The focus goes back to the element that opened it.
-  let footnote = $state.raw<{ html: string; anchor: DOMRect }>();
-  let languageMenu = $state.raw<{ sectionId: string; block: number }>();
-  let picked = $state.raw<Picked>();
-  let opener = $state.raw<HTMLElement>();
-  // The highlight that the Notes list wants to edit.
-  let wanted = $state.raw<Highlight>();
-  let highlightPopup = $state<HighlightPopup>();
   let pageTexts = $state(0);
   let toolbarFaded = $state(false);
   // The Finishing screen covers the page, as Settings does.
@@ -81,7 +75,7 @@
   const isCovered = $derived(enlarged !== undefined || !isReading);
   const highlights = $derived(isCovered ? [] : marks.highlights.filter((h) => !h.missing && h.sectionId === reading.sectionId));
   const found = $derived(isCovered ? [] : search.matches.filter((match) => match.sectionId === reading.sectionId));
-  const wantedHere = $derived(reading.pages && wanted?.sectionId === reading.sectionId ? wanted : undefined);
+  const wantedHere = $derived(reading.pages && popups.wanted?.sectionId === reading.sectionId ? popups.wanted : undefined);
   const pinnedHere = $derived(pinned?.sectionId === reading.sectionId ? pinned.block.number : undefined);
   const bookmarksOnScreen = $derived(marks.bookmarks.filter((b) => reading.isOnScreen(b.sectionId, b)));
 
@@ -96,8 +90,8 @@
     larger: () => changeTextSize(1),
     smaller: () => changeTextSize(-1),
     library: leave,
-    "add-books": closePopup,
-    "open-settings": closePopup,
+    "add-books": () => popups.close(),
+    "open-settings": () => popups.close(),
   };
 
   $effect(() => untrack(open));
@@ -130,7 +124,7 @@
   async function turn(step: 1 | -1, rulerStep: 1 | -1 = 1) {
     toolbarFaded = settings.hideControls;
     notice = "";
-    closePopup();
+    popups.close();
     if (step === 1 && reading.isOver) {
       await finish();
       return;
@@ -177,7 +171,7 @@
 
   /** The keyboard opens a panel, and closes it again. */
   function pressPanel(button: Panel) {
-    closePopup();
+    popups.close();
     if (panel === button) {
       closePanel();
     } else {
@@ -202,25 +196,6 @@
     goTo(match.sectionId, match.startBlock, match.startOffset);
   }
 
-  async function openNote(key: string, mark: HTMLElement) {
-    try {
-      const html = await getNote(book.id, key);
-      closePopup();
-      footnote = { html, anchor: mark.getBoundingClientRect() };
-      opener = mark;
-    } catch (error) {
-      console.error("open note", error);
-    }
-  }
-
-  /** A second press on the label closes the menu. */
-  function toggleLanguageMenu(block: PageBlock, label: HTMLElement) {
-    const isOpen = languageMenu !== undefined && opener === label;
-    closePopup();
-    opener = label;
-    languageMenu = isOpen ? undefined : { sectionId: reading.sectionId, block: block.number };
-  }
-
   /** The pinned listing can be in another chapter, and it shows the new colours too. */
   async function showNewLanguages() {
     await reading.reload();
@@ -231,69 +206,15 @@
     }
   }
 
-  function openHighlight(next: Picked) {
-    footnote = languageMenu = undefined;
-    picked = next;
-    opener = wanted && opener;
-    wanted = undefined;
-  }
-
   /** Goes to a highlight from the Notes list, and opens it there. */
   function editHighlight(highlight: Highlight) {
-    closePopup();
-    opener = document.activeElement as HTMLElement;
-    wanted = highlight;
+    popups.openWhenShown(highlight);
     goTo(highlight.sectionId, highlight.startBlock, highlight.startOffset);
   }
 
-  /** A changed or a new note is saved. */
-  function closePopup() {
-    if (picked && highlightPopup?.hasNewNote()) {
-      highlightPopup.save();
-    }
-    footnote = picked = languageMenu = undefined;
-  }
-
-  function closeWithKeyboard() {
-    opener?.focus({ preventScroll: true });
-    getSelection()?.removeAllRanges();
-    if (picked && !picked.highlight) {
-      // Escape drops a new note.
-      keepUnfinished(settings.highlightColor, "");
-      picked = undefined;
-      return;
-    }
-    closePopup();
-  }
-
-  /** Without this, quitting the app loses the note that the reader writes. */
-  function keepUnfinished(color: string, note: string) {
-    const { span, highlight } = picked!;
-    if (highlight) {
-      keepNote(highlight.id, color, note);
-    } else {
-      marks.keepNew(reading.sectionId, span, color, note);
-    }
-  }
-
   function leave() {
-    closePopup();
+    popups.close();
     onclose();
-  }
-
-  async function saveHighlight(color: string, note: string) {
-    const { span, highlight } = picked!;
-    const { sectionId } = reading;
-    picked = undefined;
-    opener?.focus({ preventScroll: true });
-    getSelection()?.removeAllRanges();
-    await tryToSave(highlight ? marks.change(highlight.id, color, note) : marks.highlight(sectionId, span, color, note));
-  }
-
-  function removeHighlight() {
-    const { highlight } = picked!;
-    picked = undefined;
-    void tryToSave(marks.removeHighlight(highlight!.id));
   }
 
   function toggleBookmark() {
@@ -380,8 +301,8 @@
   }
 
   function closeTopmost(): boolean {
-    if (footnote || picked || languageMenu) {
-      closeWithKeyboard();
+    if (popups.isOpen) {
+      popups.closeWithKeyboard();
       return true;
     }
     if (panel) {
@@ -401,17 +322,17 @@
   /** A click beside the Aa panel or a pop-up closes it. The button of the panel also does. */
   function handlePress(event: PointerEvent) {
     const target = event.target as Element;
-    if (!isReading || target.closest("[role='dialog']") || (languageMenu && opener?.contains(target))) {
+    if (!isReading || target.closest("[role='dialog']") || (popups.languageMenu && popups.opener?.contains(target))) {
       return;
     }
-    closePopup();
+    popups.close();
     if (panel === "settings" && !target.closest("header")) {
       panel = undefined;
     }
   }
 
   function followLink(href: string) {
-    closePopup();
+    popups.close();
     const inside = /^#(\d+)\.(\d+)$/.exec(href);
     if (inside) {
       void reading.goTo(Number(inside[1]), { block: Number(inside[2]), offset: 0 });
@@ -421,7 +342,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={closePopup} />
+<svelte:window onkeydown={handleKey} onpointermove={handlePointer} onpointerdown={handlePress} onresize={() => popups.close()} />
 
 <div class={["reader", { covered: finished }]}>
   <Toolbar
@@ -467,10 +388,10 @@
             {highlights}
             {found}
             currentMatch={search.current}
-            picked={picked?.span}
+            picked={popups.picked?.span}
             wanted={wantedHere}
             version={[reading.blocks, reading.pages, pageTexts]}
-            onpick={openHighlight}
+            onpick={(next) => popups.openHighlight(next)}
           >
             {#if layout === Layout.PrintedLayout}
               <PrintedPages {reading} sizes={book.pages ?? []} ontext={() => pageTexts++} />
@@ -482,8 +403,8 @@
                 wantedPages={pinned ? 1 : settings.pages}
                 pinned={pinnedHere}
                 onlink={followLink}
-                onnote={openNote}
-                onlanguage={toggleLanguageMenu}
+                onnote={(key, mark) => popups.openNote(key, mark)}
+                onlanguage={(block, label) => popups.toggleLanguageMenu(block, label)}
                 onpin={togglePin}
                 onenlarge={(block) => (enlarged = block)}
               />
@@ -499,7 +420,7 @@
       </main>
       {#if pinned}
         {#key `${pinned.sectionId}.${pinned.block.number}`}
-          <Links onlink={followLink} onnote={openNote}>
+          <Links onlink={followLink} onnote={(key, mark) => popups.openNote(key, mark)}>
             <PinnedListing
               block={pinned.block}
               canCopy={book.canCopy}
@@ -514,25 +435,31 @@
   </div>
   <Footer {reading} />
 </div>
-{#if footnote}
-  <Footnote {...footnote} onlink={followLink} onclose={closeWithKeyboard} />
+{#if popups.footnote}
+  <Footnote {...popups.footnote} onlink={followLink} onclose={() => popups.closeWithKeyboard()} />
 {/if}
-{#if languageMenu}
+{#if popups.languageMenu}
   <!-- Each listing gets a new menu, so the choice always starts with "This listing". -->
-  {#key languageMenu}
-    <LanguageMenu bookId={book.id} {...languageMenu} opener={opener!} onchange={showNewLanguages} onclose={closeWithKeyboard} />
+  {#key popups.languageMenu}
+    <LanguageMenu
+      bookId={book.id}
+      {...popups.languageMenu}
+      opener={popups.opener!}
+      onchange={showNewLanguages}
+      onclose={() => popups.closeWithKeyboard()}
+    />
   {/key}
 {/if}
-{#if picked}
+{#if popups.picked}
   <HighlightPopup
-    bind:this={highlightPopup}
-    anchor={picked.anchor}
-    text={picked.text}
-    highlight={picked.highlight}
-    takesFocus={opener !== undefined}
-    onsave={saveHighlight}
-    onwrite={keepUnfinished}
-    onremove={removeHighlight}
+    bind:this={popups.highlightPopup}
+    anchor={popups.picked.anchor}
+    text={popups.picked.text}
+    highlight={popups.picked.highlight}
+    takesFocus={popups.opener !== undefined}
+    onsave={(color, note) => popups.saveHighlight(color, note)}
+    onwrite={(color, note) => popups.keepUnfinished(color, note)}
+    onremove={() => popups.removeHighlight()}
   />
 {/if}
 {#if enlarged}
